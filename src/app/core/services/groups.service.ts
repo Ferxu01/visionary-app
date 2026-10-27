@@ -1,40 +1,15 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { Group } from '@core/models/group.model';
+import { Student, User } from '@core/models/user.model';
 import { ApiResponse, DEFAULT_PAGINATION, getDataItems, mapApiData } from '../models/http.model';
-import { User, UserService } from './users.service';
-
-type Student = User;
-
-export interface Group {
-  id: string;
-  nombre: string;
-  asignatura: string;
-  alumnos: Student['id'][];
-}
+import { MOCK_GROUPS } from './mocks/groups.mock';
+import { UserService } from './users.service';
 
 @Injectable({ providedIn: 'root' })
 export class GroupsService {
   private readonly usersService = inject(UserService);
 
-  private readonly _groups = signal<Group[]>([
-    {
-      id: '1',
-      nombre: 'Grupo A - Anatomía 3D',
-      asignatura: 'Anatomía Humana',
-      alumnos: ['usr_123456', '2', '4', '5'],
-    },
-    {
-      id: '2',
-      nombre: 'Grupo B - Radiología',
-      asignatura: 'Diagnóstico por Imagen',
-      alumnos: ['usr_123456', '2', '3'],
-    },
-    {
-      id: '3',
-      nombre: 'Grupo C - Neurocirugía',
-      asignatura: 'Neurología Avanzada',
-      alumnos: ['usr_123456', '2'],
-    },
-  ]);
+  private readonly _groups = signal<Group[]>(MOCK_GROUPS);
 
   private readonly groups = this._groups.asReadonly();
 
@@ -65,7 +40,7 @@ export class GroupsService {
     return true;
   }
 
-  getNotAssignedStudents(groupId: Group['id']): ApiResponse<User> {
+  getNotAssignedStudents(groupId: Group['id']): ApiResponse<Student> {
     const group = this.getGroup(groupId);
     if (!group)
       return {
@@ -74,14 +49,14 @@ export class GroupsService {
       };
 
     const notAssignedStudents = getDataItems(this.usersService.getUsers()).filter(
-      (user) => !group.alumnos.includes(user.id),
+      (user) => !group.students.includes(user.id),
     );
     return mapApiData(notAssignedStudents);
   }
 
-  getAssignedStudents(groupId: Group['id']): ApiResponse<User> {
+  getAssignedStudents(groupId: Group['id']): ApiResponse<Student> {
     const group = this.getGroup(groupId);
-    if (!group || !group.alumnos) {
+    if (!group || !group.students) {
       return {
         items: [],
         page: DEFAULT_PAGINATION,
@@ -89,28 +64,33 @@ export class GroupsService {
     }
 
     const assignedStudents = getDataItems(this.usersService.getUsers()).filter((alumno) =>
-      group.alumnos.includes(alumno.id),
+      group.students.includes(alumno.id),
     );
     return mapApiData(assignedStudents);
   }
 
-  assignStudent(groupId: Group['id'], studentId: User['id']): void {
+  assignStudent(groupId: Group['id'], studentId: Student['id']): void {
     const group = this.getGroup(groupId);
-    if (!group || group.alumnos.includes(studentId)) return;
+    if (!group || group.students.includes(studentId)) return;
 
     this._groups.update((groups) =>
-      groups.map((g) => (g.id === groupId ? { ...g, alumnos: [...g.alumnos, studentId] } : g)),
+      groups.map((g) => (g.id === groupId ? { ...g, students: [...g.students, studentId] } : g)),
     );
   }
 
-  unassignStudent(groupId: Group['id'], studentId: User['id']): void {
+  unassignStudent(groupId: Group['id'], studentId: Student['id']): void {
     const group = this.getGroup(groupId);
     if (!group) return;
 
     this._groups.update((groups) =>
       groups.map((g) =>
-        g.id === groupId ? { ...g, alumnos: g.alumnos.filter((id) => id !== studentId) } : g,
+        g.id === groupId ? { ...g, students: g.students.filter((id) => id !== studentId) } : g,
       ),
     );
+  }
+
+  // ------------ AUXILIAR METHODS/SERVICES ------------
+  getGroupsByUser(userId: User['id']): Group[] {
+    return this._groups().filter((g) => g.students.includes(userId));
   }
 }

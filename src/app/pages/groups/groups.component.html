@@ -57,15 +57,15 @@
       </ng-template>
 
       <ng-template #rowCellTemplate let-group>
-        {{ group.nombre }}
+        {{ group.name }}
       </ng-template>
 
       <ng-template #rowCellTemplate let-group>
-        {{ group.asignatura }}
+        {{ group.subject }}
       </ng-template>
 
       <ng-template #rowCellTemplate let-group>
-        {{ group.alumnos.length }}
+        {{ group.students.length }}
       </ng-template>
 
       @if (currentUser().rol !== 'Alumno') {

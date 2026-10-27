@@ -5,7 +5,8 @@ import { ModalComponent } from '@core/components/modal/modal.component';
 import { PageEvent } from '@core/components/paginator/paginator.model';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
-import { Group, GroupsService } from '@core/services/groups.service';
+import { Group } from '@core/models/group.model';
+import { GroupsService } from '@core/services/groups.service';
 import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 

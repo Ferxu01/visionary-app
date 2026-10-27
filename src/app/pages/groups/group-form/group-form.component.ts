@@ -2,8 +2,8 @@ import { Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { GroupsService } from '@core/services/groups.service';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { GroupsService } from '../../../core/services/groups.service';
 
 @Component({
   selector: 'app-group-form',
@@ -32,8 +32,8 @@ export class GroupFormComponent {
   });
 
   protected readonly groupForm = new FormGroup({
-    nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    asignatura: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    subject: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
   constructor() {
@@ -51,12 +51,12 @@ export class GroupFormComponent {
   }
 
   protected createGroup(): void {
-    const { nombre, asignatura } = this.groupForm.getRawValue();
+    const { name, subject } = this.groupForm.getRawValue();
     this.groupsService.addGroup({
       id: crypto.randomUUID(),
-      nombre,
-      asignatura,
-      alumnos: [],
+      name,
+      subject,
+      students: [],
     });
 
     this.returnToGroups();

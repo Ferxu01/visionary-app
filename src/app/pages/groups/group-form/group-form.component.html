@@ -16,8 +16,8 @@
         <label class="groups-field__label" for="grupoInput">
           {{ 'name' | transloco }}
         </label>
-        <input type="text" formControlName="nombre" class="groups-field__input" />
-        @if (groupForm.get('nombre')?.touched && groupForm.get('nombre')?.hasError('required')) {
+        <input type="text" formControlName="name" class="groups-field__input" />
+        @if (groupForm.get('name')?.touched && groupForm.get('name')?.hasError('required')) {
           <span class="groups-field__error">
             {{ 'error.name.required' | transloco }}
           </span>
@@ -31,12 +31,10 @@
         <input
           id="asignaturaInput"
           type="text"
-          formControlName="asignatura"
+          formControlName="subject"
           class="groups-field__input"
         />
-        @if (
-          groupForm.get('asignatura')?.touched && groupForm.get('asignatura')?.hasError('required')
-        ) {
+        @if (groupForm.get('subject')?.touched && groupForm.get('subject')?.hasError('required')) {
           <span class="groups-field__error">
             {{ 'error.subject.required' | transloco }}
           </span>
