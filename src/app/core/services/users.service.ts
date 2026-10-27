@@ -1,21 +1,20 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { ApiResponse, mapApiData } from '../models/http.model';
 import { User } from '../models/user.model';
-import { MOCK_USERS } from './mocks/users.mock';
+import { CoreStateService } from './core-state.service';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
-  private readonly _users = signal<User[]>(MOCK_USERS);
+  private readonly state = inject(CoreStateService);
 
-  readonly currentUser = signal<User>(this._users()[0]);
-  private readonly users = this._users.asReadonly();
+  readonly currentUser = signal<User>(this.state.users()[0]);
 
   getUsers(): ApiResponse<User> {
-    return mapApiData(this.users());
+    return mapApiData(this.state.users());
   }
 
   getUser(id: User['id']): User | null {
-    const user = this._users().find((u) => u.id === id);
+    const user = this.state.users().find((u) => u.id === id);
     if (!user) return null;
     return user;
   }

@@ -2,7 +2,7 @@ import { User } from '../../models/user.model';
 
 export const MOCK_USERS: User[] = [
   {
-    id: 'usr_123456',
+    id: 'u1',
     nombre: 'User Demo',
     apellidos: 'User Demo',
     correo: 'user.demo@example.com',
@@ -10,7 +10,7 @@ export const MOCK_USERS: User[] = [
     rol: 'admin',
   },
   {
-    id: '2',
+    id: 'u2',
     nombre: 'David',
     apellidos: 'García Pérez',
     correo: 'david.garcia@medvision.com',
@@ -18,7 +18,7 @@ export const MOCK_USERS: User[] = [
     rol: 'Alumno',
   },
   {
-    id: '3',
+    id: 'u3',
     nombre: 'Sofía',
     apellidos: 'Rodríguez Gómez',
     correo: 'sofia.rodriguez@medvision.com',
@@ -26,7 +26,7 @@ export const MOCK_USERS: User[] = [
     rol: 'Alumno',
   },
   {
-    id: '4',
+    id: 'u4',
     nombre: 'Alejandro',
     apellidos: 'Fernández Ruiz',
     correo: 'alejandro.fernandez@medvision.com',
@@ -34,7 +34,7 @@ export const MOCK_USERS: User[] = [
     rol: 'Alumno',
   },
   {
-    id: '5',
+    id: 'u5',
     nombre: 'Lucía',
     apellidos: 'Sánchez Torres',
     correo: 'lucia.sanchez@medvision.com',

@@ -8,6 +8,13 @@ export const routes: Routes = [
         path: '',
         loadComponent: () => import('./tests.component').then((m) => m.TestsComponent),
       },
+      {
+        path: 'assignments',
+        loadComponent: () =>
+          import('./test-assignments/test-assignments.component').then(
+            (m) => m.TestAssignmentsComponent,
+          ),
+      },
       //   {
       //     path: 'new',
       //     loadComponent: () =>
