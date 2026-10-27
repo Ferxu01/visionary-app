@@ -8,25 +8,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { InstructionDetailModalComponent } from '@core/components/instruction-detail-modal/instruction-detail-modal.component';
+import { KeyboardIndicatorComponent } from '@core/components/keyboard-indicator/keyboard-indicator.component';
+import { KeyboardIndicatorService } from '@core/components/keyboard-indicator/keyboard-indicator.service';
+import { ModelInfoModalComponent } from '@core/components/model-info-modal/model-info-modal.component';
+import { SelectorComponent } from '@core/components/selector/selector.component';
+import { SwitchEngineComponent } from '@core/components/switch-engine/switch-engine.component';
+import { FocusPartCommand } from '@core/three-engine/commands/focus-part-command';
+import { ToggleMoveModeCommand } from '@core/three-engine/commands/toggle-move-mode-command';
+import { DragManagerService } from '@core/three-engine/drag-manager.service';
+import { EngineService } from '@core/three-engine/engine.service';
+import { InputManagerService } from '@core/three-engine/input-manager.service';
+import { SelectionService } from '@core/three-engine/selection.service';
+import { MODEL_PATHS, ModelType, ModelTypeElement } from '@core/three-engine/three-engine.model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tap } from 'rxjs';
-import { InstructionDetailModalComponent } from '../../core/components/instruction-detail-modal/instruction-detail-modal.component';
-import { KeyboardIndicatorComponent } from '../../core/components/keyboard-indicator/keyboard-indicator.component';
-import { KeyboardIndicatorService } from '../../core/components/keyboard-indicator/keyboard-indicator.service';
-import { ModelInfoModalComponent } from '../../core/components/model-info-modal/model-info-modal.component';
-import { SelectorComponent } from '../../core/components/selector/selector.component';
-import { SwitchEngineComponent } from '../../core/components/switch-engine/switch-engine.component';
-import { FocusPartCommand } from '../../core/three-engine/commands/focus-part-command';
-import { ToggleMoveModeCommand } from '../../core/three-engine/commands/toggle-move-mode-command';
-import { DragManagerService } from '../../core/three-engine/drag-manager.service';
-import { EngineService } from '../../core/three-engine/engine.service';
-import { InputManagerService } from '../../core/three-engine/input-manager.service';
-import { SelectionService } from '../../core/three-engine/selection.service';
-import {
-  MODEL_PATHS,
-  ModelType,
-  ModelTypeElement,
-} from '../../core/three-engine/three-engine.model';
 
 @Component({
   selector: 'app-3d-model',

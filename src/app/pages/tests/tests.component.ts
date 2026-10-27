@@ -1,17 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { LinkComponent } from '@core/components/link/link.component';
+import { ModalComponent } from '@core/components/modal/modal.component';
+import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
+import { TableComponent } from '@core/components/table/table.component';
+import { TestsService } from '@core/services/tests.service';
+import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LinkComponent } from '../../core/components/link/link.component';
-import { ModalComponent } from '../../core/components/modal/modal.component';
-import { SearchbarComponent } from '../../core/components/searchbar/searchbar.component';
-import { TableComponent } from '../../core/components/table/table.component';
-import { TestsService } from '../../core/services/tests.service';
-import { UserService } from '../../core/services/users.service';
 
 @Component({
   selector: 'app-tests',
   templateUrl: './tests.component.html',
   imports: [
+    RouterLink,
     DatePipe,
     TranslocoPipe,
     LinkComponent,

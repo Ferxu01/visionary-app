@@ -1,13 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LinkComponent } from '@core/components/link/link.component';
+import { ModalComponent } from '@core/components/modal/modal.component';
+import { PageEvent } from '@core/components/paginator/paginator.model';
+import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
+import { TableComponent } from '@core/components/table/table.component';
+import { Group, GroupsService } from '@core/services/groups.service';
+import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LinkComponent } from '../../core/components/link/link.component';
-import { ModalComponent } from '../../core/components/modal/modal.component';
-import { PageEvent } from '../../core/components/paginator/paginator.model';
-import { SearchbarComponent } from '../../core/components/searchbar/searchbar.component';
-import { TableComponent } from '../../core/components/table/table.component';
-import { Group, GroupsService } from '../../core/services/groups.service';
-import { UserService } from '../../core/services/users.service';
 
 @Component({
   selector: 'app-groups',

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IconComponent } from '../../core/components/icon/icon.component';
+import { IconComponent } from '@core/components/icon/icon.component';
 
 interface NavigationItem {
   id: string;

@@ -1,9 +1,9 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
+import { LanguageComponent } from '@core/components/language/language.component';
+import { ThemeComponent } from '@core/components/theme/theme.component';
 import { SidebarComponent } from './sidebar/sidebar.component';
-import { IconComponent } from '../core/components/icon/icon.component';
-import { ThemeComponent } from '../core/components/theme/theme.component';
-import { LanguageComponent } from '../core/components/language/language.component';
 
 @Component({
   selector: 'app-layout',
