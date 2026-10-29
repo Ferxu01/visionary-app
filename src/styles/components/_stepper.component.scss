@@ -1,0 +1,205 @@
+// Variables locales de color y personalización
+$stepper-primary-color: #2563eb; // primary-600
+$stepper-primary-hover: #1d4ed8; // primary-700
+$stepper-success-color: #10b981; // emerald-500
+$stepper-success-dark: #059669; // emerald-600
+$stepper-border-default: #cbd5e1; // slate-300
+$stepper-border-light: #e2e8f0; // slate-200
+$stepper-text-muted: #94a3b8; // slate-400
+$stepper-text-dark: #334155; // slate-700
+$stepper-text-darker: #0f172a; // slate-900
+
+.stepper {
+  width: 100%;
+
+  // Header con la lista de pasos
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem; // mb-8
+  }
+
+  // Wrapper de cada paso individual
+  &__step-item {
+    display: flex;
+    align-items: center;
+    flex: 1 1 0%;
+
+    &:last-child {
+      flex: none;
+    }
+  }
+
+  // Botón ejecutable de cada paso
+  &__button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  // Círculo/Indicador con número o icono
+  &__indicator {
+    width: 2.5rem; // w-10
+    height: 2.5rem; // h-10
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 2px solid $stepper-border-default;
+    font-weight: 600;
+    font-size: 0.875rem; // text-sm
+    transition: all 0.3s ease;
+    background-color: #ffffff; // bg-card (fallback)
+
+    // Icono SVG interno
+    svg {
+      width: 1.25rem; // w-5
+      height: 1.25rem; // h-5
+    }
+
+    // Modificadores de estado para el indicador
+    &--active {
+      background-color: $stepper-primary-color;
+      color: #ffffff;
+      border-color: $stepper-primary-color;
+    }
+
+    &--completed {
+      background-color: $stepper-success-color;
+      color: $stepper-text-darker;
+      border-color: $stepper-success-color;
+    }
+
+    &--pending {
+      background-color: #ffffff;
+      color: #64748b; // text-secondary (fallback)
+      border-color: $stepper-border-default;
+    }
+  }
+
+  // Información textual debajo de cada paso
+  &__details {
+    margin-top: 0.5rem; // mt-2
+    display: none;
+
+    @media (min-width: 640px) {
+      // sm:block
+      display: block;
+    }
+  }
+
+  &__label {
+    font-size: 0.75rem; // text-xs
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em; // tracking-wider
+    margin: 0;
+    color: $stepper-text-muted;
+
+    // Modificadores de estado para la etiqueta
+    &--active {
+      color: $stepper-primary-color;
+    }
+
+    &--completed {
+      color: $stepper-success-dark;
+    }
+
+    &--pending {
+      color: $stepper-text-muted;
+    }
+  }
+
+  &__description {
+    font-size: 0.75rem; // text-xs
+    color: $stepper-text-muted;
+    font-weight: 400;
+    max-width: 120px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; // truncate
+    margin: 0;
+  }
+
+  // Línea divisora entre pasos
+  &__divider {
+    flex: 1 1 auto; // flex-auto
+    margin-left: 1rem; // mx-4
+    margin-right: 1rem;
+    height: 0.125rem; // h-0.5
+    transition: all 0.5s ease;
+    background-color: $stepper-border-light; // bg-slate-200
+
+    &--completed {
+      background-color: $stepper-success-color;
+    }
+  }
+
+  // Contenedor principal de contenido del step activo
+  &__content {
+    background-color: #ffffff; // bg-card
+    border: 1px solid $stepper-border-light;
+    border-radius: 1rem; // rounded-2xl
+    padding: 1.5rem; // p-6
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); // shadow-sm
+    min-height: 200px;
+  }
+
+  // Barra de acciones/botones de navegación
+  &__actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem; // mt-6
+  }
+
+  // Estilos base para los botones de acción (Anterior / Siguiente)
+  &__btn {
+    padding: 0.625rem 1.25rem; // px-5 py-2.5
+    font-size: 0.875rem; // text-sm
+    font-weight: 500;
+    border-radius: 0.75rem; // rounded-xl
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    &--secondary {
+      color: $stepper-text-dark;
+      background-color: #ffffff;
+      border-color: $stepper-border-default;
+
+      &:hover:not(:disabled) {
+        background-color: #f8fafc; // hover:bg-slate-50
+      }
+    }
+
+    &--primary {
+      color: #ffffff;
+      background-color: $stepper-primary-color;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+
+      &:hover:not(:disabled) {
+        background-color: $stepper-primary-hover;
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+<div class="stepper">
+  <div class="stepper__header">
+    @for (step of stepsConfig(); track $index; let i = $index; let isLast = $last) {
+      <div class="stepper__step-item">
+        <button type="button" (click)="goToStep(i)" class="stepper__button">
+          <div
+            class="stepper__indicator"
+            [class.stepper__indicator--active]="currentStep() === i"
+            [class.stepper__indicator--completed]="i < currentStep()"
+            [class.stepper__indicator--pending]="i > currentStep()"
+          >
+            @if (i < currentStep()) {
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            } @else {
+              {{ i + 1 }}
+            }
+          </div>
+
+          <div class="stepper__details">
+            <p
+              class="stepper__label"
+              [class.stepper__label--active]="currentStep() === i"
+              [class.stepper__label--completed]="i < currentStep()"
+              [class.stepper__label--pending]="i > currentStep()"
+            >
+              {{ step.label }}
+            </p>
+            @if (step.description) {
+              <p class="stepper__description">
+                {{ step.description }}
+              </p>
+            }
+          </div>
+        </button>
+
+        @if (!isLast) {
+          <div
+            class="stepper__divider"
+            [class.stepper__divider--completed]="i < currentStep()"
+          ></div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="stepper__content">
+    @if (activeStepTemplate()) {
+      <ng-container [ngTemplateOutlet]="activeStepTemplate()"></ng-container>
+    }
+  </div>
+
+  <div class="stepper__actions">
+    <button
+      type="button"
+      (click)="previous()"
+      [disabled]="currentStep() === 0"
+      class="stepper__btn stepper__btn--secondary"
+    >
+      Anterior
+    </button>
+
+    <button
+      type="button"
+      (click)="next()"
+      [disabled]="currentStep() === steps().length - 1"
+      class="stepper__btn stepper__btn--primary"
+    >
+      Siguiente
+    </button>
+  </div>
+</div>
