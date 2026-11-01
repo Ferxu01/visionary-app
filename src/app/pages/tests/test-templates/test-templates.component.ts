@@ -1,27 +1,29 @@
-import { JsonPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LinkComponent } from '@core/components/link/link.component';
+import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
-import { TestAssignment } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
-  selector: 'app-test-assignments',
-  templateUrl: './test-assignments.component.html',
-  imports: [RouterLink, TranslocoPipe, LinkComponent, SearchbarComponent, TableComponent, JsonPipe],
+  selector: 'app-test-templates',
+  templateUrl: './test-templates.component.html',
+  imports: [
+    RouterLink,
+    DatePipe,
+    TranslocoPipe,
+    LinkComponent,
+    SearchbarComponent,
+    TableComponent,
+    ModalComponent,
+  ],
 })
-export class TestAssignmentsComponent {
+export class TestTemplatesComponent {
   private readonly testsService = inject(TestsService);
 
-  protected readonly assignedTests = computed(() => this.testsService.getAssignedTests());
-
+  protected readonly testsData = computed(() => this.testsService.getTests());
   protected readonly isLoading = signal(false);
-
-  deleteAssignment(assignmentId: TestAssignment['id']): void {
-    if (!assignmentId) return;
-    this.testsService.deleteAssignment(assignmentId);
-  }
 }

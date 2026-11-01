@@ -4,32 +4,33 @@ export const routes: Routes = [
   {
     path: '',
     children: [
+      // PÁGINA DE TEST ASIGNADOS
       {
         path: '',
         loadComponent: () => import('./tests.component').then((m) => m.TestsComponent),
       },
       {
-        path: 'assignments',
-        loadComponent: () =>
-          import('./test-assignments/test-assignments.component').then(
-            (m) => m.TestAssignmentsComponent,
-          ),
+        path: 'templates',
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./test-templates/test-templates.component').then(
+                (m) => m.TestTemplatesComponent,
+              ),
+          },
+          {
+            path: 'new',
+            loadComponent: () =>
+              import('./test-form/test-form.component').then((m) => m.TestFormComponent),
+          },
+          {
+            path: 'edit/:id',
+            loadComponent: () =>
+              import('./test-form/test-form.component').then((m) => m.TestFormComponent),
+          },
+        ],
       },
-      //   {
-      //     path: 'new',
-      //     loadComponent: () =>
-      //       import('./group-form/group-form.component').then((m) => m.GroupFormComponent),
-      //   },
-      //   {
-      //     path: 'edit/:id',
-      //     loadComponent: () =>
-      //       import('./group-form/group-form.component').then((m) => m.GroupFormComponent),
-      //   },
-      //   {
-      //     path: ':id',
-      //     loadChildren: () =>
-      //       import('./group-details/group-details.routes').then((m) => m.groupDetailsRoutes),
-      //   },
     ],
   },
 ];

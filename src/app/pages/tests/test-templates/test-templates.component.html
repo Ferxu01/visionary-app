@@ -55,50 +55,29 @@
   </header>
 
   <main class="groups__main">
-    <app-table [data]="assignedTests()">
+    <app-table [data]="testsData()">
       <ng-template #headerTemplate>
         <th>{{ 'Titulo' | transloco }}</th>
-        <th>{{ 'Nombre grupo' | transloco }}</th>
-        <th>{{ 'Asignatura grupo' | transloco }}</th>
-        <th>{{ 'Fecha límite' | transloco }}</th>
+        <th>{{ 'Fecha creación' | transloco }}</th>
         <th>{{ 'Núm. preguntas' | transloco }}</th>
-        <th>{{ 'Aprobados (%)' | transloco }}</th>
-        <th>{{ 'Núm. intentos' | transloco }}</th>
         <th>{{ 'Acciones' | transloco }}</th>
       </ng-template>
 
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.test.title }}
+      <ng-template #rowCellTemplate let-test>
+        {{ test.title }}
       </ng-template>
 
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.group.name }}
+      <ng-template #rowCellTemplate let-test>
+        {{ (test.creationDate | date: 'dd/MM/yyyy') ?? 'Sin fecha' }}
       </ng-template>
 
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.group.subject }}
+      <ng-template #rowCellTemplate let-test>
+        {{ test.numQuestions }}
       </ng-template>
 
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ 'Sin fecha límite' }}
-      </ng-template>
-
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.test.numQuestions }}
-      </ng-template>
-
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.stats.passedPercentage ?? '999' }}
-      </ng-template>
-
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.stats.attempts }}
-      </ng-template>
-
-      <ng-template #rowCellTemplate let-assignedTest>
+      <ng-template #rowCellTemplate let-test>
         <div class="table__actions-cell">
           <button
-            [routerLink]="['marks', assignedTest.assignmentId]"
             type="button"
             class="table__btn-action table__btn-action--edit"
             [title]="'Editar test' | transloco"
@@ -122,7 +101,7 @@
             type="button"
             class="table__btn-action table__btn-action--danger"
             [title]="'Eliminar test' | transloco"
-            (click)="deleteAssignment(assignedTest.assignmentId)"
+            (click)="confirmationModal.open()"
           >
             <svg
               class="groups__icon"
@@ -139,6 +118,14 @@
             </svg>
           </button>
         </div>
+
+        <app-modal
+          #confirmationModal
+          headerTitle="Eliminar test"
+          message="¿Estás seguro de que quieres borrar este test permanentemente? <span><b>¡Esta acción no se puede deshacer!</b></span>"
+          (confirmed)="(null)"
+          (cancelled)="(null)"
+        />
       </ng-template>
     </app-table>
   </main>

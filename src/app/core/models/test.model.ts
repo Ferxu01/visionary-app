@@ -4,7 +4,7 @@ import { Teacher, User } from './user.model';
 export interface Test {
   id: string;
   title: string;
-  section: string;
+  section: string | null;
   numQuestions: number;
   teacherId: Teacher['id'];
   creationDate: string;

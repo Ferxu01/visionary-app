@@ -1,10 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
+import { TestAssignment } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
 import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -14,7 +14,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
   templateUrl: './tests.component.html',
   imports: [
     RouterLink,
-    DatePipe,
     TranslocoPipe,
     LinkComponent,
     SearchbarComponent,
@@ -28,6 +27,11 @@ export class TestsComponent {
 
   protected readonly currentUser = computed(() => this.userService.currentUser());
 
-  protected readonly testsData = computed(() => this.testsService.getTests());
+  protected readonly assignedTestsData = computed(() => this.testsService.getAssignedTests());
   protected readonly isLoading = signal(false);
+
+  protected deleteAssignment(assignmentId: TestAssignment['id']): void {
+    if (!assignmentId) return;
+    this.testsService.deleteAssignment(assignmentId);
+  }
 }

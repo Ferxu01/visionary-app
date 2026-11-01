@@ -1,0 +1,524 @@
+@use '../abstracts' as *;
+
+$primary-color: #2563eb;
+$primary-hover: #1d4ed8;
+$text-main: #0f172a;
+$text-muted: #64748b;
+$error-color: #ef4444;
+$border-color: #e2e8f0;
+$bg-card: #ffffff;
+$bg-gray-light: #f8fafc;
+$bg-gray-dark: #1e293b;
+$radius-xl: 0.75rem;
+$radius-2xl: 1rem;
+$transition-base: all 0.2s ease-in-out;
+
+$color-primary: #2563eb; //TODO BORRAR
+$color-primary-hover: #1d4ed8; //TODO BORRAR
+$color-text: #1f2937; //TODO BORRAR
+$color-text-secondary: #4b5563; //TODO BORRAR
+$color-border: #d1d5db; //TODO BORRAR
+$color-error: #dc2626; //TODO BORRAR
+$color-bg-light: #f9fafb; //TODO BORRAR
+
+.test-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+
+  &__header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid $border-color;
+    padding-bottom: 0.5rem;
+
+    &-main {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+  }
+
+  &__breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-weight: 500;
+  }
+
+  &__title {
+    margin-top: 0.5rem;
+    font-size: 1.875rem; // 30px
+    line-height: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: $text-main;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__body {
+    flex: 1 1 auto;
+    padding: 1.5rem;
+  }
+
+  &__step-content {
+    padding: 0.5rem;
+
+    &--spaced {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  &__step-title {
+    font-size: 1.25rem; // 20px
+    font-weight: 700;
+    color: $text-main;
+    margin-bottom: 1rem;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+
+    @media (min-width: 768px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  &__conditional-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-top: 0.5rem;
+  }
+
+  &__field {
+    width: 100%;
+
+    &-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      // width: 100%;
+    }
+  }
+
+  // &__field-group {
+  //   display: flex;
+  //   flex-direction: column;
+  //   gap: 0.375rem;
+  //   width: 100%;
+  // }
+
+  &__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $text-main;
+  }
+
+  &__input {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    border: 1px solid $border-color;
+    border-radius: $radius-xl;
+    background-color: $bg-card;
+    color: $text-main;
+    transition: $transition-base;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-color;
+      box-shadow: 0 0 0 3px rgba($primary-color, 0.15);
+    }
+  }
+
+  // ==========================================================================
+  // Nuevo Diseño para los Controles Radio (.test-form__radio-*)
+  // ==========================================================================
+  &__radio {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid $border-color;
+    border-radius: 50%;
+    outline: none;
+    background-color: $bg-card;
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+    transition: $transition-base;
+    margin: 0;
+
+    // El punto interior del radio que aparece al seleccionarse
+    &::before {
+      content: '';
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      transform: scale(0);
+      transition: 0.2s transform ease-in-out;
+      background-color: #ffffff;
+    }
+
+    &:checked {
+      background-color: $primary-color;
+      border-color: $primary-color;
+
+      &::before {
+        transform: scale(1);
+      }
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px rgba($primary-color, 0.2);
+    }
+
+    &-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.25rem;
+    }
+
+    &-label {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      padding: 0.75rem 1rem;
+      background-color: $bg-card;
+      border: 1px solid $border-color;
+      border-radius: $radius-xl;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: $text-main;
+      cursor: pointer;
+      transition: $transition-base;
+      user-select: none;
+
+      // Efecto hover sutil para la tarjeta/etiqueta
+      &:hover {
+        border-color: rgba($primary-color, 0.4);
+        background-color: $bg-gray-light;
+      }
+
+      // Estilo cuando el input radio interno está seleccionado (requiere :has() soportado en navegadores modernos)
+      &:has(.test-form__radio:checked) {
+        background-color: rgba($primary-color, 0.04);
+        border-color: $primary-color;
+        color: $primary-color;
+        font-weight: 600;
+        box-shadow: 0 0 0 1px $primary-color;
+      }
+    }
+  }
+
+  &__error-message {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $error-color;
+    margin-top: 0.25rem;
+  }
+
+  // ------------------------------------------------------------------------
+  // Botones
+  // ------------------------------------------------------------------------
+  &__actions {
+    display: flex;
+    padding-top: 0.5rem;
+
+    &--left {
+      justify-content: flex-start;
+    }
+
+    &--right {
+      justify-content: flex-end;
+    }
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: $radius-xl;
+    cursor: pointer;
+    transition: $transition-base;
+    border: 1px solid transparent;
+
+    &:disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    &--primary {
+      background-color: $primary-color;
+      color: #ffffff;
+
+      &:hover:not(:disabled) {
+        background-color: $primary-hover;
+      }
+    }
+
+    &--secondary {
+      background-color: #ffffff;
+      color: $text-main;
+      border-color: $border-color;
+
+      &:hover:not(:disabled) {
+        background-color: $bg-gray-light;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------
+  // Sección de Preguntas (Paso 2)
+  // ------------------------------------------------------------------------
+  &__questions {
+    font-size: 0.875rem; // prose-sm
+    max-width: none;
+    margin-top: 0.5rem;
+  }
+
+  &__questions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  &__add-question {
+    margin-bottom: 1rem;
+  }
+
+  &__empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    border: 2px dashed $border-color;
+    border-radius: $radius-2xl;
+    background-color: $bg-card;
+  }
+
+  &__empty-icon {
+    width: 3rem;
+    height: 3rem;
+    color: $text-muted;
+  }
+
+  &__empty-text {
+    margin-top: 1rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: $text-muted;
+    text-align: center;
+  }
+
+  &__empty-action {
+    margin-top: 0.5rem;
+  }
+
+  &__question-form-wrapper {
+    margin-top: 1rem;
+    padding: 1.5rem;
+    background-color: $bg-card;
+    border-radius: $radius-2xl;
+    border: 1px solid $border-color;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    animation: fadeIn 0.3s ease-out forwards;
+  }
+
+  // ------------------------------------------------------------------------
+  // Sección de Grupos y Alertas (Paso 3)
+  // ------------------------------------------------------------------------
+  // &__alert-error {
+  //   color: $error-color;
+  //   font-size: 0.75rem;
+  //   font-weight: 600;
+  //   margin-top: 0.5rem;
+  // }
+
+  &__groups-wrapper {
+    padding: 1rem;
+    background-color: $bg-gray-light;
+    border-radius: $radius-xl;
+    border: 1px solid $border-color;
+    margin-bottom: 1rem;
+  }
+}
+
+.question-card {
+  display: flex;
+  flex-direction: column;
+  max-width: 20rem; // 320px (max-w-80)
+  width: 100%;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb; // border-gray-200
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -4px rgba(0, 0, 0, 0.1); // shadow-lg
+  border-radius: 0.75rem; // rounded-xl
+  overflow: hidden;
+  transition: all 200ms ease-in-out;
+
+  @media (prefers-color-scheme: dark) {
+    // O ajustalo a tu clase/atributo custom de dark mode (ej: .dark &)
+    background-color: #111827; // dark:bg-gray-900
+    border-color: #1f2937; // dark:border-gray-800
+  }
+
+  // Soporte si usas una clase .dark en el contenedor raiz
+  :host-context(.dark) & {
+    background-color: #111827;
+    border-color: #1f2937;
+  }
+
+  &__header {
+    background-color: var(--primary, #3b82f6); // Asumiendo que --primary está definida globalmente
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    height: 2.75rem; // h-11 (44px)
+    flex-shrink: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    letter-spacing: 0.025em; // tracking-wide
+    margin: 0;
+  }
+
+  &__asterisk {
+    margin-left: 0.25rem;
+    color: #fbbf24; // text-amber-400
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #f9fafb; // bg-gray-50
+    padding: 1rem;
+    flex-grow: 1;
+    gap: 1rem;
+
+    @media (prefers-color-scheme: dark) {
+      background-color: #030712; // dark:bg-gray-950
+    }
+    :host-context(.dark) & {
+      background-color: #030712;
+    }
+  }
+
+  &__content {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    row-gap: 0.75rem; // space-y-3
+    flex-grow: 1;
+  }
+
+  &__text {
+    font-weight: 700;
+    color: #111827; // text-gray-900
+    font-size: 0.875rem; // text-sm
+    text-align: justify;
+    line-height: 1.25; // leading-snug
+    margin: 0;
+
+    @media (min-width: 640px) {
+      font-size: 1rem; // sm:text-base
+    }
+
+    @media (prefers-color-scheme: dark) {
+      color: #f3f4f6; // dark:text-gray-100
+    }
+    :host-context(.dark) & {
+      color: #f3f4f6;
+    }
+  }
+
+  &__subtext {
+    font-weight: 400;
+    color: var(--secondary, #6b7280);
+
+    &--block {
+      display: block;
+      margin-top: 0.125rem; // mt-0.5
+    }
+
+    &--success {
+      color: #16a34a; // text-green-600
+      @media (prefers-color-scheme: dark) {
+        color: #4ade80; // dark:text-green-400
+      }
+      :host-context(.dark) & {
+        color: #4ade80;
+      }
+    }
+  }
+
+  &__group {
+    display: flex;
+    flex-direction: column;
+    row-gap: 0.5rem; // space-y-2
+    padding-top: 0.5rem; // pt-2
+    border-top: 1px solid #e5e7eb; // border-gray-200
+
+    @media (prefers-color-scheme: dark) {
+      border-color: #1f2937; // dark:border-gray-800
+    }
+    :host-context(.dark) & {
+      border-color: #1f2937;
+    }
+  }
+
+  &__footer {
+    width: 100%;
+    padding-top: 0.5rem; // pt-2
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: center;
+
+    @media (prefers-color-scheme: dark) {
+      border-color: #1f2937;
+    }
+    :host-context(.dark) & {
+      border-color: #1f2937;
+    }
+  }
+
+  &__delete-btn {
+    width: 100%;
+  }
+}
