@@ -1,13 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import {
-  Component,
-  computed,
-  contentChildren,
-  input,
-  model,
-  output,
-  TemplateRef,
-} from '@angular/core';
+import { Component, computed, contentChildren, input, model, TemplateRef } from '@angular/core';
 
 export interface StepItem {
   label: string;
@@ -20,36 +12,34 @@ export interface StepItem {
   imports: [NgTemplateOutlet],
 })
 export class StepperComponent {
-  stepsConfig = input<StepItem[]>([]);
-  stepChanged = output<number>();
+  readonly stepsConfig = input<StepItem[]>([]);
 
-  steps = contentChildren<TemplateRef<unknown>>('stepItem');
+  private readonly steps = contentChildren<TemplateRef<unknown>>('stepItem');
 
   // Basado en índice 0
-  currentStep = model(0);
+  protected readonly currentStep = model(0);
 
-  protected activeStepTemplate = computed(() => {
+  protected readonly activeStepTemplate = computed(() => {
     const stepList = this.steps();
     const index = this.currentStep();
-    return stepList[index] || null;
+    return stepList[index] ?? null;
   });
 
   next(): void {
-    if (this.currentStep() < this.steps().length - 1) {
-      this.goToStep(this.currentStep() + 1);
-    }
+    const isLastStep = this.currentStep() >= this.steps().length - 1;
+    if (isLastStep) return;
+    this.goToStep(this.currentStep() + 1);
   }
 
   previous(): void {
-    if (this.currentStep() > 0) {
-      this.goToStep(this.currentStep() - 1);
-    }
+    const isFirstStep = this.currentStep() <= 0;
+    if (isFirstStep) return;
+    this.goToStep(this.currentStep() - 1);
   }
 
   private goToStep(index: number): void {
-    if (index >= 0 && index < this.steps().length) {
-      this.currentStep.set(index);
-      this.stepChanged.emit(index);
-    }
+    const isOutOfBounds = index < 0 || index >= this.steps().length;
+    if (isOutOfBounds) return;
+    this.currentStep.set(index);
   }
 }

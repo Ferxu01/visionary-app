@@ -31,20 +31,12 @@ $stepper-text-darker: #0f172a; // slate-900
     }
   }
 
-  // Botón ejecutable de cada paso
-  &__button {
+  // Wrapper con info de cada step con detalles
+  &__wrapper {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-
-    &:focus {
-      outline: none;
-    }
   }
 
   // Círculo/Indicador con número o icono
@@ -156,50 +148,11 @@ $stepper-text-darker: #0f172a; // slate-900
   }
 
   // Barra de acciones/botones de navegación
-  &__actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 1.5rem; // mt-6
-  }
-
-  // Estilos base para los botones de acción (Anterior / Siguiente)
-  &__btn {
-    padding: 0.625rem 1.25rem; // px-5 py-2.5
-    font-size: 0.875rem; // text-sm
-    font-weight: 500;
-    border-radius: 0.75rem; // rounded-xl
-    border: 1px solid transparent;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:focus {
-      outline: none;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      pointer-events: none;
-    }
-
-    &--secondary {
-      color: $stepper-text-dark;
-      background-color: #ffffff;
-      border-color: $stepper-border-default;
-
-      &:hover:not(:disabled) {
-        background-color: #f8fafc; // hover:bg-slate-50
-      }
-    }
-
-    &--primary {
-      color: #ffffff;
-      background-color: $stepper-primary-color;
-      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-
-      &:hover:not(:disabled) {
-        background-color: $stepper-primary-hover;
-      }
-    }
-  }
+  // TODO: USAR PARA OTRO CONTENEDOR DE BOTONES, QUE ESTARÁN DENTRO DEL STEPPER
+  // &__actions {
+  //   display: flex;
+  //   justify-content: space-between;
+  //   align-items: center;
+  //   margin-top: 1.5rem; // mt-6
+  // }
 }

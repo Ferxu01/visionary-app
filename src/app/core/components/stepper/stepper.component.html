@@ -2,7 +2,7 @@
   <div class="stepper__header">
     @for (step of stepsConfig(); track $index; let i = $index; let isLast = $last) {
       <div class="stepper__step-item">
-        <button type="button" (click)="goToStep(i)" class="stepper__button">
+        <div class="stepper__wrapper">
           <div
             class="stepper__indicator"
             [class.stepper__indicator--active]="currentStep() === i"
@@ -33,7 +33,7 @@
               </p>
             }
           </div>
-        </button>
+        </div>
 
         @if (!isLast) {
           <div
@@ -49,25 +49,5 @@
     @if (activeStepTemplate()) {
       <ng-container [ngTemplateOutlet]="activeStepTemplate()"></ng-container>
     }
-  </div>
-
-  <div class="stepper__actions">
-    <button
-      type="button"
-      (click)="previous()"
-      [disabled]="currentStep() === 0"
-      class="stepper__btn stepper__btn--secondary"
-    >
-      Anterior
-    </button>
-
-    <button
-      type="button"
-      (click)="next()"
-      [disabled]="currentStep() === steps().length - 1"
-      class="stepper__btn stepper__btn--primary"
-    >
-      Siguiente
-    </button>
   </div>
 </div>
