@@ -13,14 +13,6 @@ $radius-xl: 0.75rem;
 $radius-2xl: 1rem;
 $transition-base: all 0.2s ease-in-out;
 
-$color-primary: #2563eb; //TODO BORRAR
-$color-primary-hover: #1d4ed8; //TODO BORRAR
-$color-text: #1f2937; //TODO BORRAR
-$color-text-secondary: #4b5563; //TODO BORRAR
-$color-border: #d1d5db; //TODO BORRAR
-$color-error: #dc2626; //TODO BORRAR
-$color-bg-light: #f9fafb; //TODO BORRAR
-
 .test-form {
   display: flex;
   flex-direction: column;
@@ -237,15 +229,14 @@ $color-bg-light: #f9fafb; //TODO BORRAR
   }
 
   // ------------------------------------------------------------------------
-  // Botones
+  // Actions Section (Botones de Acción)
   // ------------------------------------------------------------------------
   &__actions {
     display: flex;
-    padding-top: 0.5rem;
-
-    &--left {
-      justify-content: flex-start;
-    }
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem; // mt-6
+    // padding-top: 0.5rem;
 
     &--right {
       justify-content: flex-end;

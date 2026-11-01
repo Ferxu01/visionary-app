@@ -1,0 +1,594 @@
+<div class="test-form">
+  <header class="test-form__header">
+    <div class="test-form__header-main">
+      <nav class="groups__breadcrumb">
+        <app-link link=".." [title]="'Atrás' | transloco" />
+      </nav>
+
+      <h1 class="test-form__title">
+        {{ 'Crear Plantilla de Test' | transloco }}
+      </h1>
+    </div>
+  </header>
+
+  <main class="groups__main">
+    <app-stepper #stepper [stepsConfig]="formSteps">
+      <ng-template #stepItem>
+        <div class="test-form__step-content">
+          <form [formGroup]="testInfoForm" (ngSubmit)="stepper.next()" class="test-form__form">
+            <h3 class="test-form__step-title">Información del nuevo Test</h3>
+
+            <div class="test-form__grid">
+              <div class="test-form__field-group">
+                <label for="title" class="test-form__label">Título</label>
+                <input
+                  id="title"
+                  type="text"
+                  class="test-form__input"
+                  formControlName="title"
+                  placeholder="Ej: Evaluación Primer Trimestre"
+                />
+                @if (
+                  testInfoForm.get('title')?.touched &&
+                  testInfoForm.get('title')?.hasError('required')
+                ) {
+                  <span class="test-form__error-message">El título es obligatorio</span>
+                }
+              </div>
+
+              <div class="test-form__field-group">
+                <label for="section" class="test-form__label">Sección</label>
+                <input
+                  id="section"
+                  type="text"
+                  class="test-form__input"
+                  formControlName="section"
+                />
+              </div>
+            </div>
+
+            <div class="test-form__grid">
+              <div class="test-form__field-group">
+                <label for="numQuestions" class="test-form__label">Número de preguntas</label>
+                <input
+                  id="numQuestions"
+                  inputmode="numeric"
+                  type="number"
+                  min="0"
+                  class="test-form__input"
+                  formControlName="numQuestions"
+                />
+              </div>
+
+              <div class="test-form__field-group">
+                <label for="date" class="test-form__label">Fecha límite</label>
+                <input
+                  id="date"
+                  type="date"
+                  class="test-form__input"
+                  formControlName="date"
+                  (change)="(null)"
+                />
+                @if (
+                  testInfoForm.get('date')?.touched &&
+                  testInfoForm.get('date')?.hasError('fechaInvalida')
+                ) {
+                  <span class="test-form__error-message">
+                    La fecha debe ser posterior al día de hoy
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="test-form__actions test-form__actions--right">
+              <button
+                [disabled]="testInfoForm.invalid"
+                type="submit"
+                class="test-form__btn test-form__btn--primary"
+              >
+                Siguiente
+              </button>
+            </div>
+          </form>
+        </div>
+      </ng-template>
+
+      <ng-template #stepItem>
+        <div class="test-form__questions">
+          @if (showQuestionForm()) {
+            <!-- ========================================== -->
+            <!-- 1. FORMULARIO PARA AÑADIR/EDITAR LA PREGUNTA -->
+            <!-- ========================================== -->
+            <div class="test-form__question-form">
+              <form [formGroup]="questionForm" (ngSubmit)="handleQuestionSubmit()">
+                <h3 class="test-form__step-title">
+                  {{ isEditingQuestion() ? 'Editar Pregunta' : 'Nueva Pregunta' }}
+                </h3>
+
+                <div class="test-form__field-group">
+                  <label for="stem" class="test-form__label">Enunciado de la pregunta</label>
+                  <input
+                    type="text"
+                    id="stem"
+                    class="test-form__input"
+                    formControlName="stem"
+                    placeholder="Escribe el enunciado aquí..."
+                  />
+                  @if (
+                    questionForm.get('stem')?.touched &&
+                    questionForm.get('stem')?.hasError('required')
+                  ) {
+                    <span class="test-form__error-message">El enunciado es obligatorio</span>
+                  }
+                </div>
+                <div class="test-form__field-group">
+                  <span class="test-form__label">Tipo de Pregunta</span>
+                  <div class="test-form__radio-group">
+                    <label class="test-form__radio-label">
+                      <input
+                        type="radio"
+                        formControlName="type"
+                        [value]="0"
+                        class="test-form__radio"
+                        checked
+                      />
+                      Verdadero / Falso
+                    </label>
+                    <label class="test-form__radio-label">
+                      <input
+                        type="radio"
+                        formControlName="type"
+                        [value]="1"
+                        class="test-form__radio"
+                      />
+                      Opción Múltiple
+                    </label>
+                    <label class="test-form__radio-label">
+                      <input
+                        type="radio"
+                        formControlName="type"
+                        [value]="2"
+                        class="test-form__radio"
+                      />
+                      Selección de Partes (Ojo)
+                    </label>
+                  </div>
+                </div>
+
+                <div class="test-form__conditional-section">
+                  @switch (questionForm.get('type')?.value) {
+                    <!-- CASO 0: Verdadero / Falso -->
+                    @case (questionType.TRUE_FALSE) {
+                      <div class="test-form__group">
+                        <span class="test-form__label">Respuesta Correcta</span>
+                        <div class="test-form__radio-group">
+                          <label class="test-form__radio-label">
+                            <input
+                              type="radio"
+                              formControlName="rightAnswer"
+                              value="Verdadero"
+                              class="test-form__radio"
+                            />
+                            Verdadero
+                          </label>
+                          <label class="test-form__radio-label">
+                            <input
+                              type="radio"
+                              formControlName="rightAnswer"
+                              value="Falso"
+                              class="test-form__radio"
+                            />
+                            Falso
+                          </label>
+                        </div>
+                      </div>
+                    }
+
+                    <!-- CASO 1: Opción Múltiple -->
+                    @case (questionType.MULTIPLE_OPTION) {
+                      <div class="test-form__group">
+                        <label for="rightAnswer" class="test-form__label">Respuesta Correcta</label>
+                        <input
+                          type="text"
+                          id="rightAnswer"
+                          class="test-form__input"
+                          formControlName="rightAnswer"
+                          placeholder="La única alternativa verdadera"
+                        />
+                      </div>
+                      <div class="test-form__grid">
+                        <div class="test-form__group">
+                          <label for="wrongAnswer1" class="test-form__label">
+                            Alternativa Incorrecta 1
+                          </label>
+                          <input
+                            type="text"
+                            id="wrongAnswer1"
+                            formControlName="wrongAnswer1"
+                            class="test-form__input"
+                          />
+                        </div>
+                        <div class="test-form__group">
+                          <label for="wrongAnswer2" class="test-form__label">
+                            Alternativa Incorrecta 2
+                          </label>
+                          <input
+                            type="text"
+                            id="wrongAnswer2"
+                            formControlName="wrongAnswer2"
+                            class="test-form__input"
+                          />
+                        </div>
+                        <div class="test-form__group">
+                          <label for="wrongAnswer3" class="test-form__label">
+                            Alternativa Incorrecta 3
+                          </label>
+                          <input
+                            type="text"
+                            id="wrongAnswer3"
+                            formControlName="wrongAnswer3"
+                            class="test-form__input"
+                          />
+                        </div>
+                      </div>
+                    }
+
+                    <!-- CASO 2: Selección de Partes -->
+                    @case (questionType.MODEL_SELECTION) {
+                      <div class="test-form__group">
+                        <label for="selectOjo" class="test-form__label">
+                          Estructura Correcta Ojo
+                        </label>
+                        <select id="selectOjo" class="test-form__select">
+                          <option value="Ojo">Ojo</option>
+                          <option value="Parpado">Párpado</option>
+                          <option value="Iris">Iris</option>
+                        </select>
+                      </div>
+                    }
+                  }
+                </div>
+                <div class="test-form__actions">
+                  <button
+                    type="button"
+                    class="test-form__btn test-form__btn--secondary"
+                    (click)="closeQuestionForm()"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    [disabled]="questionForm.invalid"
+                    type="submit"
+                    class="test-form__btn test-form__btn--primary"
+                  >
+                    {{ isEditingQuestion() ? 'Editar' : 'Añadir' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+          } @else {
+            <div class="test-form__questions-list">
+              @for (question of testQuestions(); track $index) {
+                <article class="question-card">
+                  <div class="question-card__header">
+                    <h3 class="question-card__title">
+                      {{ 'Pregunta' | transloco }}
+                      {{ $index + 1 }}
+                      <span class="question-card__asterisk">*</span>
+                    </h3>
+
+                    <div class="">
+                      <button
+                        type="button"
+                        class="table__btn-action table__btn-action--edit"
+                        [title]="'Editar pregunta' | transloco"
+                        (click)="openEditQuestionForm(question.id)"
+                      >
+                        <svg
+                          class="groups__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
+                          />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="table__btn-action table__btn-action--danger"
+                        [title]="'Eliminar pregunta' | transloco"
+                        (click)="removeQuestion(question.id)"
+                      >
+                        <svg
+                          class="groups__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="question-card__body">
+                    <div class="question-card__content">
+                      <p class="question-card__text">
+                        {{ 'Pregunta' | transloco }}:
+                        <span class="question-card__subtext question-card__subtext--block">
+                          {{ question.stem }}
+                        </span>
+                      </p>
+
+                      @switch (question.type) {
+                        @case (questionType.TRUE_FALSE) {
+                          <p class="question-card__text">
+                            {{ 'Tipo' | transloco }}:
+                            <span class="question-card__subtext">
+                              {{ 'V/F' | transloco }}
+                            </span>
+                          </p>
+                        }
+
+                        @case (questionType.MULTIPLE_OPTION) {
+                          <p class="question-card__text">
+                            {{ 'Tipo' | transloco }}:
+                            <span class="question-card__subtext">
+                              {{ 'Respuesta múltiple' | transloco }}
+                            </span>
+                          </p>
+                        }
+
+                        @case (questionType.MODEL_SELECTION) {
+                          <p class="question-card__text">
+                            {{ 'Tipo' | transloco }}:
+                            <span class="question-card__subtext">
+                              {{ 'Selección 3D' | transloco }}
+                            </span>
+                          </p>
+                        }
+                      }
+
+                      <p class="question-card__text">
+                        {{ 'Respuesta correcta' | transloco }}:
+                        <span
+                          class="question-card__subtext question-card__subtext--block question-card__subtext--success"
+                        >
+                          {{ question.rightAnswer }}
+                        </span>
+                      </p>
+
+                      @if (question.type === 1) {
+                        <div class="question-card__group">
+                          <p class="question-card__text">
+                            {{ 'Incorrecta' | transloco }} 1:
+                            <span class="question-card__subtext question-card__subtext--block">
+                              {{ question.wrongAnswer1 }}
+                            </span>
+                          </p>
+                          <p class="question-card__text">
+                            {{ 'Incorrecta' | transloco }} 2:
+                            <span class="question-card__subtext question-card__subtext--block">
+                              {{ question.wrongAnswer2 }}
+                            </span>
+                          </p>
+                          <p class="question-card__text">
+                            {{ 'Incorrecta' | transloco }} 3:
+                            <span class="question-card__subtext question-card__subtext--block">
+                              {{ question.wrongAnswer3 }}
+                            </span>
+                          </p>
+                        </div>
+                      }
+                    </div>
+
+                    <div class="question-card__footer">
+                      <!-- <button
+                        type="button"
+                        class="question-card__delete-btn"
+                        [title]="'Eliminar' | transloco"
+                        (click)="(null)"
+                      >
+                        <svg
+                          class="groups__icon"
+                          xmlns="http://w3.org"
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <line x1="16" y1="11" x2="22" y2="11" />
+                        </svg>
+                      </button> -->
+                    </div>
+                  </div>
+                </article>
+              } @empty {
+                <div class="test-form__empty-state">
+                  <svg
+                    class="test-form__empty-icon"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="1.5"
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012-2m-6 9l2 2 4-4"
+                    />
+                  </svg>
+                  <p class="test-form__empty-text">No hay preguntas en este test todavía.</p>
+
+                  <div class="test-form__empty-action">
+                    <button
+                      type="button"
+                      class="test-form__btn test-form__btn--primary"
+                      (click)="showQuestionForm.set(true)"
+                    >
+                      + Añadir pregunta
+                    </button>
+                  </div>
+                </div>
+              }
+              @if (testQuestions().length) {
+                <div class="test-form__empty-action">
+                  <button
+                    type="button"
+                    class="test-form__btn test-form__btn--primary"
+                    (click)="showQuestionForm.set(true)"
+                  >
+                    + Añadir pregunta
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="test-form__actions">
+            <button
+              type="button"
+              class="test-form__btn test-form__btn--primary"
+              (click)="stepper.previous()"
+            >
+              Atrás
+            </button>
+
+            <button
+              type="button"
+              class="test-form__btn test-form__btn--primary test-form__actions--right"
+              (click)="stepper.next()"
+            >
+              Siguiente
+            </button>
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #stepItem>
+        <div class="test-form__step-content">
+          <h3 class="test-form__step-title">Asignar Test a Grupos</h3>
+
+          <div class="test-form__groups-wrapper">
+            <app-table [data]="groupsData()">
+              <ng-template #headerTemplate>
+                <th>{{ 'Nombre grupo' | transloco }}</th>
+                <th>{{ 'Asignatura' | transloco }}</th>
+                <th>{{ 'Número alumnos' | transloco }}</th>
+                <th>{{ 'Acciones' | transloco }}</th>
+              </ng-template>
+
+              <ng-template #rowCellTemplate let-group>
+                {{ group.name }}
+              </ng-template>
+
+              <ng-template #rowCellTemplate let-group>
+                {{ group.subject }}
+              </ng-template>
+
+              <ng-template #rowCellTemplate let-group>
+                {{ group.students.length }}
+              </ng-template>
+
+              <ng-template #rowCellTemplate let-group>
+                <div class="table__actions-cell">
+                  <button
+                    type="button"
+                    class="table__btn-action table__btn-action--edit"
+                    [title]="
+                      (isGroupAssigned(group.id) ? 'Desasignar a grupo' : 'Asignar a grupo')
+                        | transloco
+                    "
+                    (click)="toggleAssignGroup(group.id)"
+                  >
+                    @if (isGroupAssigned(group.id)) {
+                      <!-- Icono Asignar -->
+                      <svg
+                        class="groups__icon"
+                        xmlns="http://w3.org"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <line x1="16" y1="11" x2="22" y2="11" />
+                      </svg>
+                    } @else {
+                      <!-- Icono desasignar -->
+                      <svg
+                        class="groups__icon"
+                        xmlns="http://w3.org"
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <line x1="19" y1="8" x2="19" y2="14" />
+                        <line x1="16" y1="11" x2="22" y2="11" />
+                      </svg>
+                    }
+                  </button>
+                </div>
+              </ng-template>
+            </app-table>
+          </div>
+
+          <div class="test-form__actions">
+            <button
+              type="button"
+              class="test-form__btn test-form__btn--primary"
+              (click)="stepper.previous()"
+            >
+              Atrás
+            </button>
+
+            <button
+              type="button"
+              class="test-form__btn test-form__btn--primary"
+              (click)="finalizeTestTemplate()"
+            >
+              Finalizar
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </app-stepper>
+
+    <!-- <app-modal
+      #confirmEditingPrevious
+      headerTitle="¿Continuar edición anterior?"
+      message="Hemos detectado preguntas sin guardar localmente de una sesión anterior."
+      (confirmed)="recoverChanges()"
+      (cancelled)="removeChanges()"
+    /> -->
+  </main>
+</div>
