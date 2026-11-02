@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, computed, input, model, output } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DropdownComponent } from '../dropdown/dropdown.component';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-selector',
   templateUrl: './selector.component.html',
-  imports: [DropdownComponent, IconComponent],
+  imports: [DropdownComponent, TranslocoPipe, IconComponent],
 })
 export class SelectorComponent<T = object> {
   options = input.required<readonly T[]>();

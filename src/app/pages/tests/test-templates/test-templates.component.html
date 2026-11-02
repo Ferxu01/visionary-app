@@ -6,17 +6,20 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link="tests" [title]="'Atrás' | transloco" />
+        <app-link link="tests" [title]="'BACK' | transloco" />
       </nav>
 
       <h2 class="groups__title">
-        {{ 'Mis plantillas de tests' | transloco }}
+        {{ 'MY_TEST_TEMPLATES' | transloco }}
       </h2>
     </div>
 
     <!-- Acciones -->
     <div class="groups__actions">
-      <app-searchbar [placeholder]="'Buscar...' | transloco" (searchChanged)="(null)" />
+      <app-searchbar
+        [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
+        (searchChanged)="(null)"
+      />
 
       <button class="groups__btn groups__btn--primary" routerLink="..">
         <svg
@@ -32,7 +35,7 @@
             d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
           />
         </svg>
-        <span>{{ 'Ver Tests' | transloco }}</span>
+        <span>{{ 'VIEW_TESTS' | transloco }}</span>
       </button>
 
       <button class="groups__btn groups__btn--primary" routerLink="new">
@@ -49,7 +52,7 @@
             d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
           />
         </svg>
-        <span>{{ 'Crear plantilla' | transloco }}</span>
+        <span>{{ 'CREATE_TEST_TEMPLATE_SHORT' | transloco }}</span>
       </button>
     </div>
   </header>
@@ -57,10 +60,10 @@
   <main class="groups__main">
     <app-table [data]="testsData()">
       <ng-template #headerTemplate>
-        <th>{{ 'Titulo' | transloco }}</th>
-        <th>{{ 'Fecha creación' | transloco }}</th>
-        <th>{{ 'Núm. preguntas' | transloco }}</th>
-        <th>{{ 'Acciones' | transloco }}</th>
+        <th>{{ 'TITLE' | transloco }}</th>
+        <th>{{ 'CREATION_DATE' | transloco }}</th>
+        <th>{{ 'QUESTIONS_QUANTITY' | transloco }}</th>
+        <th>{{ 'ACTIONS' | transloco }}</th>
       </ng-template>
 
       <ng-template #rowCellTemplate let-test>
@@ -68,7 +71,7 @@
       </ng-template>
 
       <ng-template #rowCellTemplate let-test>
-        {{ (test.creationDate | date: 'dd/MM/yyyy') ?? 'Sin fecha' }}
+        {{ (test.creationDate | date: 'dd/MM/yyyy') ?? ('NO_DATE' | transloco) }}
       </ng-template>
 
       <ng-template #rowCellTemplate let-test>
@@ -80,7 +83,8 @@
           <button
             type="button"
             class="table__btn-action table__btn-action--edit"
-            [title]="'Editar test' | transloco"
+            [title]="'EDIT_TEST' | transloco"
+            [routerLink]="['edit', test.id]"
           >
             <svg
               class="groups__icon"
@@ -100,7 +104,7 @@
           <button
             type="button"
             class="table__btn-action table__btn-action--danger"
-            [title]="'Eliminar test' | transloco"
+            [title]="'DELETE_TEST' | transloco"
             (click)="confirmationModal.open()"
           >
             <svg
@@ -121,9 +125,9 @@
 
         <app-modal
           #confirmationModal
-          headerTitle="Eliminar test"
-          message="¿Estás seguro de que quieres borrar este test permanentemente? <span><b>¡Esta acción no se puede deshacer!</b></span>"
-          (confirmed)="(null)"
+          [headerTitle]="'DELETE_TEST_TEMPLATE' | transloco"
+          [message]="'DELETE_TEST_TEMPLATE_CONFIRMATION_MESSAGE' | transloco"
+          (confirmed)="deleteTestTemplate(test.id)"
           (cancelled)="(null)"
         />
       </ng-template>

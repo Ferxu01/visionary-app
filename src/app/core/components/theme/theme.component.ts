@@ -18,17 +18,17 @@ export class ThemeComponent {
   protected readonly themes: SchemeItem[] = [
     {
       id: 'auto',
-      label: 'Auto',
+      label: 'AUTO',
       icon: 'bolt',
     },
     {
       id: 'light',
-      label: 'Claro',
+      label: 'LIGHT',
       icon: 'sun',
     },
     {
       id: 'dark',
-      label: 'Oscuro',
+      label: 'DARK',
       icon: 'moon',
     },
   ];

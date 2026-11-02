@@ -23,6 +23,7 @@
           class="layout__icon-button"
           (click)="toggleFullscreen()"
           aria-label="Toggle fullscreen"
+          [title]="(isFullscreenMode() ? 'EXIT_FULLSCREEN' : 'ENTER_FULLSCREEN') | transloco"
         >
           <app-icon [name]="isFullscreenMode() ? 'fullscreen-exit' : 'fullscreen'" />
         </button>

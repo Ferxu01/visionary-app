@@ -5,6 +5,7 @@ import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
+import { Test } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -26,4 +27,10 @@ export class TestTemplatesComponent {
 
   protected readonly testsData = computed(() => this.testsService.getTests());
   protected readonly isLoading = signal(false);
+
+  // TODO: COMPROBAR ANTES SI EXISTEN GRUPOS ASIGNADOS A ESE TEST, O ELIMINARLOS EN CASCADA DIRECTAMENTE??
+  // TODO: ELIMINAR DIRECTAMENTE EN CASCADA LAS ASIGNACIONES DE PREGUNTAS
+  protected deleteTestTemplate(id: Test['id']): void {
+    this.testsService.deleteTest(id);
+  }
 }

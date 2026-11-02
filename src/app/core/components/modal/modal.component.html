@@ -21,7 +21,7 @@
           </svg>
         </div>
         <h3 class="modal__title">
-          {{ headerTitle() | transloco }}
+          {{ headerTitle() }}
         </h3>
       </div>
       <button type="button" class="modal__close" (click)="close()" title="Cerrar">
@@ -40,15 +40,15 @@
     </header>
 
     <div class="modal__body">
-      <p [innerHTML]="message() | transloco"></p>
+      <p [innerHTML]="message()"></p>
     </div>
 
     <footer class="modal__footer">
       <button type="button" class="groups__btn groups__btn--secondary" (click)="dismiss()">
-        {{ 'Cancelar' | transloco }}
+        {{ 'CANCEL' | transloco }}
       </button>
       <button type="button" class="groups__btn groups__btn--primary" (click)="confirm()">
-        {{ 'Confirmar' | transloco }}
+        {{ 'CONFIRM' | transloco }}
       </button>
     </footer>
   </div>

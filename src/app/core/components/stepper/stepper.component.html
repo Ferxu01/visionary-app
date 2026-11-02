@@ -25,11 +25,11 @@
               [class.stepper__label--completed]="i < currentStep()"
               [class.stepper__label--pending]="i > currentStep()"
             >
-              {{ step.label }}
+              {{ step.label | transloco }}
             </p>
             @if (step.description) {
               <p class="stepper__description">
-                {{ step.description }}
+                {{ step.description | transloco }}
               </p>
             }
           </div>

@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, contentChildren, input, model, TemplateRef } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 export interface StepItem {
   label: string;
@@ -9,7 +10,7 @@ export interface StepItem {
 @Component({
   selector: 'app-stepper',
   templateUrl: './stepper.component.html',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, TranslocoPipe],
 })
 export class StepperComponent {
   readonly stepsConfig = input<StepItem[]>([]);

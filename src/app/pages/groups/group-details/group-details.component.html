@@ -7,13 +7,13 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link="/groups" [title]="'Atrás' | transloco" />
+        <app-link link="/groups" [title]="'BACK' | transloco" />
       </nav>
 
       @if (groupData(); as group) {
         <div class="group-details__header-content">
           <h1 class="group-details__title">
-            {{ 'Listado de alumnos' | transloco }}
+            {{ 'STUDENTS_LIST' | transloco }}
           </h1>
 
           <div class="group-details__subtitle-wrapper">
@@ -24,7 +24,7 @@
             <span class="group-details__separator">•</span>
 
             <span class="group-details__subject-label">
-              {{ 'Asignatura:' | transloco }}
+              {{ 'SUBJECT' | transloco }}:
               <span class="group-details__subject-name">
                 {{ group.subject }}
               </span>
@@ -36,7 +36,10 @@
 
     <!-- Acciones derechas (Buscador y botón añadir) -->
     <div class="group-details__actions">
-      <app-searchbar [placeholder]="'Buscar...' | transloco" (searchChanged)="(null)" />
+      <app-searchbar
+        [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
+        (searchChanged)="(null)"
+      />
 
       <a routerLink="assign" class="groups__btn groups__btn--primary">
         <svg
@@ -52,7 +55,7 @@
             d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.765z"
           />
         </svg>
-        <span>{{ 'Asignar alumno' | transloco }}</span>
+        <span>{{ 'ASSIGN_STUDENT' | transloco }}</span>
       </a>
     </div>
   </div>
@@ -61,10 +64,10 @@
     <app-table [data]="studentsData()">
       <ng-template #headerTemplate>
         <th></th>
-        <th>{{ 'Nombre' | transloco }}</th>
-        <th>{{ 'Apellidos' | transloco }}</th>
-        <th>{{ 'Correo' | transloco }}</th>
-        <th>{{ 'Acciones' | transloco }}</th>
+        <th>{{ 'NAME' | transloco }}</th>
+        <th>{{ 'SURNAME' | transloco }}</th>
+        <th>{{ 'EMAIL' | transloco }}</th>
+        <th>{{ 'ACTIONS' | transloco }}</th>
       </ng-template>
 
       <ng-template #rowCellTemplate let-student>
@@ -73,7 +76,7 @@
             <img [src]="foto" [alt]="student.nombre" />
           } @else {
             <div class="group-details__student-avatar-fallback">
-              {{ 'Sin foto' | transloco }}
+              {{ 'NO_PHOTO' | transloco }}
             </div>
           }
         </div>
@@ -96,7 +99,7 @@
           <button
             type="button"
             class="table__btn-action table__btn-action--danger"
-            [title]="'Desasignar alumno' | transloco"
+            [title]="'UNASSIGN_STUDENT' | transloco"
             (click)="confirmationModal.open()"
           >
             <svg
@@ -117,8 +120,8 @@
 
         <app-modal
           #confirmationModal
-          headerTitle="Desasignar alumno"
-          message="¿Estás seguro de que quieres desasignar a este alumno del grupo? <span><b>¡Esta acción no se puede deshacer!</b></span>"
+          [headerTitle]="'UNASSIGN_STUDENT' | transloco"
+          [message]="'UNASSIGN_STUDENT_CONFIRMATION_MESSAGE' | transloco"
           (confirmed)="unassignStudent(student.id)"
           (cancelled)="(null)"
         />

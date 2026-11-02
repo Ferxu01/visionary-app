@@ -7,17 +7,20 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link="tests" [title]="'Atrás' | transloco" />
+        <app-link link="tests" [title]="'BACK' | transloco" />
       </nav>
 
       <h2 class="groups__title">
-        {{ 'Listado de tests asignados' | transloco }}
+        {{ 'ASSIGNED_TESTS_LIST' | transloco }}
       </h2>
     </div>
 
     <!-- Acciones -->
     <div class="groups__actions">
-      <app-searchbar [placeholder]="'Buscar...' | transloco" (searchChanged)="(null)" />
+      <app-searchbar
+        [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
+        (searchChanged)="(null)"
+      />
 
       @if (currentUser().rol !== 'Alumno') {
         <button class="groups__btn groups__btn--primary" routerLink="templates">
@@ -34,7 +37,7 @@
               d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span>{{ 'Ver plantillas' | transloco }}</span>
+          <span>{{ 'VIEW_TEST_TEMPLATES' | transloco }}</span>
         </button>
 
         <button class="groups__btn groups__btn--primary" routerLink="realizar">
@@ -51,7 +54,7 @@
               d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span>{{ 'Hacer Test' | transloco }}</span>
+          <span>{{ 'DO_TEST' | transloco }}</span>
         </button>
       }
     </div>
@@ -61,14 +64,14 @@
   <main class="groups__main">
     <app-table [data]="assignedTestsData()">
       <ng-template #headerTemplate>
-        <th>{{ 'Titulo' | transloco }}</th>
-        <th>{{ 'Nombre grupo' | transloco }}</th>
-        <th>{{ 'Asignatura grupo' | transloco }}</th>
-        <th>{{ 'Fecha límite' | transloco }}</th>
-        <th>{{ 'Núm. preguntas' | transloco }}</th>
-        <th>{{ 'Aprobados (%)' | transloco }}</th>
-        <th>{{ 'Núm. intentos' | transloco }}</th>
-        <th>{{ 'Acciones' | transloco }}</th>
+        <th>{{ 'TITLE' | transloco }}</th>
+        <th>{{ 'GROUP_NAME' | transloco }}</th>
+        <th>{{ 'GROUP_SUBJECT' | transloco }}</th>
+        <th>{{ 'LIMIT_DATE' | transloco }}</th>
+        <th>{{ 'QUESTIONS_QUANTITY' | transloco }}</th>
+        <th>{{ 'PASSED_PERCENTAGE_QUANTITY' | transloco }}</th>
+        <th>{{ 'ATTEMPTS_QUANTITY' | transloco }}</th>
+        <th>{{ 'ACTIONS' | transloco }}</th>
       </ng-template>
 
       <ng-template #rowCellTemplate let-assignedTest>
@@ -84,7 +87,7 @@
       </ng-template>
 
       <ng-template #rowCellTemplate let-assignedTest>
-        {{ 'Sin fecha límite' }}
+        {{ 'NO_LIMIT_DATE' | transloco }}
       </ng-template>
 
       <ng-template #rowCellTemplate let-assignedTest>
@@ -92,6 +95,7 @@
       </ng-template>
 
       <ng-template #rowCellTemplate let-assignedTest>
+        <!-- TODO: QUITAR EL '999' por defecto -->
         {{ assignedTest.stats.passedPercentage ?? '999' }}
       </ng-template>
 
@@ -105,7 +109,7 @@
             [routerLink]="['marks', assignedTest.assignmentId]"
             type="button"
             class="table__btn-action table__btn-action--edit"
-            [title]="'Ver notas de este test' | transloco"
+            [title]="'VIEW_TEST_MARKS' | transloco"
           >
             <svg
               class="groups__icon"
@@ -125,7 +129,7 @@
           <button
             type="button"
             class="table__btn-action table__btn-action--danger"
-            [title]="'Desasignar test' | transloco"
+            [title]="'UNASSIGN_TEST' | transloco"
             (click)="confirmationModal.open()"
           >
             <svg
@@ -146,8 +150,8 @@
 
         <app-modal
           #confirmationModal
-          headerTitle="Desasignar test de grupo"
-          message="¿Estás seguro de que quieres desasignar a este grupo del test? <span><b>¡Esta acción no se puede deshacer!</b></span>"
+          [headerTitle]="'UNASSIGN_TEST_FROM_GROUP' | transloco"
+          [message]="'UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE' | transloco"
           (confirmed)="deleteAssignment(assignedTest.assignmentId)"
           (cancelled)="(null)"
         />

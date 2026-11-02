@@ -11,7 +11,7 @@
         type="button"
         class="scene-overlay__btn"
         (click)="instructionsModal.open()"
-        [title]="'INSTRUCTIONS_TITLE' | transloco"
+        [title]="'INSTRUCTIONS' | transloco"
       >
         <svg
           class="scene-overlay__btn-icon"
@@ -56,7 +56,7 @@
           type="button"
           class="scene-overlay__btn"
           (click)="toggleExplosion()"
-          [title]="'TOGGLE_EXPAND' | transloco"
+          [title]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
         >
           @if (isDivided()) {
             <svg

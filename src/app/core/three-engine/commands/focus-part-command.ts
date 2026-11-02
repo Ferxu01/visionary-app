@@ -1,10 +1,10 @@
-import { Command } from '../interfaces/Command.interface';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
+import { KeyboardIndicatorService } from '../../components/keyboard-indicator/keyboard-indicator.service';
 import { EngineService } from '../engine.service';
+import { Command } from '../interfaces/Command.interface';
 import { SelectionService } from '../selection.service';
 import { ANIMATION_DURATION, ANIMATION_EASE } from '../three-engine.model';
-import { KeyboardIndicatorService } from '../../components/keyboard-indicator/keyboard-indicator.service';
 
 const DEFAULT_MESH_OPACITY = 0.05; // 0.15 antes
 
@@ -54,7 +54,7 @@ export class FocusPartCommand implements Command {
     this.applyFocusTransparency(scene, selected);
 
     // TODO: REVISAR FUNCIONAMIENTO DESPUES
-    this.indicatorService.setMode('H', 'Modo Enfocar selección');
+    this.indicatorService.setMode('H', 'FOCUS_MODE');
   }
 
   private applyFocusTransparency(scene: THREE.Scene, focusedObject: THREE.Object3D): void {

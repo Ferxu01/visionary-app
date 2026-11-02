@@ -37,15 +37,16 @@ export class TestFormComponent {
   private readonly currentUser = this.userService.currentUser;
 
   protected readonly formSteps: StepItem[] = [
-    { label: 'Información', description: 'Datos básicos del test' },
-    { label: 'Preguntas', description: 'Gestión de preguntas' },
-    { label: 'Asignación', description: 'Asignar grupos' },
+    { label: 'INFORMATION', description: 'BASIC_TEST_DATA_DESCRIPTION' },
+    { label: 'QUESTIONS', description: 'QUESTION_DATA_MANAGEMENT' },
+    { label: 'ASSIGNMENT', description: 'ASSIGN_GROUPS_DATA' },
   ];
 
   protected readonly questionType = QuestionType;
 
   protected readonly isLoading = signal(false);
   protected readonly testId = computed(() => this.route.snapshot.paramMap.get('id'));
+  protected readonly isEditingTest = computed(() => !!this.testId());
 
   /**
    *
@@ -102,6 +103,17 @@ export class TestFormComponent {
    */
   protected readonly groupsData = computed(() => this.groupsService.getGroups());
   protected readonly groupIds = signal<Group['id'][]>([]);
+
+  // TODO: EDICION DE DATOS DE TESTS
+  constructor() {
+    const testId = this.testId();
+    if (!testId) return;
+
+    const testData = this.testsService.getTest(testId);
+    if (!testData) return;
+
+    // this.testInfoForm.patchValue(testData);
+  }
 
   /**
    *  ======================================================================

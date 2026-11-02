@@ -1,32 +1,27 @@
 <div class="group-form-container">
-  <form class="group-form" [formGroup]="groupForm" (submit)="handleForm()">
-    <!-- $event.preventDefault() -->
+  <form class="group-form" [formGroup]="groupForm" (ngSubmit)="handleForm()">
     <header class="group-form__header">
       <h3 class="group-form__title">
-        @if (isEditing()) {
-          {{ 'Editar grupo' | transloco }}
-        } @else {
-          {{ 'Nuevo grupo' | transloco }}
-        }
+        {{ (isEditing() ? 'EDIT_GROUP' : 'CREATE_GROUP') | transloco }}
       </h3>
     </header>
 
     <div class="group-form__body">
       <div class="groups-field">
         <label class="groups-field__label" for="grupoInput">
-          {{ 'name' | transloco }}
+          {{ 'NAME' | transloco }}
         </label>
         <input type="text" formControlName="name" class="groups-field__input" />
         @if (groupForm.get('name')?.touched && groupForm.get('name')?.hasError('required')) {
           <span class="groups-field__error">
-            {{ 'error.name.required' | transloco }}
+            {{ 'REQUIRED_GROUP_NAME_MESSAGE' | transloco }}
           </span>
         }
       </div>
 
       <div class="groups-field">
         <label class="groups-field__label" for="asignaturaInput">
-          {{ 'subject' | transloco }}
+          {{ 'SUBJECT' | transloco }}
         </label>
         <input
           id="asignaturaInput"
@@ -36,7 +31,7 @@
         />
         @if (groupForm.get('subject')?.touched && groupForm.get('subject')?.hasError('required')) {
           <span class="groups-field__error">
-            {{ 'error.subject.required' | transloco }}
+            {{ 'REQUIRED_GROUP_SUBJECT_MESSAGE' | transloco }}
           </span>
         }
       </div>
@@ -44,14 +39,10 @@
 
     <footer class="group-form__footer">
       <button type="button" class="groups__btn groups__btn--secondary" (click)="cancel()">
-        {{ 'Cancelar' | transloco }}
+        {{ 'CANCEL' | transloco }}
       </button>
       <button type="submit" class="groups__btn groups__btn--primary">
-        @if (isEditing()) {
-          {{ 'Editar' | transloco }}
-        } @else {
-          {{ 'Añadir' | transloco }}
-        }
+        {{ (isEditing() ? 'EDIT' : 'ADD') | transloco }}
       </button>
     </footer>
   </form>

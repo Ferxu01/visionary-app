@@ -9,7 +9,7 @@ const DEBOUNCE_MS = 350;
   imports: [IconComponent],
 })
 export class SearchbarComponent {
-  placeholder = input('Buscar...');
+  placeholder = input('DEFAULT_SEARCH_PLACEHOLDER');
   disabled = input(false);
 
   searchChanged = output<string>();

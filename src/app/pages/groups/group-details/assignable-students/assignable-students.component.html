@@ -7,13 +7,13 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link=".." [title]="'Atrás' | transloco" />
+        <app-link link=".." [title]="'BACK' | transloco" />
       </nav>
 
       @if (groupData(); as group) {
         <div class="group-details__header-content">
           <h1 class="group-details__title">
-            {{ 'Asignar alumnos' | transloco }}
+            {{ 'ASSIGN_STUDENTS' | transloco }}
           </h1>
 
           <div class="group-details__subtitle-wrapper">
@@ -24,7 +24,7 @@
             <span class="group-details__separator">•</span>
 
             <span class="group-details__subject-label">
-              {{ 'Asignatura:' | transloco }}
+              {{ 'SUBJECT' | transloco }}:
               <span class="group-details__subject-name">
                 {{ group.subject }}
               </span>
@@ -35,7 +35,10 @@
     </div>
 
     <div class="group-details__actions">
-      <app-searchbar [placeholder]="'Buscar...' | transloco" (searchChanged)="(null)" />
+      <app-searchbar
+        [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
+        (searchChanged)="(null)"
+      />
     </div>
   </div>
 
@@ -43,10 +46,10 @@
     <app-table [data]="studentsData()">
       <ng-template #headerTemplate>
         <th></th>
-        <th>{{ 'Nombre' | transloco }}</th>
-        <th>{{ 'Apellidos' | transloco }}</th>
-        <th>{{ 'Correo' | transloco }}</th>
-        <th>{{ 'Acciones' | transloco }}</th>
+        <th>{{ 'NAME' | transloco }}</th>
+        <th>{{ 'SURNAME' | transloco }}</th>
+        <th>{{ 'EMAIL' | transloco }}</th>
+        <th>{{ 'ACTIONS' | transloco }}</th>
       </ng-template>
 
       <ng-template #rowCellTemplate let-student>
@@ -55,7 +58,7 @@
             <img [src]="foto" [alt]="student.nombre" />
           } @else {
             <div class="group-details__student-avatar-fallback">
-              {{ 'Sin foto' | transloco }}
+              {{ 'NO_PHOTO' | transloco }}
             </div>
           }
         </div>
@@ -78,7 +81,7 @@
           <button
             type="button"
             class="table__btn-action table__btn-action--edit"
-            [title]="'Asignar alumno' | transloco"
+            [title]="'ASSIGN_STUDENT' | transloco"
             (click)="assignStudent(student.id)"
           >
             <svg

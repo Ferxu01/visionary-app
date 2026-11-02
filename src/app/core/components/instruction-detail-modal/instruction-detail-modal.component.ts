@@ -19,32 +19,32 @@ export class InstructionDetailModalComponent {
     {
       icon: 'assets/images/instructions/move.png',
       labelKey: 'MOVE',
-      descriptionKey: 'INSTRUCTIONS.MOVE_DESC',
+      descriptionKey: 'MOVE_INSTRUCTION_DESCRIPTION',
     },
     {
       icon: 'assets/images/instructions/rotate.png',
       labelKey: 'ROTATE',
-      descriptionKey: 'INSTRUCTIONS.ROTATE_DESC',
+      descriptionKey: 'ROTATE_INSTRUCTION_DESCRIPTION',
     },
     {
       icon: 'assets/images/instructions/zoom.png',
       labelKey: 'ZOOM',
-      descriptionKey: 'INSTRUCTIONS.ZOOM_DESC',
+      descriptionKey: 'ZOOM_INSTRUCTION_DESCRIPTION',
     },
     {
       icon: 'assets/images/instructions/select.png',
       labelKey: 'SELECT',
-      descriptionKey: 'INSTRUCTIONS.SELECT_DESC',
+      descriptionKey: 'SELECT_INSTRUCTION_DESCRIPTION',
     },
     {
       icon: 'assets/images/instructions/focus.png',
       labelKey: 'FOCUS',
-      descriptionKey: 'INSTRUCTIONS.FOCUS_DESC',
+      descriptionKey: 'FOCUS_INSTRUCTION_DESCRIPTION',
     },
     {
       icon: 'assets/images/instructions/blur.png',
       labelKey: 'BLUR',
-      descriptionKey: 'INSTRUCTIONS.BLUR_DESC',
+      descriptionKey: 'BLUR_INSTRUCTION_DESCRIPTION',
     },
   ];
 

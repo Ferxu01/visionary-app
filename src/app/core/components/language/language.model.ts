@@ -2,8 +2,8 @@ export const availableLangs = ['es', 'en'] as const;
 export const defaultLang: LangCode = 'es';
 
 export const AVAILABLE_LANGUAGES = [
-  { id: 'es', label: 'Español' },
-  { id: 'en', label: 'English' },
+  { id: 'es', label: 'SPANISH' },
+  { id: 'en', label: 'ENGLISH' },
 ] as const;
 
 export type LangCode = (typeof AVAILABLE_LANGUAGES)[number]['id'];

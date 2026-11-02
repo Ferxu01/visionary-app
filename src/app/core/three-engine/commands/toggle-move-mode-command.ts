@@ -1,6 +1,6 @@
-import { Command } from '../interfaces/Command.interface';
-import { DragManagerService } from '../drag-manager.service';
 import { KeyboardIndicatorService } from '../../components/keyboard-indicator/keyboard-indicator.service';
+import { DragManagerService } from '../drag-manager.service';
+import { Command } from '../interfaces/Command.interface';
 
 export class ToggleMoveModeCommand implements Command {
   constructor(
@@ -10,12 +10,11 @@ export class ToggleMoveModeCommand implements Command {
 
   execute(): void {
     const active = this.dragManagerService.toggleMoveMode();
-    console.log(`Modo Mover Pieza con Ratón: ${active ? 'ACTIVADO' : 'DESACTIVADO'}`);
 
     // Desactiva el modo al volver a pulsar 'G'
     if (!active) return this.indicatorService.clearMode();
 
     // Activa el modo persistente 'G'
-    this.indicatorService.setMode('G', 'Modo Mover');
+    this.indicatorService.setMode('G', 'MOVE_MODE');
   }
 }

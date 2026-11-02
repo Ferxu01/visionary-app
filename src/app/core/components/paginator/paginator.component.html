@@ -1,16 +1,17 @@
 <div class="paginator" [class.pointer-events-none]="isLoading()" [class.opacity-50]="isLoading()">
   <div class="paginator__info">
-    Mostrando
+    {{ 'SHOWING' | transloco }}
     <span class="paginator__info-highlight">{{ fromRecord() }}</span>
-    al
+    {{ 'TO' | transloco }}
     <span class="paginator__info-highlight">{{ toRecord() }}</span>
-    de
-    <span class="paginator__info-highlight">{{ length() }}</span> resultados
+    {{ 'OF' | transloco }}
+    <span class="paginator__info-highlight">{{ length() }}</span>
+    {{ 'RESULTS' | transloco }}
   </div>
 
   <div class="paginator__controls">
     <div class="paginator__size-selector">
-      <span>Elementos por página:</span>
+      <span>{{ 'ELEMENTS_PER_PAGE' | transloco }}:</span>
       <select [value]="pageSize()" [disabled]="isLoading()" (change)="onPageSizeChange($event)">
         @for (size of pageSizes; track size) {
           <option [value]="size" [selected]="size === pageSize()">
@@ -27,7 +28,7 @@
         [disabled]="pageIndex() === 0 || isLoading()"
         (click)="goToPage(0)"
         class="paginator__btn"
-        title="Primera página"
+        [title]="'FIRST_PAGE' | transloco"
       >
         <svg
           class="groups__icon"
@@ -50,7 +51,7 @@
         [disabled]="pageIndex() === 0 || isLoading()"
         (click)="goToPage(pageIndex() - 1)"
         class="paginator__btn"
-        title="Página anterior"
+        [title]="'PREVIOUS_PAGE' | transloco"
       >
         <svg
           class="groups__icon"
@@ -65,7 +66,7 @@
 
       <!-- Indicador de páginas actuales -->
       <span class="paginator__page-indicator">
-        Página {{ pageIndex() + 1 }} de {{ totalPages() }}
+        {{ 'PAGE' | transloco }} {{ pageIndex() + 1 }} {{ 'OF' | transloco }} {{ totalPages() }}
       </span>
 
       <!-- Siguiente -->
@@ -74,7 +75,7 @@
         [disabled]="pageIndex() >= totalPages() - 1 || isLoading()"
         (click)="goToPage(pageIndex() + 1)"
         class="paginator__btn"
-        title="Página siguiente"
+        [title]="'NEXT_PAGE' | transloco"
       >
         <svg
           class="groups__icon"
@@ -93,7 +94,7 @@
         [disabled]="pageIndex() >= totalPages() - 1 || isLoading()"
         (click)="goToPage(totalPages() - 1)"
         class="paginator__btn"
-        title="Última página"
+        [title]="'LAST_PAGE' | transloco"
       >
         <svg
           class="groups__icon"

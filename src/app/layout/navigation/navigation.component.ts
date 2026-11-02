@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 interface NavigationItem {
   id: string;
@@ -12,37 +13,37 @@ interface NavigationItem {
 @Component({
   selector: 'app-navigation',
   templateUrl: './navigation.component.html',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, TranslocoPipe, IconComponent],
 })
 export class NavigationComponent {
   protected readonly items: NavigationItem[] = [
     {
       id: 'inicio',
-      title: 'Modelo 3D',
+      title: 'MODEL_3D',
       icon: 'eye',
       link: '/modelo',
     },
     {
       id: 'admin',
-      title: 'Admin',
+      title: 'ADMIN',
       icon: 'chart-bar',
       link: '/admin',
     },
     {
       id: 'perfil',
-      title: 'Perfil',
+      title: 'PROFILE',
       icon: 'user',
       link: '/perfil',
     },
     {
       id: 'grupos',
-      title: 'Grupos',
+      title: 'GROUPS',
       icon: 'user-group',
       link: '/groups',
     },
     {
       id: 'tests',
-      title: 'Tests',
+      title: 'TESTS',
       icon: 'tests',
       link: '/tests',
     },

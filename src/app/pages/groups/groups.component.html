@@ -7,21 +7,20 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link="groups" [title]="'Atrás' | transloco" />
+        <app-link link="groups" [title]="'BACK' | transloco" />
       </nav>
 
       <h2 class="groups__title">
-        @if (currentUser().rol === 'Alumno') {
-          {{ 'Tus grupos' | transloco }}
-        } @else {
-          {{ 'Lista de grupos' | transloco }}
-        }
+        {{ (currentUser().rol === 'Alumno' ? 'YOUR_GROUPS' : 'GROUPS_LIST') | transloco }}
       </h2>
     </div>
 
     <!-- Acciones -->
     <div class="groups__actions">
-      <app-searchbar [placeholder]="'Buscar...' | transloco" (searchChanged)="(null)" />
+      <app-searchbar
+        [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
+        (searchChanged)="(null)"
+      />
 
       @if (currentUser().rol !== 'Alumno') {
         <button class="groups__btn groups__btn--primary" routerLink="new">
@@ -38,7 +37,7 @@
               d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
             />
           </svg>
-          <span>{{ 'Crear grupo' | transloco }}</span>
+          <span>{{ 'CREATE_GROUP' | transloco }}</span>
         </button>
       }
     </div>
@@ -48,11 +47,11 @@
   <main class="groups__main">
     <app-table [data]="groups()">
       <ng-template #headerTemplate>
-        <th>{{ 'Nombre' | transloco }}</th>
-        <th>{{ 'Asignatura' | transloco }}</th>
-        <th>{{ 'Número alumnos' | transloco }}</th>
+        <th>{{ 'NAME' | transloco }}</th>
+        <th>{{ 'SUBJECT' | transloco }}</th>
+        <th>{{ 'STUDENTS_QUANTITY' | transloco }}</th>
         @if (currentUser().rol !== 'Alumno') {
-          <th>{{ 'Acciones' | transloco }}</th>
+          <th>{{ 'ACTIONS' | transloco }}</th>
         }
       </ng-template>
 
@@ -74,7 +73,7 @@
             <button
               type="button"
               class="table__btn-action table__btn-action--edit"
-              [title]="'detailsButtonTitle' | transloco"
+              [title]="'VIEW_GROUP_DETAILS' | transloco"
               [routerLink]="[group.id]"
             >
               <svg
@@ -100,7 +99,7 @@
             <button
               type="button"
               class="table__btn-action table__btn-action--edit"
-              [title]="'editButtonTitle' | transloco"
+              [title]="'EDIT_GROUP' | transloco"
               [routerLink]="['edit', group.id]"
             >
               <svg
@@ -121,7 +120,7 @@
             <button
               type="button"
               class="table__btn-action table__btn-action--danger"
-              [title]="'Eliminar grupo' | transloco"
+              [title]="'DELETE_GROUP' | transloco"
               (click)="confirmationModal.open()"
             >
               <svg
@@ -142,8 +141,8 @@
 
           <app-modal
             #confirmationModal
-            headerTitle="Eliminar grupo"
-            message="¿Estás seguro de que quieres borrar este grupo permanentemente? <span><b>¡Esta acción no se puede deshacer!</b></span>"
+            [headerTitle]="'DELETE_GROUP' | transloco"
+            [message]="'DELETE_GROUP_CONFIRMATION_MESSAGE' | transloco"
             (confirmed)="deleteGroup(group.id)"
             (cancelled)="(null)"
           />

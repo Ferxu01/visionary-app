@@ -1,10 +1,14 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { CdkDrag } from '@angular/cdk/drag-drop';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { EyeInfoService } from '../../services/eye-info.service';
 import { ExportInfoService } from '../../services/export-info.service';
+import { EyeInfoService } from '../../services/eye-info.service';
 
 type InfoTabType = 'info' | 'pathologies' | 'images';
+
+const FONT_CHANGE_STEP_JUMP = 2;
+const MIN_FONT_SIZE = 10;
+const MAX_FONT_SIZE = 22;
 
 @Component({
   selector: 'app-model-info-modal',
@@ -33,8 +37,16 @@ export class ModelInfoModalComponent {
     // // this.tabChanged.emit(tab);
   }
 
-  protected changeFontSize(delta: number): void {
-    this.fontSize.update((size) => Math.min(Math.max(size + delta, 10), 22));
+  protected increaseFontSize(): void {
+    this.fontSize.update((prevSize) =>
+      Math.min(Math.max(prevSize + FONT_CHANGE_STEP_JUMP, MIN_FONT_SIZE), MAX_FONT_SIZE),
+    );
+  }
+
+  protected decreaseFontSize(): void {
+    this.fontSize.update((prevSize) =>
+      Math.min(Math.max(prevSize - FONT_CHANGE_STEP_JUMP, MIN_FONT_SIZE), MAX_FONT_SIZE),
+    );
   }
 
   protected closeModal(): void {

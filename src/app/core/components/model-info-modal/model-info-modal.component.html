@@ -33,7 +33,7 @@
           type="button"
           class="info-modal__icon-btn info-modal__icon-btn--close"
           (click)="closeModal()"
-          title="Cerrar"
+          [title]="'CLOSE' | transloco"
         >
           <svg
             class="info-modal__btn-svg"
@@ -56,8 +56,13 @@
           class="info-modal__tab-btn"
           [class.info-modal__tab-btn--active]="activeTab() === 'info'"
           (click)="setTab('info')"
+          [title]="'INFO' | transloco"
         >
-          <img class="info-modal__tab-icon" src="assets/images/modal/info.png" alt="Info" />
+          <img
+            class="info-modal__tab-icon"
+            src="assets/images/modal/info.png"
+            [alt]="'INFO' | transloco"
+          />
         </button>
 
         <button
@@ -65,11 +70,12 @@
           class="info-modal__tab-btn"
           [class.info-modal__tab-btn--active]="activeTab() === 'pathologies'"
           (click)="setTab('pathologies')"
+          [title]="'PATHOLOGIES' | transloco"
         >
           <img
             class="info-modal__tab-icon"
             src="assets/images/modal/pathologies.png"
-            alt="Patologías"
+            [alt]="'PATHOLOGIES' | transloco"
           />
         </button>
 
@@ -78,36 +84,57 @@
           class="info-modal__tab-btn"
           [class.info-modal__tab-btn--active]="activeTab() === 'images'"
           (click)="setTab('images')"
+          [title]="'IMAGES' | transloco"
         >
-          <img class="info-modal__tab-icon" src="assets/images/modal/images.png" alt="Imágenes" />
+          <img
+            class="info-modal__tab-icon"
+            src="assets/images/modal/images.png"
+            [alt]="'IMAGES' | transloco"
+          />
         </button>
       </nav>
 
       <div class="info-modal__font-controls">
-        <button type="button" class="info-modal__font-btn" (click)="changeFontSize(2)">A+</button>
-        <button type="button" class="info-modal__font-btn" (click)="changeFontSize(-2)">A-</button>
+        <button
+          type="button"
+          class="info-modal__font-btn"
+          (click)="increaseFontSize()"
+          [title]="'INCREASE_FONT_SIZE' | transloco"
+        >
+          A+
+        </button>
+        <button
+          type="button"
+          class="info-modal__font-btn"
+          (click)="decreaseFontSize()"
+          [title]="'DECREASE_FONT_SIZE' | transloco"
+        >
+          A-
+        </button>
       </div>
     </div>
 
     <!-- Cuerpo principal -->
     <div class="info-modal__body">
-      <h3 class="info-modal__title">{{ info.name }}</h3>
+      <h3 class="info-modal__title">{{ info.name | transloco }}</h3>
 
       @switch (activeTab()) {
         @case ('info') {
           <div class="info-modal__content info-modal__content--text">
-            {{ info.description }}
+            {{ info.description | transloco }}
           </div>
         }
         @case ('pathologies') {
           <div class="info-modal__content">
             @for (pathology of info.pathologies; track pathology.name) {
               <div class="info-modal__pathology-card">
-                <h4 class="info-modal__pathology-title">{{ pathology.name }}</h4>
-                <p class="info-modal__pathology-desc">{{ pathology.description }}</p>
+                <h4 class="info-modal__pathology-title">{{ pathology.name | transloco }}</h4>
+                <p class="info-modal__pathology-desc">{{ pathology.description | transloco }}</p>
               </div>
             } @empty {
-              <p class="info-modal__empty-state">Sin patologías asociadas.</p>
+              <p class="info-modal__empty-state">
+                {{ 'NO_ASSOCIATED_PATHOLOGIES' | transloco }}
+              </p>
             }
           </div>
         }
@@ -119,14 +146,14 @@
                   <img
                     class="info-modal__gallery-img"
                     [src]="img"
-                    alt="Imagen de la parte del ojo"
+                    [alt]="'EYE_PART_IMAGE_ALT' | transloco"
                   />
                 </div>
               }
             </div>
             @if (!info.images.length) {
               <p class="info-modal__empty-state">
-                {{ 'Pages.3dModel.infoModal.noImagesAvailable' | transloco }}
+                {{ 'NO_AVAILABLE_IMAGES' | transloco }}
               </p>
             }
           </div>

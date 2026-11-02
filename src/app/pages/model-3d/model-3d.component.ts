@@ -54,9 +54,9 @@ export class Model3dComponent implements AfterViewInit {
 
   protected readonly selectedOption = signal<ModelType>('Sin Corte');
   protected readonly options: ModelTypeElement[] = [
-    { id: 'Sin Corte', name: 'Sin Corte' },
-    { id: 'Sagital', name: 'Sagital' },
-    { id: 'Frontal', name: 'Frontal' },
+    { id: 'Sin Corte', name: 'NO_CUT' },
+    { id: 'Sagital', name: 'SAGITTAL' },
+    { id: 'Frontal', name: 'FRONTAL' },
   ];
 
   ngAfterViewInit(): void {

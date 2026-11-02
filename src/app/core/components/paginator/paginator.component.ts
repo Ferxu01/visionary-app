@@ -1,17 +1,19 @@
 import { Component, computed, input, output } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { PageEvent, PageSize } from './paginator.model';
 
 @Component({
   selector: 'app-paginator',
   templateUrl: './paginator.component.html',
+  imports: [TranslocoPipe],
 })
 export class PaginatorComponent {
-  length = input.required<number>();
-  pageIndex = input.required<number>();
-  pageSize = input.required<PageSize>();
-  isLoading = input(false);
+  readonly length = input.required<number>();
+  readonly pageIndex = input.required<number>();
+  readonly pageSize = input.required<PageSize>();
+  readonly isLoading = input(false);
 
-  pageChanged = output<PageEvent>();
+  readonly pageChanged = output<PageEvent>();
 
   protected readonly pageSizes: PageSize[] = [5, 10, 25, 50];
 

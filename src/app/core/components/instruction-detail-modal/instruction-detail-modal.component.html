@@ -9,7 +9,7 @@
 
     <div class="instruction-modal__container">
       <header class="instruction-modal__header">
-        <h2 class="instruction-modal__title">{{ 'INSTRUCTIONS.MODAL_TITLE' | transloco }}</h2>
+        <h2 class="instruction-modal__title">{{ 'INSTRUCTIONS' | transloco }}</h2>
         <!-- Botón de cerrar -->
         <button
           type="button"
@@ -38,7 +38,7 @@
               <div class="instruction-card__info">
                 <h3 class="instruction-card__title">{{ item.labelKey | transloco }}</h3>
                 <p class="instruction-card__desc">
-                  {{ item.descriptionKey ?? 'INSTRUCTIONS.DEFAULT_DESC' | transloco }}
+                  {{ item.descriptionKey ?? 'DEFAULT_DESC' | transloco }}
                 </p>
               </div>
             </div>

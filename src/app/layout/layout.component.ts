@@ -3,12 +3,20 @@ import { RouterOutlet } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { LanguageComponent } from '@core/components/language/language.component';
 import { ThemeComponent } from '@core/components/theme/theme.component';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { SidebarComponent } from './sidebar/sidebar.component';
 
 @Component({
   selector: 'app-layout',
   templateUrl: './layout.component.html',
-  imports: [RouterOutlet, IconComponent, SidebarComponent, LanguageComponent, ThemeComponent],
+  imports: [
+    RouterOutlet,
+    TranslocoPipe,
+    IconComponent,
+    SidebarComponent,
+    LanguageComponent,
+    ThemeComponent,
+  ],
 })
 export class LayoutComponent {
   protected readonly isDrawerOpen = signal(true);
