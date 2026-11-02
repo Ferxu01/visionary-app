@@ -4,6 +4,7 @@ import { Question } from '@core/models/question.model';
 import { Test, TestAssignment, TestResult } from '@core/models/test.model';
 import { User } from '@core/models/user.model';
 import { MOCK_GROUPS } from './mocks/groups.mock';
+import { MOCK_QUESTIONS } from './mocks/questions.mock';
 import { MOCK_TESTS, MOCK_TESTS_ASSIGNMENTS, MOCK_TESTS_RESULTS } from './mocks/tests.mock';
 import { MOCK_USERS } from './mocks/users.mock';
 
@@ -31,7 +32,7 @@ export class CoreStateService {
     TEST: signal(MOCK_TESTS),
     TEST_ASSIGNMENT: signal(MOCK_TESTS_ASSIGNMENTS),
     TEST_RESULT: signal(MOCK_TESTS_RESULTS),
-    QUESTION: signal([]), // TODO: PROVISIONAL POR SI AÑADIR MOCKS DE PREGUNTAS
+    QUESTION: signal(MOCK_QUESTIONS),
   };
 
   readonly users = this.stores.USER.asReadonly();

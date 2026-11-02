@@ -69,6 +69,17 @@ export class TestsService {
     return true;
   }
 
+  getAssignmentsByTest(testId: Test['id']): TestAssignment[] {
+    return this.state.testAssignments().filter((assignment) => assignment.testId === testId);
+  }
+
+  deleteAssignmentsByTest(testId: Test['id']): void {
+    const assignmentsToDelete = this.getAssignmentsByTest(testId);
+    assignmentsToDelete.forEach((assignment) => {
+      this.deleteAssignment(assignment.id);
+    });
+  }
+
   // ─── Results ─────────────────────────────────────────────
   getResultsByAssignment(assignmentId: TestAssignment['id']): TestResult[] {
     return this.state.testResults().filter((r) => r.assignmentId === assignmentId);

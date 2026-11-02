@@ -7,7 +7,7 @@ export const MOCK_TESTS: Test[] = [
     section: 'Section Ankle 1',
     numQuestions: 10,
     teacherId: 'u2',
-    creationDate: '',
+    date: '',
   },
   {
     id: 't2',
@@ -15,7 +15,7 @@ export const MOCK_TESTS: Test[] = [
     section: 'Diagnóstico por Imagen',
     numQuestions: 15,
     teacherId: 'u3',
-    creationDate: '',
+    date: '',
   },
   {
     id: 't3',
@@ -23,7 +23,7 @@ export const MOCK_TESTS: Test[] = [
     section: 'Neurología Avanzada',
     numQuestions: 10,
     teacherId: 'u1',
-    creationDate: '',
+    date: '',
   },
 ];
 

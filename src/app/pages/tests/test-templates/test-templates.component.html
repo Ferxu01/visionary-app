@@ -47,7 +47,7 @@
       </ng-template>
 
       <ng-template #rowCellTemplate let-test>
-        {{ (test.creationDate | date: 'dd/MM/yyyy') ?? ('NO_DATE' | transloco) }}
+        {{ (test.date | date: 'dd/MM/yyyy') ?? ('NO_DATE' | transloco) }}
       </ng-template>
 
       <ng-template #rowCellTemplate let-test>

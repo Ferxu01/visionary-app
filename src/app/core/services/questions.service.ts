@@ -29,13 +29,15 @@ export class QuestionsService {
   }
 
   deleteQuestion(id: Question['id']): boolean {
-    this.state.updateStore('QUESTION', (questions) =>
-      (questions as Question[]).filter((q) => q.id !== id),
-    );
+    this.state.updateStore('QUESTION', (questions) => questions.filter((q) => q.id !== id));
     return true;
   }
 
+  deleteQuestionsByTest(testId: Test['id']): void {
+    this.state.updateStore('QUESTION', (questions) => questions.filter((q) => q.testId !== testId));
+  }
+
   getQuestionsByTest(testId: Test['id']): Question[] {
-    return (this.state.questions() as Question[]).filter((q) => q.testId === testId);
+    return this.state.questions().filter((q) => q.testId === testId);
   }
 }

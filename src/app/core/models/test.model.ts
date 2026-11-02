@@ -7,7 +7,8 @@ export interface Test {
   section: string | null;
   numQuestions: number;
   teacherId: Teacher['id'];
-  creationDate: string;
+  date: string;
+  // creationDate: string;
 }
 
 export interface TestAssignment {

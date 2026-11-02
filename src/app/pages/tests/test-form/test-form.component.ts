@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
@@ -64,7 +64,7 @@ export class TestFormComponent {
       validators: [Validators.required, Validators.min(0)],
       nonNullable: true,
     }),
-    section: new FormControl(null),
+    section: new FormControl<string | null>(null),
     date: new FormControl('', {
       validators: Validators.required,
       nonNullable: true,
@@ -82,11 +82,11 @@ export class TestFormComponent {
   protected readonly isEditingQuestion = signal(false);
 
   // TODO: DE MOMENTO NO USADO, DESPUÉS PUEDE HACER FALTA
-  protected readonly testData = computed(() => {
-    const testId = this.testId();
-    if (!testId) return null;
-    return this.testsService.getTest(testId);
-  });
+  // protected readonly testData = computed(() => {
+  //   const testId = this.testId();
+  //   if (!testId) return null;
+  //   return this.testsService.getTest(testId);
+  // });
 
   protected readonly questionForm = new FormGroup({
     id: new FormControl<Question['id'] | null>(null), // TODO: NECESARIO ESTO AQUÍ??
@@ -106,15 +106,30 @@ export class TestFormComponent {
   protected readonly groupsData = computed(() => this.groupsService.getGroups());
   protected readonly groupIds = signal<Group['id'][]>([]);
 
-  // TODO: EDICION DE DATOS DE TESTS
   constructor() {
-    const testId = this.testId();
-    if (!testId) return;
+    effect(() => {
+      const testId = this.testId();
+      if (!testId) return;
 
-    const testData = this.testsService.getTest(testId);
-    if (!testData) return;
+      // 1. Cargar info básica del test
+      const testData = this.testsService.getTest(testId);
+      if (testData) {
+        this.testInfoForm.patchValue(testData);
+      }
 
-    // this.testInfoForm.patchValue(testData);
+      // 2. Cargar las preguntas asociadas a este test
+      const questions = this.questionsService.getQuestionsByTest(testId);
+      if (questions) {
+        this.testQuestions.set(questions);
+      }
+
+      // 3. Cargar los grupos que ya están asignados a este test
+      const assignments = this.testsService.getAssignmentsByTest(testId);
+      if (assignments) {
+        const assignedGroupIds = assignments.map((assignment) => assignment.groupId);
+        this.groupIds.set(assignedGroupIds);
+      }
+    });
   }
 
   /**
@@ -138,7 +153,10 @@ export class TestFormComponent {
     this.isEditingQuestion.set(true);
     this.showQuestionForm.set(true);
 
-    const questionData = this.questionsService.getQuestion(id);
+    // const questionData = this.questionsService.getQuestion(id);
+    const questionData = this.testQuestions().find((question) => question.id === id);
+    console.warn('+++', questionData);
+
     if (!questionData) return;
     this.questionForm.patchValue(questionData);
   }
@@ -191,15 +209,9 @@ export class TestFormComponent {
    *
    */
   protected finalizeTestTemplate(): void {
-    // 1. Crear plantilla de test
-    const newTestId = this.createTest();
-    console.log('+++', newTestId);
-    // 2. Añadir preguntas a test
-    this.addTestQuestions(newTestId);
-    // 3. Añadir asignaciones de grupos al test
-    this.assignGroupsToTest(newTestId);
+    if (this.isEditingTest()) return this.updateTestTemplate();
 
-    this.router.navigate(['/tests', 'templates']);
+    this.createTestTemplate();
   }
 
   protected toggleAssignGroup(id: Group['id']): void {
@@ -211,6 +223,37 @@ export class TestFormComponent {
     return this.groupIds().some((groupId) => groupId === id);
   }
 
+  private createTestTemplate(): void {
+    // 1. Crear plantilla de test
+    const newTestId = this.createTest();
+
+    // 2. Añadir preguntas a test
+    this.addTestQuestions(newTestId);
+
+    // 3. Añadir asignaciones de grupos al test
+    this.assignGroupsToTest(newTestId);
+
+    this.router.navigate(['/tests', 'templates']);
+  }
+
+  private updateTestTemplate(): void {
+    const testId = this.testId();
+    if (!testId) return;
+
+    const testInfo = this.testInfoForm.getRawValue();
+    this.testsService.editTest(testId, testInfo);
+
+    // Limpiamos y volvemos a registrar las preguntas actualizadas
+    this.questionsService.deleteQuestionsByTest(testId);
+    this.addTestQuestions(testId);
+
+    // Limpiamos y volvemos a registrar los grupos asignados
+    this.testsService.deleteAssignmentsByTest(testId);
+    this.assignGroupsToTest(testId);
+
+    this.router.navigate(['/tests', 'templates']);
+  }
+
   private createTest(): Test['id'] {
     const testInfo = this.testInfoForm.getRawValue();
 
@@ -219,7 +262,7 @@ export class TestFormComponent {
       ...testInfo,
       id: testId,
       teacherId: this.currentUser().id,
-      creationDate: new Date().toISOString(),
+      date: new Date().toISOString(),
     };
     this.testsService.addTest(testInfoData);
     return testId;
@@ -267,7 +310,7 @@ export class TestFormComponent {
           break;
 
         default:
-          return; // Tipo desconocido, ignorar
+          return;
       }
 
       this.questionsService.addQuestion(questionData);
@@ -283,7 +326,6 @@ export class TestFormComponent {
         assignedAt: new Date().toISOString(),
       };
 
-      // Llamamos al servicio para registrar la asignación en el store
       this.testsService.addAssignment(assignment);
     });
   }
