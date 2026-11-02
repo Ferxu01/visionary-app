@@ -3,6 +3,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ExportInfoService } from '../../services/export-info.service';
 import { EyeInfoService } from '../../services/eye-info.service';
+import { IconComponent } from '../icon/icon.component';
 
 type InfoTabType = 'info' | 'pathologies' | 'images';
 
@@ -13,7 +14,7 @@ const MAX_FONT_SIZE = 22;
 @Component({
   selector: 'app-model-info-modal',
   templateUrl: './model-info-modal.component.html',
-  imports: [CdkDrag, TranslocoPipe],
+  imports: [CdkDrag, TranslocoPipe, IconComponent],
 })
 export class ModelInfoModalComponent {
   private readonly eyeInfoService = inject(EyeInfoService);

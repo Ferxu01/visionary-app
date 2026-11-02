@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { IconComponent } from '../icon/icon.component';
 
 interface InstructionItem {
   icon: string;
@@ -10,7 +11,7 @@ interface InstructionItem {
 @Component({
   selector: 'app-instruction-detail-modal',
   templateUrl: './instruction-detail-modal.component.html',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, IconComponent],
 })
 export class InstructionDetailModalComponent {
   protected readonly isOpen = signal(false);

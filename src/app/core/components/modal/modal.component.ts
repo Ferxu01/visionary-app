@@ -1,10 +1,11 @@
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-modal',
   templateUrl: './modal.component.html',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, IconComponent],
 })
 export class ModalComponent {
   headerTitle = input.required<string>();

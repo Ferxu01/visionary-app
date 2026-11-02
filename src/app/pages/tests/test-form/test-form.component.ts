@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { StepItem, StepperComponent } from '@core/components/stepper/stepper.component';
@@ -24,6 +25,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     StepperComponent,
     ModalComponent,
     TableComponent,
+    IconComponent,
   ],
 })
 export class TestFormComponent {

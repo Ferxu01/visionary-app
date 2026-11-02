@@ -30,19 +30,8 @@
         class="paginator__btn"
         [title]="'FIRST_PAGE' | transloco"
       >
-        <svg
-          class="groups__icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"
-          />
-        </svg>
+        <!-- class="groups__icon" -->
+        <app-icon name="chevron-double-left" />
       </button>
 
       <!-- Anterior -->
@@ -53,15 +42,8 @@
         class="paginator__btn"
         [title]="'PREVIOUS_PAGE' | transloco"
       >
-        <svg
-          class="groups__icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-        </svg>
+        <!-- class="groups__icon" -->
+        <app-icon name="chevron-left" />
       </button>
 
       <!-- Indicador de páginas actuales -->
@@ -77,15 +59,8 @@
         class="paginator__btn"
         [title]="'NEXT_PAGE' | transloco"
       >
-        <svg
-          class="groups__icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-        </svg>
+        <!-- class="groups__icon" -->
+        <app-icon name="chevron-right" />
       </button>
 
       <!-- Último -->
@@ -96,19 +71,8 @@
         class="paginator__btn"
         [title]="'LAST_PAGE' | transloco"
       >
-        <svg
-          class="groups__icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5"
-          />
-        </svg>
+        <!-- class="groups__icon" -->
+        <app-icon name="chevron-double-right" />
       </button>
     </div>
   </div>

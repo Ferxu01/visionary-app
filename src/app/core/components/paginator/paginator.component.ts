@@ -1,11 +1,12 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { IconComponent } from '../icon/icon.component';
 import { PageEvent, PageSize } from './paginator.model';
 
 @Component({
   selector: 'app-paginator',
   templateUrl: './paginator.component.html',
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, IconComponent],
 })
 export class PaginatorComponent {
   readonly length = input.required<number>();

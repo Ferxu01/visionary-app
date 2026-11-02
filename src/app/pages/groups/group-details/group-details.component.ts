@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
@@ -19,6 +20,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     SearchbarComponent,
     LinkComponent,
     TableComponent,
+    IconComponent,
   ],
 })
 export class GroupDetailsComponent {

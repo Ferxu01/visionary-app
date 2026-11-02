@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
@@ -20,6 +21,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     SearchbarComponent,
     TableComponent,
     ModalComponent,
+    IconComponent,
   ],
 })
 export class TestTemplatesComponent {

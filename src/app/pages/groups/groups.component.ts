@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { PageEvent } from '@core/components/paginator/paginator.model';
@@ -20,6 +21,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     SearchbarComponent,
     LinkComponent,
     TableComponent,
+    IconComponent,
   ],
 })
 export class GroupsComponent {

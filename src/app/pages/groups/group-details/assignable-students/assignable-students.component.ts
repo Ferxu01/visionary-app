@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
@@ -11,7 +12,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 @Component({
   selector: 'app-assignable-students',
   templateUrl: './assignable-students.component.html',
-  imports: [TranslocoPipe, SearchbarComponent, LinkComponent, TableComponent],
+  imports: [TranslocoPipe, SearchbarComponent, LinkComponent, TableComponent, IconComponent],
 })
 export class AssignableStudentsComponent {
   private readonly route = inject(ActivatedRoute);
