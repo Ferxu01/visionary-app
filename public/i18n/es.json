@@ -148,5 +148,7 @@
   "ASSIGN_GROUPS_DATA": "Asignar grupos",
   "INFORMATION": "Información",
   "QUESTIONS": "Preguntas",
-  "ASSIGNMENT": "Asignación"
+  "ASSIGNMENT": "Asignación",
+  "UNSAVED_CHANGES": "Tienes cambios sin guardar",
+  "UNSAVED_CHANGES_MESSAGE": "¿Deseas salir sin guardar? <span><b>¡Perderás todos los cambios!</b></span>"
 }

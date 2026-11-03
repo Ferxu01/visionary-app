@@ -530,12 +530,12 @@
       </ng-template>
     </app-stepper>
 
-    <!-- <app-modal
-      #confirmEditingPrevious
-      headerTitle="¿Continuar edición anterior?"
-      message="Hemos detectado preguntas sin guardar localmente de una sesión anterior."
-      (confirmed)="recoverChanges()"
-      (cancelled)="removeChanges()"
-    /> -->
+    <app-modal
+      #unsavedChangesModal
+      [headerTitle]="'UNSAVED_CHANGES' | transloco"
+      [message]="'UNSAVED_CHANGES_MESSAGE' | transloco"
+      (confirmed)="onConfirmLeave()"
+      (cancelled)="onCancelLeave()"
+    />
   </main>
 </div>

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
@@ -6,6 +6,7 @@ import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { StepItem, StepperComponent } from '@core/components/stepper/stepper.component';
 import { TableComponent } from '@core/components/table/table.component';
+import { HasUnsavedChanges } from '@core/guards/can-deactivate.guard';
 import { Group } from '@core/models/group.model';
 import { Question, QuestionType } from '@core/models/question.model';
 import { Test, TestAssignment } from '@core/models/test.model';
@@ -28,7 +29,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     IconComponent,
   ],
 })
-export class TestFormComponent {
+export class TestFormComponent implements HasUnsavedChanges {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly testsService = inject(TestsService);
@@ -37,6 +38,17 @@ export class TestFormComponent {
   private readonly questionsService = inject(QuestionsService);
 
   private readonly currentUser = this.userService.currentUser;
+
+  private readonly initialQuestionsCount = signal(0);
+
+  readonly hasUnsavedChanges = computed(() => {
+    const isFormDirty = this.testInfoForm.dirty;
+    const questionsModified = this.testQuestions().length !== this.initialQuestionsCount();
+
+    return isFormDirty || questionsModified;
+  });
+  readonly unsavedChangesModal = viewChild<ModalComponent>('unsavedChangesModal');
+  allowNavigation = false;
 
   protected readonly formSteps: StepItem[] = [
     { label: 'INFORMATION', description: 'BASIC_TEST_DATA_DESCRIPTION' },
@@ -109,7 +121,10 @@ export class TestFormComponent {
   constructor() {
     effect(() => {
       const testId = this.testId();
-      if (!testId) return;
+      if (!testId) {
+        this.initialQuestionsCount.set(0);
+        return;
+      }
 
       // 1. Cargar info básica del test
       const testData = this.testsService.getTest(testId);
@@ -121,6 +136,7 @@ export class TestFormComponent {
       const questions = this.questionsService.getQuestionsByTest(testId);
       if (questions) {
         this.testQuestions.set(questions);
+        this.initialQuestionsCount.set(questions.length);
       }
 
       // 3. Cargar los grupos que ya están asignados a este test
@@ -132,16 +148,17 @@ export class TestFormComponent {
     });
   }
 
-  /**
-   *  ======================================================================
-   */
-
-  protected recoverChanges(): void {
-    console.log('');
+  protected onConfirmLeave(): void {
+    this.allowNavigation = true; // Autorizamos la salida
+    this.navigateToTestTemplatesPage();
   }
 
-  protected removeChanges(): void {
-    console.log('');
+  private navigateToTestTemplatesPage(): void {
+    this.router.navigate(['/tests', 'templates']);
+  }
+
+  protected onCancelLeave(): void {
+    this.allowNavigation = false;
   }
 
   /**
@@ -153,10 +170,7 @@ export class TestFormComponent {
     this.isEditingQuestion.set(true);
     this.showQuestionForm.set(true);
 
-    // const questionData = this.questionsService.getQuestion(id);
     const questionData = this.testQuestions().find((question) => question.id === id);
-    console.warn('+++', questionData);
-
     if (!questionData) return;
     this.questionForm.patchValue(questionData);
   }
@@ -224,16 +238,11 @@ export class TestFormComponent {
   }
 
   private createTestTemplate(): void {
-    // 1. Crear plantilla de test
     const newTestId = this.createTest();
-
-    // 2. Añadir preguntas a test
     this.addTestQuestions(newTestId);
-
-    // 3. Añadir asignaciones de grupos al test
     this.assignGroupsToTest(newTestId);
 
-    this.router.navigate(['/tests', 'templates']);
+    this.navigateToTestTemplatesPage();
   }
 
   private updateTestTemplate(): void {
@@ -251,7 +260,7 @@ export class TestFormComponent {
     this.testsService.deleteAssignmentsByTest(testId);
     this.assignGroupsToTest(testId);
 
-    this.router.navigate(['/tests', 'templates']);
+    this.navigateToTestTemplatesPage();
   }
 
   private createTest(): Test['id'] {
