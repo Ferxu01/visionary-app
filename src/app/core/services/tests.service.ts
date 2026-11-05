@@ -80,6 +80,57 @@ export class TestsService {
     });
   }
 
+  // ─── Questions / Practice ────────────────────────────────
+
+  /**
+   * Obtiene un conjunto de preguntas aleatorias para el modo práctica.
+   */
+  getRandomQuestions(count: number) {
+    const allQuestions = this.state.questions();
+    const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
+    const selectedQuestions = shuffled.slice(0, count);
+    return selectedQuestions;
+  }
+
+  getTestQuestions(testId: Test['id']) {
+    const questions = this.state.questions();
+    const testQuestions = questions.filter((q) => q.testId === testId);
+    return testQuestions;
+  }
+
+  /**
+   * Insertar las respuestas de un test de examen.
+   */
+  sendTestResponses(
+    testId: Test['id'],
+    payload: {
+      mark: number;
+      wrongAnsweredQuestions: number;
+      notAnsweredQuestions: number;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      respuestas: any[];
+    },
+  ): void {
+    const currentUserId = this.userService.currentUser().id;
+
+    const assignment = this.state.testAssignments().find((a) => a.testId === testId);
+    if (!assignment) return;
+
+    const { mark, wrongAnsweredQuestions, notAnsweredQuestions } = payload;
+    const newResult: TestResult = {
+      id: crypto.randomUUID(),
+      assignmentId: assignment.id,
+      userId: currentUserId,
+      testId,
+      mark,
+      wrongQuestions: wrongAnsweredQuestions,
+      notAnsweredQuestions: notAnsweredQuestions,
+      completionDate: new Date().toISOString(),
+    };
+
+    this.addResult(newResult);
+  }
+
   // ─── Results ─────────────────────────────────────────────
   getResultsByAssignment(assignmentId: TestAssignment['id']): TestResult[] {
     return this.state.testResults().filter((r) => r.assignmentId === assignmentId);
