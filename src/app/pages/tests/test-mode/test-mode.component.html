@@ -1,0 +1,106 @@
+<div class="test-mode">
+  <header class="test-mode__header">
+    <app-icon name="edit" />
+    <h1 class="test-mode__title">
+      {{ 'TITLE' | transloco }}
+    </h1>
+  </header>
+
+  <div class="test-mode__body">
+    <div class="test-mode__section">
+      <!-- 📚 Sección: Mis Tests -->
+      <h2 class="test-mode__section-title">
+        {{ 'Mis Tests' | transloco }}
+      </h2>
+
+      <div class="test-mode__list-grid">
+        @for (
+          wrapper of assignedTests() | slice: assignedStartIdx() : assignedEndIdx();
+          track wrapper.test?.id
+        ) {
+          <a class="test-mode__test-card" [routerLink]="['exam', wrapper.test?.id]">
+            {{ wrapper.test?.title }}
+          </a>
+        } @empty {
+          <p class="test-mode__empty-message">
+            {{ 'No hay tests asignados' | transloco }}
+          </p>
+        }
+      </div>
+
+      @if (showMyTestsPagination()) {
+        <nav class="test-mode__pagination" aria-label="Paginación de mis tests">
+          @if (assignedTestsPage() > 0) {
+            <button type="button" class="test-mode__page-btn" (click)="changeAssignedPage(-1)">
+              {{ 'PREVIOUS' | transloco }}
+            </button>
+          }
+          <span class="test-mode__page-indicator">
+            {{ 'PAGE' | transloco }} {{ assignedTestsPage() + 1 }} {{ 'OF' | transloco }}
+            {{ totalAssignedPages() }}
+          </span>
+          @if (assignedTestsPage() < totalAssignedPages() - 1) {
+            <button type="button" class="test-mode__page-btn" (click)="changeAssignedPage(1)">
+              {{ 'NEXT' | transloco }}
+            </button>
+          }
+        </nav>
+      }
+
+      <hr class="test-mode__divider" />
+
+      <!-- ⏳ Sección: Tests Pendientes -->
+      <h2 class="test-mode__section-title">
+        {{ 'Tests pendientes' | transloco }}
+      </h2>
+
+      @if (pendingTests().length) {
+        <div class="test-mode__list-grid">
+          @for (
+            wrapper of pendingTests() | slice: pendingStartIdx() : pendingEndIdx();
+            track wrapper.test?.id
+          ) {
+            <a class="test-mode__test-card" [routerLink]="['exam', wrapper.test?.id]">
+              {{ wrapper.test?.title }}
+            </a>
+          }
+        </div>
+
+        @if (totalPendingPages() > 1) {
+          <nav class="test-mode__pagination" aria-label="Paginación de tests pendientes">
+            @if (pendingTestsPage() > 0) {
+              <button type="button" class="test-mode__page-btn" (click)="changePendingPage(-1)">
+                {{ 'PREVIOUS' | transloco }}
+              </button>
+            }
+            <span class="test-mode__page-indicator">
+              {{ 'PAGE' | transloco }} {{ pendingTestsPage() + 1 }} {{ 'OF' | transloco }}
+              {{ totalPendingPages() }}
+            </span>
+            @if (pendingTestsPage() < totalPendingPages() - 1) {
+              <button type="button" class="test-mode__page-btn" (click)="changePendingPage(1)">
+                {{ 'NEXT' | transloco }}
+              </button>
+            }
+          </nav>
+        }
+      } @else {
+        <p class="test-mode__empty-message">
+          {{ 'NO_PENDING_TESTS' | transloco }}
+        </p>
+      }
+
+      <hr class="test-mode__divider" />
+
+      <!-- ✏️ Sección: Práctica -->
+      <h2 class="test-mode__section-title">
+        {{ '¿Quieres practicar con algún test?' | transloco }}
+      </h2>
+      <div class="test-mode__practice-action-wrapper">
+        <a class="test-mode__btn test-mode__btn--primary" routerLink="practice">
+          {{ 'Quiero practicar' | transloco }}
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
