@@ -1,0 +1,14 @@
+<div class="test-realizar__results-card">
+  <p class="test-realizar__results-mark">{{ 'Tu nota' | transloco }}: {{ examScore() }} / 10</p>
+  <div class="test-realizar__results-metrics">
+    <p class="test-realizar__metric test-realizar__metric--success">
+      Correctas: <strong>{{ rightAnsweredQuestionsCount() }}</strong>
+    </p>
+    <p class="test-realizar__metric test-realizar__metric--danger">
+      Falladas: <strong>{{ failedQuestionsCount() }}</strong>
+    </p>
+    <p class="test-realizar__metric test-realizar__metric--muted">
+      En blanco: <strong>{{ unansweredQuestionsCount() }}</strong>
+    </p>
+  </div>
+</div>
