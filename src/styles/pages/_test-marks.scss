@@ -1,0 +1,174 @@
+@use '../abstracts' as *;
+
+// Detalle de notas de un test asignado
+.test-marks {
+  display: flex;
+  flex-direction: column;
+  gap: $space-lg;
+  min-width: 0;
+  width: 100%;
+  padding: $space-lg;
+  background-color: var(--bg-app, #f9fafb);
+  color: var(--text-app, #1f2937);
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: $space-lg;
+
+    @include respond-to('sm') {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+
+  &__header-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+  }
+
+  &__title {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    letter-spacing: -0.025em;
+    line-height: $line-height-tight;
+    color: #111827;
+
+    @include respond-to('md') {
+      font-size: $font-size-600;
+    }
+  }
+
+  &__subtitle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__group-name {
+    font-weight: $font-weight-semibold;
+    color: #111827;
+  }
+
+  &__separator {
+    color: #d1d5db;
+  }
+
+  &__muted {
+    color: #6b7280;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: $space-md;
+  }
+
+  // Datos del test
+  &__info {
+    background: #ffffff;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-sm;
+    padding: $space-md $space-lg;
+  }
+
+  &__info-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: $space-md;
+  }
+
+  &__info-item {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+
+    dt {
+      font-size: $font-size-100;
+      font-weight: $font-weight-semibold;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: $font-weight-medium;
+      color: #111827;
+    }
+  }
+
+  // Tarjetas de resumen
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-md;
+
+    @include respond-to('lg') {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  &__stat {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    padding: $space-md $space-lg;
+    background: #ffffff;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-sm;
+  }
+
+  &__stat-value {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    color: #111827;
+  }
+
+  &__stat-label {
+    font-size: $font-size-100;
+    color: #6b7280;
+  }
+
+  // Estado del alumno en la tabla
+  &__status {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px $space-sm;
+    border-radius: $radius-full;
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    white-space: nowrap;
+
+    &--passed {
+      background-color: #dcfce7;
+      color: #166534;
+    }
+
+    &--failed {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+
+    &--pending {
+      background-color: #f3f4f6;
+      color: #4b5563;
+    }
+  }
+
+  &__empty {
+    padding: $space-xxl;
+    text-align: center;
+    font-size: $font-size-400;
+    font-weight: $font-weight-semibold;
+    color: #6b7280;
+  }
+}

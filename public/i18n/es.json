@@ -150,5 +150,20 @@
   "QUESTIONS": "Preguntas",
   "ASSIGNMENT": "Asignación",
   "UNSAVED_CHANGES": "Tienes cambios sin guardar",
-  "UNSAVED_CHANGES_MESSAGE": "¿Deseas salir sin guardar? <span><b>¡Perderás todos los cambios!</b></span>"
+  "UNSAVED_CHANGES_MESSAGE": "¿Deseas salir sin guardar? <span><b>¡Perderás todos los cambios!</b></span>",
+  "TEST_MARKS": "Notas del test",
+  "TEST_INFO": "Datos del test",
+  "TEST_SUMMARY": "Resumen del test",
+  "ASSIGNED_AT": "Fecha de asignación",
+  "ASSIGNED_STUDENTS": "Alumnos asignados",
+  "COMPLETED_STUDENTS": "Alumnos que lo han realizado",
+  "PASSED_STUDENTS_PERCENTAGE": "Aprobados (%)",
+  "AVERAGE_MARK": "Nota media",
+  "BEST_MARK": "Mejor nota",
+  "LAST_ATTEMPT": "Último intento",
+  "STATUS": "Estado",
+  "STATUS_PENDING": "Pendiente",
+  "STATUS_PASSED": "Aprobado",
+  "STATUS_FAILED": "Suspenso",
+  "TEST_ASSIGNMENT_NOT_FOUND": "No se ha encontrado el test asignado"
 }

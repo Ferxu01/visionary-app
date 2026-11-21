@@ -1,7 +1,10 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { ApiResponse, mapApiData } from '@core/models/http.model';
 import { Test, TestAssignment, TestResult } from '@core/models/test.model';
-import { PopulatedTestAssignment } from '@core/models/testAssignment.model';
+import {
+  PopulatedTestAssignment,
+  StudentAssignmentResult,
+} from '@core/models/testAssignment.model';
 import { User } from '@core/models/user.model';
 import { CoreStateService } from './core-state.service';
 import { TestsFacadeService } from './facade/tests.facade.service';
@@ -53,6 +56,11 @@ export class TestsService {
 
   getAssignedTest(id: TestAssignment['id']): PopulatedTestAssignment | null {
     return this.testsFacadeService.getAssignedTest(id);
+  }
+
+  /** Alumnos asignados a la asignación con el resumen de sus resultados. */
+  getAssignmentStudentResults(id: TestAssignment['id']): ApiResponse<StudentAssignmentResult> {
+    return mapApiData(this.testsFacadeService.getAssignmentStudentResults(id));
   }
 
   addAssignment(assignment: TestAssignment): void {

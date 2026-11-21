@@ -98,7 +98,7 @@
       <ng-template #rowCellTemplate let-assignedTest>
         <div class="table__actions-cell">
           <button
-            [routerLink]="['marks', assignedTest.assignmentId]"
+            [routerLink]="['marks', assignedTest.id]"
             type="button"
             class="table__btn-action table__btn-action--edit"
             [title]="'VIEW_TEST_MARKS' | transloco"
@@ -120,7 +120,7 @@
           #confirmationModal
           [headerTitle]="'UNASSIGN_TEST_FROM_GROUP' | transloco"
           [message]="'UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE' | transloco"
-          (confirmed)="deleteAssignment(assignedTest.assignmentId)"
+          (confirmed)="deleteAssignment(assignedTest.id)"
           (cancelled)="(null)"
         />
       </ng-template>

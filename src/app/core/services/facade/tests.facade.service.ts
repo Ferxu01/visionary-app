@@ -1,10 +1,15 @@
 import { inject, Injectable } from '@angular/core';
 import { TestAssignment, TestResult } from '@core/models/test.model';
-import { PopulatedTestAssignment, TestAssignmentStats } from '@core/models/testAssignment.model';
+import {
+  PopulatedTestAssignment,
+  StudentAssignmentResult,
+  StudentResultStatus,
+  TestAssignmentStats,
+} from '@core/models/testAssignment.model';
 import { User } from '@core/models/user.model';
 import { CoreStateService } from '../core-state.service';
 
-const PASSING_MARK = 5;
+export const PASSING_MARK = 5;
 
 /**
  * Capa de lectura con populate. Depende SOLO de CoreStateService,
@@ -29,7 +34,49 @@ export class TestsFacadeService {
     return assignment ? this.populateAssignment(assignment) : null;
   }
 
+  /**
+   * Alumnos del grupo de la asignación con el resumen de sus intentos.
+   * Incluye a los alumnos que todavía no lo han realizado (estado `pending`).
+   */
+  getAssignmentStudentResults(id: TestAssignment['id']): StudentAssignmentResult[] {
+    const assignment = this.state.testAssignments().find((a) => a.id === id);
+    if (!assignment) return [];
+
+    const group = this.state.groups().find((g) => g.id === assignment.groupId);
+    if (!group) return [];
+
+    const results = this.state.testResults().filter((r) => r.assignmentId === id);
+
+    return this.state
+      .users()
+      .filter((user) => group.students.includes(user.id))
+      .map((student) => {
+        const studentResults = results.filter((r) => r.userId === student.id);
+        const bestMark = studentResults.length
+          ? Math.max(...studentResults.map((r) => r.mark))
+          : null;
+        const lastCompletionDate = studentResults.reduce<string | null>(
+          (latest, r) => (latest && latest > r.completionDate ? latest : r.completionDate),
+          null,
+        );
+
+        return {
+          id: student.id,
+          student,
+          attempts: studentResults.length,
+          bestMark,
+          lastCompletionDate,
+          status: this.getStatus(bestMark),
+        };
+      });
+  }
+
   // ------------ PRIVATE HELPERS ------------
+  private getStatus(bestMark: number | null): StudentResultStatus {
+    if (bestMark === null) return 'pending';
+    return bestMark >= PASSING_MARK ? 'passed' : 'failed';
+  }
+
   private getGroupIdsByUser(userId: User['id']): string[] {
     return this.state
       .groups()

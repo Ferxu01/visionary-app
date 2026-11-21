@@ -1,0 +1,132 @@
+<div class="test-marks">
+  <header class="test-marks__header">
+    <div class="test-marks__header-content">
+      <nav class="groups__breadcrumb">
+        <app-link link="/tests" [title]="'BACK' | transloco" />
+      </nav>
+
+      <h1 class="test-marks__title">
+        {{ assignment()?.test?.title ?? ('TEST_MARKS' | transloco) }}
+      </h1>
+
+      @if (assignment(); as assignment) {
+        <div class="test-marks__subtitle">
+          <span class="test-marks__group-name">{{ assignment.group?.name }}</span>
+          <span class="test-marks__separator">•</span>
+          <span class="test-marks__muted">
+            {{ 'SUBJECT' | transloco }}: {{ assignment.group?.subject }}
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (assignment()) {
+      <div class="test-marks__actions">
+        <app-searchbar
+          [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
+          (searchChanged)="onSearchChanged($event)"
+        />
+      </div>
+    }
+  </header>
+
+  @if (assignment(); as assignment) {
+    <!-- Datos del test -->
+    <section class="test-marks__info" [attr.aria-label]="'TEST_INFO' | transloco">
+      <dl class="test-marks__info-list">
+        <div class="test-marks__info-item">
+          <dt>{{ 'SECTION' | transloco }}</dt>
+          <dd>{{ assignment.test?.section ?? '—' }}</dd>
+        </div>
+        <div class="test-marks__info-item">
+          <dt>{{ 'QUESTIONS_QUANTITY' | transloco }}</dt>
+          <dd>{{ assignment.test?.numQuestions ?? '—' }}</dd>
+        </div>
+        <div class="test-marks__info-item">
+          <dt>{{ 'ASSIGNED_AT' | transloco }}</dt>
+          <dd>{{ assignment.assignedAt | date: 'dd/MM/yyyy' }}</dd>
+        </div>
+        <div class="test-marks__info-item">
+          <dt>{{ 'LIMIT_DATE' | transloco }}</dt>
+          <dd>{{ 'NO_LIMIT_DATE' | transloco }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Resumen -->
+    @let stats = summary();
+    <section class="test-marks__stats" [attr.aria-label]="'TEST_SUMMARY' | transloco">
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">{{ stats.assignedStudents }}</span>
+        <span class="test-marks__stat-label">{{ 'ASSIGNED_STUDENTS' | transloco }}</span>
+      </div>
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">
+          {{ stats.completedStudents }} / {{ stats.assignedStudents }}
+        </span>
+        <span class="test-marks__stat-label">{{ 'COMPLETED_STUDENTS' | transloco }}</span>
+      </div>
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">
+          {{ stats.passedPercentage !== null ? stats.passedPercentage + '%' : '—' }}
+        </span>
+        <span class="test-marks__stat-label">{{ 'PASSED_STUDENTS_PERCENTAGE' | transloco }}</span>
+      </div>
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">
+          {{ stats.averageMark !== null ? (stats.averageMark | number: '1.0-2') : '—' }}
+        </span>
+        <span class="test-marks__stat-label">{{ 'AVERAGE_MARK' | transloco }}</span>
+      </div>
+    </section>
+
+    <!-- Alumnos -->
+    <main class="groups__main">
+      <app-table [data]="filteredStudentResults()">
+        <ng-template #headerTemplate>
+          <th></th>
+          <th>{{ 'NAME' | transloco }}</th>
+          <th>{{ 'SURNAME' | transloco }}</th>
+          <th>{{ 'EMAIL' | transloco }}</th>
+          <th>{{ 'ATTEMPTS_QUANTITY' | transloco }}</th>
+          <th>{{ 'BEST_MARK' | transloco }}</th>
+          <th>{{ 'LAST_ATTEMPT' | transloco }}</th>
+          <th>{{ 'STATUS' | transloco }}</th>
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-row>
+          <div class="group-details__student-avatar">
+            @if (row.student.foto; as foto) {
+              <img [src]="foto" [alt]="row.student.nombre" />
+            } @else {
+              <div class="group-details__student-avatar-fallback">
+                {{ 'NO_PHOTO' | transloco }}
+              </div>
+            }
+          </div>
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-row>{{ row.student.nombre }}</ng-template>
+        <ng-template #rowCellTemplate let-row>{{ row.student.apellidos }}</ng-template>
+        <ng-template #rowCellTemplate let-row>{{ row.student.correo }}</ng-template>
+        <ng-template #rowCellTemplate let-row>{{ row.attempts }}</ng-template>
+
+        <ng-template #rowCellTemplate let-row>
+          {{ row.bestMark !== null ? (row.bestMark | number: '1.0-2') : '—' }}
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-row>
+          {{ row.lastCompletionDate ? (row.lastCompletionDate | date: 'dd/MM/yyyy HH:mm') : '—' }}
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-row>
+          <span class="test-marks__status test-marks__status--{{ row.status }}">
+            {{ getStatusLabel(row.status) | transloco }}
+          </span>
+        </ng-template>
+      </app-table>
+    </main>
+  } @else {
+    <p class="test-marks__empty" role="alert">{{ 'TEST_ASSIGNMENT_NOT_FOUND' | transloco }}</p>
+  }
+</div>
