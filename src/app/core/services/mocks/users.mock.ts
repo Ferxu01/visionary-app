@@ -7,7 +7,7 @@ export const MOCK_USERS: User[] = [
     apellidos: 'User Demo',
     correo: 'user.demo@example.com',
     foto: 'https://i.pravatar.cc/300?img=12',
-    rol: 'admin',
+    rol: 'Teacher', // Admin
   },
   {
     id: 'u2',
@@ -15,7 +15,7 @@ export const MOCK_USERS: User[] = [
     apellidos: 'García Pérez',
     correo: 'david.garcia@medvision.com',
     foto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-    rol: 'Alumno',
+    rol: 'Student',
   },
   {
     id: 'u3',
@@ -23,7 +23,7 @@ export const MOCK_USERS: User[] = [
     apellidos: 'Rodríguez Gómez',
     correo: 'sofia.rodriguez@medvision.com',
     foto: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
-    rol: 'Alumno',
+    rol: 'Student',
   },
   {
     id: 'u4',
@@ -31,7 +31,7 @@ export const MOCK_USERS: User[] = [
     apellidos: 'Fernández Ruiz',
     correo: 'alejandro.fernandez@medvision.com',
     foto: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
-    rol: 'Alumno',
+    rol: 'Student',
   },
   {
     id: 'u5',
@@ -39,6 +39,6 @@ export const MOCK_USERS: User[] = [
     apellidos: 'Sánchez Torres',
     correo: 'lucia.sanchez@medvision.com',
     foto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-    rol: 'Alumno',
+    rol: 'Student',
   },
 ];

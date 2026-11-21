@@ -5,6 +5,7 @@ import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
+import { HasFeatureFlagDirective } from '@core/directives/feature-flag.directive';
 import { TestAssignment } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
 import { UserService } from '@core/services/users.service';
@@ -15,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   templateUrl: './tests.component.html',
   imports: [
     RouterLink,
+    HasFeatureFlagDirective,
     TranslocoPipe,
     LinkComponent,
     SearchbarComponent,

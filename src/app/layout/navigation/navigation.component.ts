@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
+import { Role } from '@core/models/role.model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface NavigationItem {
@@ -8,6 +9,7 @@ interface NavigationItem {
   title: string;
   icon: string;
   link: string;
+  roles?: Role[];
 }
 
 @Component({
@@ -21,13 +23,14 @@ export class NavigationComponent {
       id: 'inicio',
       title: 'MODEL_3D',
       icon: 'eye',
-      link: '/modelo',
+      link: '/model3d',
     },
     {
       id: 'admin',
       title: 'ADMIN',
       icon: 'chart-bar',
       link: '/admin',
+      roles: ['Admin'],
     },
     {
       id: 'perfil',

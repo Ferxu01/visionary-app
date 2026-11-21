@@ -22,9 +22,9 @@
         (searchChanged)="(null)"
       />
 
-      @if (currentUser().rol !== 'Alumno') {
+      <!-- @if (currentUser().rol !== 'Student') {
         <button class="groups__btn groups__btn--primary" routerLink="templates">
-          <!-- TODO: ADD ICON TO MEAN 'VIEW MANY TESTS' with class="groups__icon" -->
+           TODO: ADD ICON TO MEAN 'VIEW MANY TESTS' with class="groups__icon"
           <span>{{ 'VIEW_TEST_TEMPLATES' | transloco }}</span>
         </button>
 
@@ -32,7 +32,23 @@
           <app-icon class="groups__icon" name="exam" />
           <span>{{ 'DO_TEST' | transloco }}</span>
         </button>
-      }
+      } -->
+
+      <button
+        appFeatureFlag
+        appFeatureFlagModule="tests"
+        appFeatureFlagAction="create"
+        class="groups__btn groups__btn--primary"
+        routerLink="templates"
+      >
+        <!-- TODO: ADD ICON TO MEAN 'VIEW MANY TESTS' with class="groups__icon" -->
+        <span>{{ 'VIEW_TEST_TEMPLATES' | transloco }}</span>
+      </button>
+
+      <button class="groups__btn groups__btn--primary" routerLink="take">
+        <app-icon class="groups__icon" name="exam" />
+        <span>{{ 'DO_TEST' | transloco }}</span>
+      </button>
     </div>
   </header>
 
