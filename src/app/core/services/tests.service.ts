@@ -2,8 +2,10 @@ import { computed, inject, Injectable } from '@angular/core';
 import { ApiResponse, mapApiData } from '@core/models/http.model';
 import { Test, TestAssignment, TestResult } from '@core/models/test.model';
 import {
+  AssignmentMarksEvolution,
   PopulatedTestAssignment,
   StudentAssignmentResult,
+  StudentMarksEvolution,
 } from '@core/models/testAssignment.model';
 import { User } from '@core/models/user.model';
 import { CoreStateService } from './core-state.service';
@@ -61,6 +63,16 @@ export class TestsService {
   /** Alumnos asignados a la asignación con el resumen de sus resultados. */
   getAssignmentStudentResults(id: TestAssignment['id']): ApiResponse<StudentAssignmentResult> {
     return mapApiData(this.testsFacadeService.getAssignmentStudentResults(id));
+  }
+
+  /** Evolución de las notas de cada alumno de la asignación, ordenadas por fecha. */
+  getAssignmentMarksEvolution(id: TestAssignment['id']): ApiResponse<StudentMarksEvolution> {
+    return mapApiData(this.testsFacadeService.getAssignmentMarksEvolution(id));
+  }
+
+  /** Evolución de las notas de un alumno en cada test que tiene asignado. */
+  getStudentMarksEvolution(studentId: User['id']): ApiResponse<AssignmentMarksEvolution> {
+    return mapApiData(this.testsFacadeService.getStudentMarksEvolution(studentId));
   }
 
   addAssignment(assignment: TestAssignment): void {

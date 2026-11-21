@@ -1,0 +1,113 @@
+@use '../abstracts' as *;
+
+// Evolución de las notas de un test asignado
+.test-marks-evolution {
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: $space-lg;
+    padding: $space-lg;
+    background: #ffffff;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-sm;
+  }
+
+  &__heading {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+  }
+
+  &__title {
+    font-size: $font-size-400;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-tight;
+    color: #111827;
+  }
+
+  &__description {
+    line-height: $line-height-base;
+    color: #6b7280;
+  }
+
+  // Selector de alumno
+  &__filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-sm $space-md;
+  }
+
+  &__filter-label {
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+  }
+
+  &__select {
+    min-width: 0;
+    max-width: 100%;
+    padding: $space-sm $space-xl $space-sm $space-md;
+    font: inherit;
+    color: #111827;
+    background-color: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: $radius-md;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+      border-color: #9ca3af;
+    }
+
+    &:focus-visible {
+      border-color: #2a78d6;
+    }
+  }
+
+  // Vista en tabla
+  &__data {
+    border-top: 1px solid #e5e7eb;
+    padding-top: $space-md;
+  }
+
+  &__data-toggle {
+    width: fit-content;
+    font-weight: $font-weight-medium;
+    color: #4b5563;
+    cursor: pointer;
+
+    &:hover {
+      color: #111827;
+    }
+  }
+
+  &__table-wrapper {
+    margin-top: $space-md;
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+      padding: $space-sm $space-md;
+      text-align: left;
+      border-bottom: 1px solid #f3f4f6;
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: $font-size-100;
+      font-weight: $font-weight-semibold;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+    }
+  }
+}

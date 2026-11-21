@@ -26,3 +26,37 @@ export interface StudentAssignmentResult {
   lastCompletionDate: TestResult['completionDate'] | null;
   status: StudentResultStatus;
 }
+
+/** Un intento de un alumno, con su nota y fecha de realización. */
+export interface MarkAttempt {
+  id: TestResult['id'];
+  mark: TestResult['mark'];
+  completionDate: TestResult['completionDate'];
+}
+
+/** Evolución de las notas de un alumno en una asignación, ordenada por fecha. */
+export interface StudentMarksEvolution {
+  /** Id del alumno (permite el `track` estable). */
+  id: Student['id'];
+  student: Student;
+  attempts: readonly MarkAttempt[];
+}
+
+/** Evolución de las notas de un alumno en uno de los tests que tiene asignados. */
+export interface AssignmentMarksEvolution {
+  /** Id de la asignación (permite el `track` estable). */
+  id: TestAssignment['id'];
+  test: Test | null;
+  group: Group | null;
+  attempts: readonly MarkAttempt[];
+  bestMark: number | null;
+  status: StudentResultStatus;
+}
+
+/** Una línea de la gráfica de evolución de notas: sus intentos ordenados por fecha. */
+export interface MarksEvolutionSeries {
+  /** Identifica la línea y fija su color aunque cambie el filtro. */
+  id: string;
+  name: string;
+  attempts: readonly MarkAttempt[];
+}

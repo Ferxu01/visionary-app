@@ -16,7 +16,7 @@
 ## Enrutado
 
 - `app.routes.ts` envuelve todas las páginas en `LayoutComponent`. `model3d` es la ruta por defecto y la del comodín `**`.
-- `groups` y `tests` se cargan en diferido con sus propios `*.routes.ts`. Rutas anidadas: `tests/templates`, `tests/marks/:id` (notas de una asignación por alumno, solo `Admin`/`Teacher`), `tests/take/exam/:id`, `tests/take/practice`.
+- `groups` y `tests` se cargan en diferido con sus propios `*.routes.ts`. Rutas anidadas: `tests/templates`, `tests/marks/:id` (notas de una asignación por alumno, solo `Admin`/`Teacher`), `tests/marks/:id/evolution` (gráfica de evolución de las notas de esa asignación, solo `Admin`/`Teacher`), `tests/students/:studentId/evolution` (evolución individual de un alumno en todos sus tests asignados; acepta `?assignmentId=` para volver a esa asignación; solo `Admin`/`Teacher`), `tests/take/exam/:id`, `tests/take/practice`.
 
 ## Capa de datos
 

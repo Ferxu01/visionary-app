@@ -1,0 +1,13 @@
+@use '../abstracts' as *;
+
+// Gráfica de evolución de notas (ApexCharts)
+.marks-evolution-chart {
+  min-width: 0;
+
+  // Tooltip de ApexCharts acorde al resto de tarjetas
+  .apexcharts-tooltip.apexcharts-theme-light {
+    border: 1px solid #e5e7eb;
+    border-radius: $radius-md;
+    box-shadow: $shadow-md;
+  }
+}

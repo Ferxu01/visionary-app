@@ -22,6 +22,22 @@ export const routes: Routes = [
         canActivate: [RoleGuard(['Admin', 'Teacher'])],
       },
       {
+        path: 'marks/:id/evolution',
+        loadComponent: () =>
+          import('./test-marks-evolution/test-marks-evolution.component').then(
+            (m) => m.TestMarksEvolutionComponent,
+          ),
+        canActivate: [RoleGuard(['Admin', 'Teacher'])],
+      },
+      {
+        path: 'students/:studentId/evolution',
+        loadComponent: () =>
+          import('./student-marks-evolution/student-marks-evolution.component').then(
+            (m) => m.StudentMarksEvolutionComponent,
+          ),
+        canActivate: [RoleGuard(['Admin', 'Teacher'])],
+      },
+      {
         path: 'take',
         loadChildren: () => import('./test-mode/test-mode.routes').then((m) => m.TEST_TAKE_ROUTES),
       },

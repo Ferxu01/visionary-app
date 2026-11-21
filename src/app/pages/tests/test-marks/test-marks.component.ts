@@ -1,5 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
@@ -23,6 +25,8 @@ const STATUS_LABELS: Readonly<Record<StudentResultStatus, string>> = {
     DatePipe,
     DecimalPipe,
     TranslocoPipe,
+    RouterLink,
+    IconComponent,
     LinkComponent,
     SearchbarComponent,
     TableComponent,

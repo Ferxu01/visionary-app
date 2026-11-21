@@ -1,0 +1,108 @@
+<div class="test-marks">
+  <header class="test-marks__header">
+    <div class="test-marks__header-content">
+      <nav class="groups__breadcrumb">
+        <app-link [link]="['/tests', 'marks', id()]" [title]="'BACK' | transloco" />
+      </nav>
+
+      <h1 class="test-marks__title">{{ 'MARKS_EVOLUTION' | transloco }}</h1>
+
+      @if (assignment(); as assignment) {
+        <div class="test-marks__subtitle">
+          <span class="test-marks__group-name">{{ assignment.test?.title }}</span>
+          <span class="test-marks__separator">•</span>
+          <span class="test-marks__muted">{{ assignment.group?.name }}</span>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (assignment()) {
+    <section
+      class="test-marks-evolution__card"
+      aria-labelledby="marks-evolution-title"
+      aria-describedby="marks-evolution-description"
+    >
+      <div class="test-marks-evolution__heading">
+        <h2 id="marks-evolution-title" class="test-marks-evolution__title">
+          {{ 'MARKS_EVOLUTION_CHART_TITLE' | transloco }}
+        </h2>
+        <p id="marks-evolution-description" class="test-marks-evolution__description">
+          {{ 'MARKS_EVOLUTION_DESCRIPTION' | transloco: { mark: passingMark } }}
+        </p>
+      </div>
+
+      @if (hasAttempts()) {
+        <div class="test-marks-evolution__filter">
+          <label class="test-marks-evolution__filter-label" for="marks-evolution-student">
+            {{ 'STUDENT' | transloco }}
+          </label>
+          <select
+            id="marks-evolution-student"
+            class="test-marks-evolution__select"
+            [value]="selectedStudentId()"
+            (change)="onStudentSelected($event)"
+          >
+            <option [value]="allStudents">{{ 'ALL_STUDENTS' | transloco }}</option>
+            @for (evolution of studentsEvolution(); track evolution.id) {
+              <option [value]="evolution.id">
+                {{ evolution.student.nombre }} {{ evolution.student.apellidos }}
+              </option>
+            }
+          </select>
+        </div>
+
+        @if (visibleEvolutions().length) {
+          <app-marks-evolution-chart
+            role="img"
+            [attr.aria-label]="'MARKS_EVOLUTION_CHART_TITLE' | transloco"
+            [evolutions]="chartSeries()"
+            [colorOrder]="colorOrder()"
+            [passingMark]="passingMark"
+            [passingMarkLabel]="'PASSING_MARK_LABEL' | transloco: { mark: passingMark }"
+          />
+        } @else {
+          <p class="test-marks__empty" aria-live="polite">
+            {{ 'STUDENT_HAS_NO_ATTEMPTS' | transloco }}
+          </p>
+        }
+
+        <!-- Vista en tabla de los mismos datos -->
+        <details class="test-marks-evolution__data">
+          <summary class="test-marks-evolution__data-toggle">
+            {{ 'VIEW_DATA_TABLE' | transloco }}
+          </summary>
+
+          <div class="test-marks-evolution__table-wrapper">
+            <table class="test-marks-evolution__table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'STUDENT' | transloco }}</th>
+                  <th scope="col">{{ 'ATTEMPT' | transloco }}</th>
+                  <th scope="col">{{ 'COMPLETION_DATE' | transloco }}</th>
+                  <th scope="col">{{ 'MARK' | transloco }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (evolution of visibleEvolutions(); track evolution.id) {
+                  @for (attempt of evolution.attempts; track attempt.id; let i = $index) {
+                    <tr>
+                      <td>{{ evolution.student.nombre }} {{ evolution.student.apellidos }}</td>
+                      <td>{{ i + 1 }}</td>
+                      <td>{{ attempt.completionDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+                      <td>{{ attempt.mark | number: '1.0-2' }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      } @else {
+        <p class="test-marks__empty">{{ 'NO_ATTEMPTS_YET' | transloco }}</p>
+      }
+    </section>
+  } @else {
+    <p class="test-marks__empty" role="alert">{{ 'TEST_ASSIGNMENT_NOT_FOUND' | transloco }}</p>
+  }
+</div>

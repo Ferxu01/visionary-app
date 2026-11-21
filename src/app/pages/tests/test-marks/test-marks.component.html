@@ -26,6 +26,11 @@
           [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
           (searchChanged)="onSearchChanged($event)"
         />
+
+        <a class="groups__btn groups__btn--primary" routerLink="evolution">
+          <app-icon class="groups__icon" name="chart-bar" />
+          <span>{{ 'VIEW_MARKS_EVOLUTION' | transloco }}</span>
+        </a>
       </div>
     }
   </header>
@@ -92,6 +97,7 @@
           <th>{{ 'BEST_MARK' | transloco }}</th>
           <th>{{ 'LAST_ATTEMPT' | transloco }}</th>
           <th>{{ 'STATUS' | transloco }}</th>
+          <th>{{ 'ACTIONS' | transloco }}</th>
         </ng-template>
 
         <ng-template #rowCellTemplate let-row>
@@ -123,6 +129,20 @@
           <span class="test-marks__status test-marks__status--{{ row.status }}">
             {{ getStatusLabel(row.status) | transloco }}
           </span>
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-row>
+          <div class="table__actions-cell">
+            <a
+              class="table__btn-action table__btn-action--edit"
+              [routerLink]="['/tests', 'students', row.student.id, 'evolution']"
+              [queryParams]="{ assignmentId: id() }"
+              [title]="'VIEW_STUDENT_EVOLUTION' | transloco"
+              [attr.aria-label]="'VIEW_STUDENT_EVOLUTION' | transloco"
+            >
+              <app-icon class="groups__icon" name="chart-bar" />
+            </a>
+          </div>
         </ng-template>
       </app-table>
     </main>

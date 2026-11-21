@@ -1,0 +1,82 @@
+@use '../abstracts' as *;
+
+// Evolución individual de un alumno en sus tests asignados
+.student-marks-evolution {
+  // Gráfica y resumen por test: apilados y, en pantallas grandes, el resumen a la derecha
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-lg;
+    align-items: start;
+
+    @include respond-to('xl') {
+      grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    }
+  }
+
+  &__tests {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__test {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    padding-block: $space-md;
+    border-top: 1px solid #f3f4f6;
+
+    &:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  &__test-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-sm;
+  }
+
+  &__test-title {
+    font-weight: $font-weight-semibold;
+    color: #111827;
+  }
+
+  &__test-group {
+    font-size: $font-size-100;
+    color: #6b7280;
+  }
+
+  &__test-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-xs $space-lg;
+    margin: $space-xs 0 0;
+
+    div {
+      display: flex;
+      flex-direction: column;
+    }
+
+    dt {
+      font-size: $font-size-100;
+      color: #6b7280;
+    }
+
+    dd {
+      margin: 0;
+      font-weight: $font-weight-semibold;
+      font-variant-numeric: tabular-nums;
+      color: #111827;
+    }
+  }
+}

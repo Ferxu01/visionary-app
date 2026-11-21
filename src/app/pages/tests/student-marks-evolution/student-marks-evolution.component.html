@@ -1,0 +1,184 @@
+<div class="test-marks">
+  <header class="test-marks__header">
+    <div class="test-marks__header-content">
+      <nav class="groups__breadcrumb">
+        <app-link [link]="backLink()" [title]="'BACK' | transloco" />
+      </nav>
+
+      <h1 class="test-marks__title">{{ 'STUDENT_EVOLUTION' | transloco }}</h1>
+
+      @if (student(); as student) {
+        <div class="test-marks__subtitle">
+          <span class="test-marks__group-name">{{ student.nombre }} {{ student.apellidos }}</span>
+          <span class="test-marks__separator">•</span>
+          <span class="test-marks__muted">{{ student.correo }}</span>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (student()) {
+    <!-- Resumen -->
+    @let stats = summary();
+    <section class="test-marks__stats" [attr.aria-label]="'STUDENT_SUMMARY' | transloco">
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">{{ stats.assignedTests }}</span>
+        <span class="test-marks__stat-label">{{ 'ASSIGNED_TESTS' | transloco }}</span>
+      </div>
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">
+          {{ stats.completedTests }} / {{ stats.assignedTests }}
+        </span>
+        <span class="test-marks__stat-label">{{ 'COMPLETED_TESTS' | transloco }}</span>
+      </div>
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">
+          {{ stats.passedPercentage !== null ? stats.passedPercentage + '%' : '—' }}
+        </span>
+        <span class="test-marks__stat-label">{{ 'PASSED_TESTS_PERCENTAGE' | transloco }}</span>
+      </div>
+      <div class="test-marks__stat">
+        <span class="test-marks__stat-value">
+          {{ stats.averageMark !== null ? (stats.averageMark | number: '1.0-2') : '—' }}
+        </span>
+        <span class="test-marks__stat-label">{{ 'AVERAGE_BEST_MARK' | transloco }}</span>
+      </div>
+    </section>
+
+    @if (testsEvolution().length) {
+      <div class="student-marks-evolution__layout">
+        <!-- Gráfica -->
+        <section
+          class="test-marks-evolution__card"
+          aria-labelledby="student-evolution-title"
+          aria-describedby="student-evolution-description"
+        >
+          <div class="test-marks-evolution__heading">
+            <h2 id="student-evolution-title" class="test-marks-evolution__title">
+              {{ 'STUDENT_EVOLUTION_CHART_TITLE' | transloco }}
+            </h2>
+            <p id="student-evolution-description" class="test-marks-evolution__description">
+              {{ 'STUDENT_EVOLUTION_DESCRIPTION' | transloco: { mark: passingMark } }}
+            </p>
+          </div>
+
+          @if (hasAttempts()) {
+            <div class="test-marks-evolution__filter">
+              <label class="test-marks-evolution__filter-label" for="student-evolution-test">
+                {{ 'TEST' | transloco }}
+              </label>
+              <select
+                id="student-evolution-test"
+                class="test-marks-evolution__select"
+                [value]="selectedAssignmentId()"
+                (change)="onTestSelected($event)"
+              >
+                <option [value]="allTests">{{ 'ALL_TESTS' | transloco }}</option>
+                @for (evolution of testsEvolution(); track evolution.id) {
+                  <option [value]="evolution.id">
+                    {{ evolution.test?.title }} ({{ evolution.group?.name }})
+                  </option>
+                }
+              </select>
+            </div>
+
+            @if (visibleEvolutions().length) {
+              <app-marks-evolution-chart
+                role="img"
+                [attr.aria-label]="'STUDENT_EVOLUTION_CHART_TITLE' | transloco"
+                [evolutions]="chartSeries()"
+                [colorOrder]="colorOrder()"
+                [passingMark]="passingMark"
+                [passingMarkLabel]="'PASSING_MARK_LABEL' | transloco: { mark: passingMark }"
+              />
+            } @else {
+              <p class="test-marks__empty" aria-live="polite">
+                {{ 'TEST_HAS_NO_ATTEMPTS' | transloco }}
+              </p>
+            }
+
+            <!-- Vista en tabla de los mismos datos -->
+            <details class="test-marks-evolution__data">
+              <summary class="test-marks-evolution__data-toggle">
+                {{ 'VIEW_DATA_TABLE' | transloco }}
+              </summary>
+
+              <div class="test-marks-evolution__table-wrapper">
+                <table class="test-marks-evolution__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'TEST' | transloco }}</th>
+                      <th scope="col">{{ 'ATTEMPT' | transloco }}</th>
+                      <th scope="col">{{ 'COMPLETION_DATE' | transloco }}</th>
+                      <th scope="col">{{ 'MARK' | transloco }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (evolution of visibleEvolutions(); track evolution.id) {
+                      @for (attempt of evolution.attempts; track attempt.id; let i = $index) {
+                        <tr>
+                          <td>{{ evolution.test?.title }}</td>
+                          <td>{{ i + 1 }}</td>
+                          <td>{{ attempt.completionDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+                          <td>{{ attempt.mark | number: '1.0-2' }}</td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          } @else {
+            <p class="test-marks__empty">{{ 'STUDENT_HAS_NO_TESTS_ATTEMPTS' | transloco }}</p>
+          }
+        </section>
+
+        <!-- Resumen por test -->
+        <section
+          class="test-marks-evolution__card student-marks-evolution__summary"
+          aria-labelledby="student-tests-summary-title"
+        >
+          <h2 id="student-tests-summary-title" class="test-marks-evolution__title">
+            {{ 'TESTS_SUMMARY' | transloco }}
+          </h2>
+
+          <ul class="student-marks-evolution__tests">
+            @for (evolution of testsEvolution(); track evolution.id) {
+              <li class="student-marks-evolution__test">
+                <div class="student-marks-evolution__test-header">
+                  <span class="student-marks-evolution__test-title">
+                    {{ evolution.test?.title ?? '—' }}
+                  </span>
+                  <span class="test-marks__status test-marks__status--{{ evolution.status }}">
+                    {{ getStatusLabel(evolution.status) | transloco }}
+                  </span>
+                </div>
+                <span class="student-marks-evolution__test-group">
+                  {{ evolution.group?.name ?? '—' }}
+                </span>
+                <dl class="student-marks-evolution__test-stats">
+                  <div>
+                    <dt>{{ 'ATTEMPTS_QUANTITY' | transloco }}</dt>
+                    <dd>{{ evolution.attempts.length }}</dd>
+                  </div>
+                  <div>
+                    <dt>{{ 'BEST_MARK' | transloco }}</dt>
+                    <dd>
+                      {{
+                        evolution.bestMark !== null ? (evolution.bestMark | number: '1.0-2') : '—'
+                      }}
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    } @else {
+      <p class="test-marks__empty">{{ 'STUDENT_HAS_NO_ASSIGNED_TESTS' | transloco }}</p>
+    }
+  } @else {
+    <p class="test-marks__empty" role="alert">{{ 'STUDENT_NOT_FOUND' | transloco }}</p>
+  }
+</div>
