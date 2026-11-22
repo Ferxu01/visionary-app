@@ -1,0 +1,65 @@
+@use '../abstracts' as *;
+
+// Aviso en línea: información, éxito o error.
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-sm;
+  padding: $space-sm $space-md;
+  font-size: $font-size-200;
+  line-height: $line-height-base;
+  border: 1px solid transparent;
+  border-radius: $radius-md;
+  animation: fadeIn 0.2s ease-out;
+
+  &--info {
+    color: var(--color-primary-text, #1d4ed8);
+    background-color: var(--bg-primary-soft, #eff6ff);
+    border-color: var(--bg-active, rgba(37, 99, 235, 0.08));
+  }
+
+  &--success {
+    color: var(--color-success, #15803d);
+    background-color: var(--bg-success, #dcfce7);
+  }
+
+  &--error {
+    color: var(--color-danger, #b91c1c);
+    background-color: var(--bg-danger, #fee2e2);
+  }
+
+  &__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0.0625rem 0 0;
+  }
+
+  &__content {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: $font-weight-medium;
+  }
+
+  &__close {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: none;
+    border-radius: $radius-sm;
+    cursor: pointer;
+    opacity: 0.75;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+      opacity: 1;
+    }
+
+    .icon {
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0;
+    }
+  }
+}

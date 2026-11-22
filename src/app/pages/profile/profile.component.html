@@ -1,0 +1,50 @@
+<div class="profile">
+  <aside class="settings-menu" aria-labelledby="settingsMenuTitle">
+    <h1 id="settingsMenuTitle" class="settings-menu__title">
+      <app-icon class="settings-menu__title-icon" name="settings" />
+      {{ 'SETTINGS' | transloco }}
+    </h1>
+
+    <nav [attr.aria-label]="'SETTINGS' | transloco">
+      <ul class="settings-menu__list">
+        @for (section of sections; track section.id) {
+          <li class="settings-menu__item">
+            @if (section.status === 'available') {
+              <a
+                class="settings-menu__link"
+                [routerLink]="section.link"
+                routerLinkActive="settings-menu__link--active"
+                ariaCurrentWhenActive="page"
+              >
+                <app-icon class="settings-menu__icon" [name]="section.icon" />
+                <span class="settings-menu__text">
+                  <span class="settings-menu__link-title">{{ section.titleKey | transloco }}</span>
+                  <span class="settings-menu__link-description">
+                    {{ section.descriptionKey | transloco }}
+                  </span>
+                </span>
+              </a>
+            } @else {
+              <div class="settings-menu__link settings-menu__link--upcoming" aria-disabled="true">
+                <app-icon class="settings-menu__icon" [name]="section.icon" />
+                <span class="settings-menu__text">
+                  <span class="settings-menu__link-title">
+                    {{ section.titleKey | transloco }}
+                    <span class="settings-menu__badge">{{ 'COMING_SOON' | transloco }}</span>
+                  </span>
+                  <span class="settings-menu__link-description">
+                    {{ section.descriptionKey | transloco }}
+                  </span>
+                </span>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </nav>
+  </aside>
+
+  <section class="profile__content">
+    <router-outlet />
+  </section>
+</div>

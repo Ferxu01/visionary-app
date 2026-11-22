@@ -1,0 +1,350 @@
+@use '../abstracts' as *;
+
+// Página de ajustes del perfil: menú de apartados + contenido del apartado elegido.
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: $space-lg;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  color: var(--text-app, #1f2937);
+
+  @include respond-to('lg') {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: $space-xl;
+  }
+
+  &__content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// Menú lateral de apartados
+.settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: $space-md;
+
+  @include respond-to('lg') {
+    flex: 0 0 18rem;
+    position: sticky;
+    top: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+  }
+
+  &__title-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0 $space-sm 0 0;
+    color: var(--color-primary-text, #1d4ed8);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__link {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-sm;
+    padding: $space-sm $space-md;
+    color: var(--text-primary, #1f2937);
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: $radius-md;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+
+    &:hover:not(.settings-menu__link--upcoming) {
+      background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
+    }
+
+    &--active {
+      color: var(--color-primary-text, #1d4ed8);
+      background-color: var(--bg-primary-soft, #eff6ff);
+      border-color: var(--bg-active, rgba(37, 99, 235, 0.08));
+
+      &:hover:not(.settings-menu__link--upcoming) {
+        background-color: var(--bg-primary-soft, #eff6ff);
+      }
+    }
+
+    &--upcoming {
+      color: var(--text-muted, #6b7280);
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+  }
+
+  &__icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.125rem 0 0;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  &__link-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-sm;
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__link-description {
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__badge {
+    padding: 0 $space-sm;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+    color: var(--text-secondary, #4b5563);
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    border-radius: $radius-full;
+  }
+}
+
+// Contenido de cada apartado (cuenta, seguridad, suscripción)
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: $space-lg;
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+  }
+
+  &__title {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+  }
+
+  &__description,
+  &__hint {
+    font-size: $font-size-200;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__hint {
+    font-size: $font-size-100;
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-lg;
+    box-shadow: 0 4px 12px var(--shadow-color, rgba(0, 0, 0, 0.1));
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: $space-lg;
+    padding: $space-lg;
+  }
+
+  &__grid {
+    display: grid;
+    gap: $space-lg;
+
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: $space-sm;
+    padding: $space-md $space-lg;
+    background-color: var(--bg-surface-subtle, #f9fafb);
+    border-top: 1px solid var(--border-color, #e5e7eb);
+
+    @include respond-to('sm') {
+      flex-direction: row;
+      justify-content: flex-end;
+    }
+  }
+}
+
+// Foto de perfil con vista previa
+.profile-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-md;
+
+  &__preview {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 5rem;
+    height: 5rem;
+    overflow: hidden;
+    color: var(--text-subtle, #9ca3af);
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-full;
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__placeholder {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: 0;
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-xs;
+  }
+
+  &__title {
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+  }
+
+  &__hint {
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__button {
+    margin-top: $space-xs;
+  }
+}
+
+// Listado de planes de suscripción
+.subscription-plans {
+  display: grid;
+  gap: $space-md;
+  padding: 0;
+  list-style: none;
+
+  @include respond-to('md') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding: $space-lg;
+    background-color: var(--bg-surface, #ffffff);
+    // Borde de 2px en todas las tarjetas para no mover el contenido al marcar el plan actual.
+    border: 2px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-lg;
+    box-shadow: $shadow-sm;
+
+    &--current {
+      border-color: var(--color-primary, #2563eb);
+      box-shadow: 0 0 0 3px var(--bg-active, rgba(37, 99, 235, 0.15));
+    }
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-sm;
+  }
+
+  &__name {
+    font-size: $font-size-400;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-xs;
+    padding: 0.125rem $space-sm;
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    color: var(--color-on-primary, #ffffff);
+    background-color: var(--color-primary, #2563eb);
+    border-radius: $radius-full;
+  }
+
+  &__badge-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0;
+  }
+
+  &__description {
+    flex: 1 1 auto;
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__price {
+    display: flex;
+    align-items: baseline;
+    gap: $space-xs;
+    margin-top: $space-sm;
+  }
+
+  &__amount {
+    font-size: $font-size-600;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
+
+    &--custom {
+      font-size: $font-size-500;
+    }
+  }
+
+  &__period {
+    font-size: $font-size-200;
+    color: var(--text-muted, #6b7280);
+  }
+}
+
+.subscription-plans__link {
+  align-self: flex-start;
+}

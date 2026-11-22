@@ -11,3 +11,18 @@ export interface User {
 
 export type Teacher = User;
 export type Student = User;
+
+/** Datos del perfil que el propio usuario puede editar. */
+export type UserProfileChanges = Pick<User, 'nombre' | 'apellidos' | 'correo' | 'foto'>;
+
+export type UserProfileUpdateResult =
+  { readonly status: 'success' } | { readonly status: 'error'; readonly reason: 'email-in-use' };
+
+export interface PasswordChangeRequest {
+  readonly currentPassword: string;
+  readonly newPassword: string;
+}
+
+export type PasswordChangeResult =
+  | { readonly status: 'success' }
+  | { readonly status: 'error'; readonly reason: 'invalid-current-password' };

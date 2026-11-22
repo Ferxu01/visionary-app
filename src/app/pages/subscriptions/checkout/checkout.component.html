@@ -1,0 +1,288 @@
+@let errors = fieldErrors();
+
+<div class="subscriptions">
+  <header class="subscriptions-topbar">
+    <a class="subscriptions-topbar__brand" routerLink="/model3d">
+      <span class="subscriptions-topbar__mark">
+        <img class="subscriptions-topbar__logo" src="assets/images/logo/logo.svg" alt="" />
+      </span>
+      <span class="subscriptions-topbar__name">Visionary</span>
+    </a>
+    <div class="subscriptions-topbar__actions">
+      <app-theme />
+      <app-language />
+    </div>
+  </header>
+
+  <main class="subscriptions__main">
+    @if (receipt(); as paid) {
+      <section class="checkout-success" aria-labelledby="checkoutSuccessTitle">
+        <span class="checkout-success__icon">
+          <app-icon name="check" />
+        </span>
+        <h1 #successHeading id="checkoutSuccessTitle" class="checkout-success__title" tabindex="-1">
+          {{ 'CHECKOUT_WELCOME_TITLE' | transloco }}
+        </h1>
+        <p class="checkout-success__message">
+          {{ 'CHECKOUT_WELCOME_MESSAGE' | transloco: { plan: (plan.nameKey | transloco) } }}
+        </p>
+
+        <dl class="checkout-success__receipt">
+          @for (line of receiptLines(); track line.label) {
+            <div class="checkout-success__row">
+              <dt class="checkout-success__label">{{ line.label }}</dt>
+              <dd class="checkout-success__value">{{ line.value }}</dd>
+            </div>
+          }
+        </dl>
+
+        <div class="checkout-success__actions">
+          <button
+            type="button"
+            class="groups__btn groups__btn--secondary"
+            (click)="onDownloadReceipt()"
+          >
+            <app-icon class="groups__icon" name="download" />
+            {{ 'DOWNLOAD_RECEIPT_PDF' | transloco }}
+          </button>
+          <a class="groups__btn groups__btn--primary" routerLink="/model3d">
+            {{ 'START_EXPLORING' | transloco }}
+          </a>
+        </div>
+      </section>
+    } @else {
+      <div class="checkout">
+        <div class="checkout__header">
+          <a class="checkout__back" routerLink="/subscriptions">
+            <app-icon class="checkout__back-icon" name="chevron-left" />
+            {{ 'BACK_TO_SUBSCRIPTIONS' | transloco }}
+          </a>
+          <h1 class="checkout__title">{{ 'CHECKOUT_TITLE' | transloco }}</h1>
+        </div>
+
+        <section class="checkout__payment" [attr.aria-label]="'PAYMENT_METHOD' | transloco">
+          @if (testMode) {
+            <app-notice>
+              <strong>{{ 'PAYMENT_TEST_MODE' | transloco }}</strong>
+              {{ 'PAYMENT_TEST_MODE_MESSAGE' | transloco }}
+            </app-notice>
+          }
+
+          @if (paymentError(); as error) {
+            <app-notice tone="error" dismissible (dismissed)="onDismissError()">
+              {{ error.key ? (error.key | transloco) : error.message }}
+            </app-notice>
+          }
+
+          @if (stripeStatus() === 'error' || paypalStatus() === 'error') {
+            <app-notice tone="error">
+              {{ 'PAYMENT_GATEWAY_UNAVAILABLE' | transloco }}
+              <button type="button" class="checkout__retry" (click)="onRetryGateways()">
+                {{ 'RETRY' | transloco }}
+              </button>
+            </app-notice>
+          }
+
+          <div class="express-pay" [attr.aria-busy]="isProcessing()">
+            <p class="express-pay__title">{{ 'EXPRESS_CHECKOUT' | transloco }}</p>
+            <div class="express-pay__buttons">
+              <div
+                #paypalButtons
+                class="express-pay__paypal"
+                [class.express-pay__paypal--loading]="paypalStatus() === 'loading'"
+                [attr.aria-label]="'PAY_WITH_PAYPAL' | transloco"
+                role="group"
+              ></div>
+              @for (option of walletOptions; track option.method) {
+                <button
+                  type="button"
+                  class="express-pay__button"
+                  [class]="'express-pay__button--' + option.method"
+                  [disabled]="isProcessing()"
+                  (click)="onWalletPay(option.method)"
+                >
+                  @if (processingMethod() === option.method) {
+                    {{ 'PROCESSING_PAYMENT' | transloco }}
+                  } @else {
+                    {{ option.labelKey | transloco }}
+                  }
+                </button>
+              }
+            </div>
+            @if (processingMethod() === 'paypal') {
+              <p class="express-pay__status" role="status">
+                {{ 'PROCESSING_PAYMENT' | transloco }}
+              </p>
+            }
+          </div>
+
+          <p class="checkout__divider">
+            <span>{{ 'OR_PAY_WITH_CARD' | transloco }}</span>
+          </p>
+
+          <form class="settings-panel__card" novalidate (submit)="onSubmitCard($event)">
+            <fieldset class="checkout__fieldset" [disabled]="isProcessing()">
+              <legend class="checkout__legend">
+                <app-icon class="checkout__legend-icon" name="credit-card" />
+                {{ 'CARD_DETAILS' | transloco }}
+                <span class="checkout__stripe">{{ 'POWERED_BY_STRIPE' | transloco }}</span>
+              </legend>
+
+              <div class="groups-field">
+                <label class="groups-field__label" for="cardHolder">
+                  {{ 'CARD_HOLDER' | transloco }}
+                </label>
+                <input
+                  #holderInput
+                  id="cardHolder"
+                  type="text"
+                  class="groups-field__input"
+                  autocomplete="cc-name"
+                  [formField]="holderForm.holder"
+                  [attr.aria-invalid]="!!errors.holder"
+                  [attr.aria-describedby]="errors.holder ? 'cardHolderError' : null"
+                />
+                @if (errors.holder) {
+                  <span id="cardHolderError" class="groups-field__error" role="alert">
+                    <app-icon class="groups-field__error-icon" name="warning" />
+                    {{ errors.holder }}
+                  </span>
+                }
+              </div>
+
+              <!-- Número, caducidad y CVC son iframes de Stripe Elements: la app nunca ve los datos. -->
+              <div class="groups-field">
+                <span id="cardNumberLabel" class="groups-field__label">
+                  {{ 'CARD_NUMBER' | transloco }}
+                </span>
+                <div
+                  #cardNumberField
+                  id="cardNumber"
+                  class="checkout__stripe-field"
+                  [class.checkout__stripe-field--error]="!!errors.cardNumber"
+                  [class.checkout__stripe-field--loading]="stripeStatus() === 'loading'"
+                  aria-labelledby="cardNumberLabel"
+                  [attr.aria-describedby]="errors.cardNumber ? 'cardNumberError' : null"
+                ></div>
+                @if (errors.cardNumber) {
+                  <span id="cardNumberError" class="groups-field__error" role="alert">
+                    <app-icon class="groups-field__error-icon" name="warning" />
+                    {{ errors.cardNumber }}
+                  </span>
+                }
+              </div>
+
+              <div class="checkout__row">
+                <div class="groups-field">
+                  <span id="cardExpiryLabel" class="groups-field__label">
+                    {{ 'CARD_EXPIRY' | transloco }}
+                  </span>
+                  <div
+                    #cardExpiryField
+                    id="cardExpiry"
+                    class="checkout__stripe-field"
+                    [class.checkout__stripe-field--error]="!!errors.expiry"
+                    [class.checkout__stripe-field--loading]="stripeStatus() === 'loading'"
+                    aria-labelledby="cardExpiryLabel"
+                    [attr.aria-describedby]="errors.expiry ? 'cardExpiryError' : null"
+                  ></div>
+                  @if (errors.expiry) {
+                    <span id="cardExpiryError" class="groups-field__error" role="alert">
+                      <app-icon class="groups-field__error-icon" name="warning" />
+                      {{ errors.expiry }}
+                    </span>
+                  }
+                </div>
+
+                <div class="groups-field">
+                  <span id="cardCvcLabel" class="groups-field__label">CVV</span>
+                  <div
+                    #cardCvcField
+                    id="cardCvc"
+                    class="checkout__stripe-field"
+                    [class.checkout__stripe-field--error]="!!errors.cvc"
+                    [class.checkout__stripe-field--loading]="stripeStatus() === 'loading'"
+                    aria-labelledby="cardCvcLabel"
+                    [attr.aria-describedby]="errors.cvc ? 'cardCvcError' : null"
+                  ></div>
+                  @if (errors.cvc) {
+                    <span id="cardCvcError" class="groups-field__error" role="alert">
+                      <app-icon class="groups-field__error-icon" name="warning" />
+                      {{ errors.cvc }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </fieldset>
+
+            <footer class="settings-panel__footer">
+              <button
+                type="submit"
+                class="groups__btn groups__btn--primary checkout__submit"
+                [disabled]="isProcessing() || stripeStatus() !== 'ready'"
+                [attr.aria-busy]="processingMethod() === 'card'"
+              >
+                <app-icon class="groups__icon" name="lock" />
+                @if (processingMethod() === 'card') {
+                  {{ 'PROCESSING_PAYMENT' | transloco }}
+                } @else {
+                  {{ 'PAY_AMOUNT' | transloco: { amount: formattedAmount() } }}
+                }
+              </button>
+            </footer>
+          </form>
+        </section>
+
+        <aside class="checkout-summary" aria-labelledby="checkoutSummaryTitle">
+          <h2 id="checkoutSummaryTitle" class="checkout-summary__title">
+            {{ 'ORDER_SUMMARY' | transloco }}
+          </h2>
+
+          <dl class="checkout-summary__lines">
+            <div class="checkout-summary__line">
+              <dt>
+                <span class="checkout-summary__plan">{{ plan.nameKey | transloco }}</span>
+                <span class="checkout-summary__billing">{{ billingLabelKey() | transloco }}</span>
+              </dt>
+              <dd>{{ formattedAmount() }}</dd>
+            </div>
+            <div class="checkout-summary__line">
+              <dt>{{ 'FREE_TRIAL' | transloco }}</dt>
+              <dd>{{ 'TRIAL_DAYS_COUNT' | transloco: { days: trialDays } }}</dd>
+            </div>
+            <div class="checkout-summary__line checkout-summary__line--total">
+              <dt>{{ 'TOTAL' | transloco }}</dt>
+              <dd>{{ formattedAmount() }}</dd>
+            </div>
+          </dl>
+
+          <a
+            class="checkout-summary__switch"
+            routerLink="/subscriptions/checkout"
+            [queryParams]="{ billing: otherBillingCycle() }"
+          >
+            @if (otherBillingCycle() === 'yearly') {
+              {{ 'SWITCH_TO_YEARLY' | transloco: { percent: savingsPercent } }}
+            } @else {
+              {{ 'SWITCH_TO_MONTHLY' | transloco }}
+            }
+          </a>
+
+          <app-notice>
+            {{
+              (billingCycle() === 'monthly'
+                ? 'SUBSCRIPTION_NOTICE_MONTHLY'
+                : 'SUBSCRIPTION_NOTICE_YEARLY'
+              ) | transloco: { days: trialDays, amount: formattedAmount() }
+            }}
+          </app-notice>
+
+          <p class="checkout-summary__secure">
+            <app-icon class="checkout-summary__secure-icon" name="shield" />
+            {{ 'SECURE_PAYMENT' | transloco }}
+          </p>
+        </aside>
+      </div>
+    }
+  </main>
+</div>

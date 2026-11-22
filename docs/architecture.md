@@ -2,22 +2,24 @@
 
 ## Estructura de `src/app`
 
-| Carpeta              | Contenido                                                               |
-| -------------------- | ----------------------------------------------------------------------- |
-| `core/components/`   | Componentes compartidos (table, paginator, modal, stepper, dropdown, …) |
-| `core/directives/`   | Directivas (`[appFeatureFlag]`)                                         |
-| `core/guards/`       | `RoleGuard`, `confirmLeaveGuard`                                        |
-| `core/models/`       | Interfaces y tipos (`http.model.ts`, `role.model.ts`, …)                |
-| `core/services/`     | Estado, servicios de entidad, `facade/`, `mocks/`, `roles/`             |
-| `core/three-engine/` | Motor 3D → ver [three-engine.md](three-engine.md)                       |
-| `core/utils/`        | Utilidades compartidas (`pagination.util.ts`, `paged-list.ts`)          |
-| `layout/`            | `LayoutComponent`, `navigation/`, `sidebar/`                            |
-| `pages/`             | `model-3d`, `groups`, `tests` (cada sección con sus subpáginas)         |
+| Carpeta              | Contenido                                                             |
+| -------------------- | --------------------------------------------------------------------- |
+| `core/components/`   | Componentes compartidos (table, paginator, modal, notice, stepper, …) |
+| `core/directives/`   | Directivas (`[appFeatureFlag]`)                                       |
+| `core/guards/`       | `RoleGuard`, `confirmLeaveGuard`                                      |
+| `core/models/`       | Interfaces y tipos (`http.model.ts`, `role.model.ts`, …)              |
+| `core/services/`     | Estado, servicios de entidad, `facade/`, `mocks/`, `roles/`           |
+| `core/three-engine/` | Motor 3D → ver [three-engine.md](three-engine.md)                     |
+| `core/utils/`        | Utilidades compartidas (`pagination.util.ts`, `paged-list.ts`)        |
+| `layout/`            | `LayoutComponent`, `navigation/`, `sidebar/`                          |
+| `pages/`             | `model-3d`, `groups`, `tests`, `profile`, `subscriptions`             |
 
 ## Enrutado
 
 - `app.routes.ts` envuelve todas las páginas en `LayoutComponent`. `model3d` es la ruta por defecto y la del comodín `**`.
 - `groups` y `tests` se cargan en diferido con sus propios `*.routes.ts`. Rutas anidadas: `tests/templates`, `tests/marks/:id` (notas de una asignación por alumno, solo `Admin`/`Teacher`), `tests/marks/:id/evolution` (gráfica de evolución de las notas de esa asignación, solo `Admin`/`Teacher`), `tests/students/:studentId/evolution` (evolución individual de un alumno en todos sus tests asignados; acepta `?assignmentId=` para volver a esa asignación; solo `Admin`/`Teacher`), `tests/take/exam/:id` (`id` = id de la **asignación**), `tests/take/practice`. Las dos últimas llevan `canDeactivate: [confirmLeaveGuard]` para confirmar la salida con un intento en curso.
+- `subscriptions` (precios) y `subscriptions/checkout?billing=monthly|yearly` (pago) son páginas a pantalla completa, **fuera** de `LayoutComponent`, cargadas con `subscriptions.routes.ts`. Ver _Suscripciones y pago_.
+- `profile` (enlace «Perfil» del sidebar, todos los roles) se carga en diferido con `profile.routes.ts`: `ProfileComponent` muestra el menú de ajustes y un `router-outlet` con los apartados `profile/account` (por defecto), `profile/security` y `profile/subscription`. Ver _Perfil_.
 
 ## Capa de datos
 
@@ -68,7 +70,7 @@ Hay dos vocabularios y nunca se mezclan:
 
 ### Usuario actual
 
-`UserService.currentUser` es un signal fijado al primer usuario mock (modo DEMO, no muta). Para probar otro rol, cambia el orden/rol de los usuarios en `mocks/users.mock.ts` o el valor de ese signal.
+`UserService.currentUser` es un `computed` sobre el store `USER` para el id del primer usuario mock (modo DEMO), así que refleja al momento los cambios del perfil (`updateCurrentUser`). Para probar otro rol, cambia el orden/rol de los usuarios en `mocks/users.mock.ts`.
 
 ## Roles y permisos
 
@@ -87,6 +89,14 @@ Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `
 - **Efectos secundarios de un cambio** (p. ej. vaciar la respuesta al cambiar de tipo): handler explícito `(change)` que actualiza el modelo, no suscripciones ni `effect`. Los radios con valores no string (enums numéricos) se enlazan a mano con `[checked]`/`(change)` y `markAsDirty()`.
 - **Cambios sin guardar:** el componente implementa `ConfirmsLeave` y la ruta declara `canDeactivate: [confirmLeaveGuard]`. `canLeave()` devuelve `!miForm().dirty() || modal().ask()`; `ModalComponent.ask()` abre el modal y resuelve `true`/`false` según la decisión. Tras guardar, `miForm().reset()` (o un flag `saved` si la detección no depende solo del formulario) para salir sin preguntar.
 
+## Perfil (`pages/profile`)
+
+- **Menú:** los apartados se declaran en `profile-sections.ts` (`SettingsSection`: `available` con `link` o `upcoming`). Notificaciones y Equipo están previstos como `upcoming`: se muestran deshabilitados con la etiqueta «Próximamente». Para activarlos, cambia su estado, añade `link` y su ruta hija.
+- **Cuenta:** formulario de nombre, apellidos y correo (obligatorios; correo válido) y foto de perfil elegida desde el dispositivo (`profile-photo.util.ts`: solo imágenes de hasta 2 MB, guardadas como `data:` URL). El modelo es un `linkedSignal` de los datos guardados; «Guardar» solo se habilita si hay cambios (comparando los valores recortados) y el formulario es válido. `UserService.updateCurrentUser` rechaza un correo ya usado por otro usuario (aviso de error).
+- **Seguridad:** contraseña actual y nueva (mínimo 8 caracteres y distinta de la actual), con «Limpiar» y «Guardar contraseña». Sin autenticación no hay credenciales con las que comprobar la actual, así que `UserService.changePassword` siempre responde `invalid-current-password` y se muestra ese error; con backend solo cambia ese método.
+- **Suscripción:** muestra los planes de `core/services/subscriptions/subscription-plans.ts` con su precio mensual (el educativo, «A medida»). `planForRole` marca el plan del usuario (`IndividualUser` → individual; `Teacher`/`Student` → educativo; `Admin` → ninguno). Es solo de lectura; «Ver planes y precios» lleva a `/subscriptions`.
+- Cuenta y seguridad implementan `ConfirmsLeave`. Los avisos de éxito, error o información usan `NoticeComponent` (`core/components/notice`).
+
 ## Plantillas de test (`pages/tests/test-templates/test-form`)
 
 - Formulario en tres pasos con `StepperComponent` (información → preguntas → asignación y resumen). Desde la cabecera del stepper se puede volver a cualquier paso completado.
@@ -102,3 +112,16 @@ Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `
 - **Flujo**: `test-formatter.util` convierte `Question` en `ProcessedQuestion` (opciones barajadas o modelo 3D); `TestRunnerComponent` gestiona el intento (navegador de preguntas, marcado para revisar, cronómetro con entrega automática, revisión previa y atajos A–D/1–4 y ←/→) y lo usan tanto `test-exam` como `test-practice`; `test-scoring.util` calcula la nota; `TestResultsComponent` muestra el resultado y la revisión.
 - **Práctica**: corrige cada pregunta al momento y no se registra.
 - **Progreso**: el examen en curso se guarda en `sessionStorage` (`test-progress.storage.ts`, clave `asignación:usuario`) para poder continuarlo tras recargar.
+
+## Suscripciones y pago (`pages/subscriptions`)
+
+- **Catálogo** (`core/services/subscriptions/subscription-plans.ts`, tipos en `core/models/subscription.model.ts`): `SUBSCRIPTION_PLANS` con sus ventajas y precios (`pricing: { monthly, yearly }` en euros; `null` = sin precio fijo). Individual: 25 €/mes o 200 €/año, destacado como popular, con `TRIAL_DAYS` (14) de prueba. Educativo: sin precio, se contrata escribiendo a `VISIONARY_CONTACT_EMAIL` (dirección provisional). Las equivalencias (`yearlyMonthlyEquivalent`, `monthlyYearlyEquivalent`, `yearlySavingsPercent`) y `formatPrice` (sin decimales si el importe es entero) son funciones puras.
+- **Precios** (`pricing/`): correo y avatar del usuario con «Cerrar sesión» (sin autenticación solo sale del flujo, a `/`), selector mensual/anual (radios nativos), tarjetas de los planes y preguntas frecuentes (`pricing-faqs.ts`, con `<details>`). «Empieza tu prueba» abre el pago con `?billing=` de la periodicidad elegida.
+- **Pago** (`checkout/`): el query param `billing` llega como input (`withComponentInputBinding`); cualquier otro valor se trata como mensual. Botón oficial de PayPal, Apple Pay y Google Pay (simulados) y formulario de tarjeta: el titular es un input con Signal Forms y número, caducidad y CVC son iframes de Stripe Elements (Stripe formatea, valida y traduce sus mensajes; la app nunca ve los datos de la tarjeta). Los Elements copian el estilo del input del titular y se actualizan al cambiar de tema o idioma; el botón de PayPal se vuelve a dibujar al cambiar de idioma. Si un SDK no carga (sin conexión, bloqueador de anuncios) se muestra un aviso con «Reintentar». El resumen permite cambiar de periodicidad. Tras pagar se liberan los iframes, se oculta el formulario, el foco pasa al mensaje de bienvenida y se puede descargar el recibo en PDF (`payment-receipt.ts`, jsPDF cargado bajo demanda, con la referencia de la pasarela) o ir a `/model3d`.
+- **Pasarelas en modo de prueba** (`core/services/payments/`). Ningún camino puede mover dinero real:
+  - `payment-gateways.config.ts`: `PAYMENT_GATEWAYS_CONFIG` con las credenciales **públicas** (por defecto, la clave de ejemplo de la documentación de Stripe y el client ID genérico `sb` del sandbox de PayPal; se sustituyen por las de tus cuentas de prueba). Nunca se ponen claves secretas en el front.
+  - `stripe-gateway.service.ts`: carga Stripe.js bajo demanda y **se niega a arrancar si la clave no empieza por `pk_test_`**. Crea un PaymentMethod de prueba (`pm_…`) con `stripe.createPaymentMethod`. Cobrarlo exige un PaymentIntent creado en un servidor con la clave secreta; sin backend esa confirmación la simula `PaymentService`, que rechaza las tarjetas terminadas en `0002` (rechazo) y `9995` (fondos insuficientes), como las de prueba de Stripe.
+  - `paypal-gateway.service.ts`: carga el PayPal JS SDK (v5) **siempre con `environment: 'sandbox'`** (sandbox.paypal.com no acepta client ID de producción). Crea y captura el pedido desde el cliente (`actions.order.create` / `capture`), algo que PayPal permite sin servidor. Para completar el pago hace falta una cuenta personal de sandbox (developer.paypal.com → Sandbox accounts).
+  - `payment.service.ts`: con la autorización de la pasarela (`PaymentAuthorization`) emite el recibo; Apple Pay y Google Pay se simulan por completo. El pago se registra en `PendingTasks` mientras se procesa.
+  - Con backend: el servidor crea el PaymentIntent (Stripe) o el pedido (PayPal) y el front solo lo confirma; cambian `StripeGatewayService.createPaymentMethod` → `confirmCardPayment` y el `createOrder`/`onApprove` de PayPal para llamar a la API.
+  - En los tests, `StripeGatewayService` y `PayPalGatewayService` se sustituyen por dobles (ver `checkout.component.spec.ts`): Vitest/jsdom no carga SDK externos.

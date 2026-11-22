@@ -39,7 +39,7 @@ export class NavigationComponent {
       id: 'perfil',
       title: 'PROFILE',
       icon: 'user',
-      link: '/perfil',
+      link: '/profile',
     },
     {
       id: 'grupos',

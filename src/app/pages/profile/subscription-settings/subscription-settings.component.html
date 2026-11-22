@@ -1,0 +1,49 @@
+<article class="settings-panel">
+  <header class="settings-panel__header">
+    <h2 class="settings-panel__title">{{ 'SETTINGS_SUBSCRIPTION' | transloco }}</h2>
+    <p class="settings-panel__description">{{ 'SUBSCRIPTION_SETTINGS_INTRO' | transloco }}</p>
+  </header>
+
+  <app-notice>
+    {{ 'SUBSCRIPTION_INFO_MESSAGE' | transloco: { role: (roleLabelKey() | transloco) } }}
+  </app-notice>
+
+  <ul class="subscription-plans" [attr.aria-label]="'SUBSCRIPTION_PLANS' | transloco">
+    @for (plan of plans(); track plan.id) {
+      <li
+        class="subscription-plans__card"
+        [class.subscription-plans__card--current]="plan.isCurrent"
+        [attr.aria-current]="plan.isCurrent ? 'true' : null"
+      >
+        <div class="subscription-plans__header">
+          <h3 class="subscription-plans__name">{{ plan.nameKey | transloco }}</h3>
+          @if (plan.isCurrent) {
+            <span class="subscription-plans__badge">
+              <app-icon class="subscription-plans__badge-icon" name="check" />
+              {{ 'CURRENT_PLAN' | transloco }}
+            </span>
+          }
+        </div>
+        <p class="subscription-plans__description">{{ plan.descriptionKey | transloco }}</p>
+        <p class="subscription-plans__price">
+          @if (plan.price) {
+            <span class="subscription-plans__amount">{{ plan.price }}</span>
+            <span class="subscription-plans__period">{{ 'PER_MONTH' | transloco }}</span>
+          } @else {
+            <span class="subscription-plans__amount subscription-plans__amount--custom">
+              {{ 'PRICE_CUSTOM' | transloco }}
+            </span>
+          }
+        </p>
+      </li>
+    }
+  </ul>
+
+  <a
+    class="groups__btn groups__btn--secondary subscription-plans__link"
+    routerLink="/subscriptions"
+  >
+    <app-icon class="groups__icon" name="credit-card" />
+    {{ 'SEE_PLANS_AND_PRICING' | transloco }}
+  </a>
+</article>

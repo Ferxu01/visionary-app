@@ -1,0 +1,17 @@
+<div class="notice" [class]="'notice--' + tone()" [attr.role]="role()">
+  <app-icon class="notice__icon" [name]="icon()" />
+  <div class="notice__content">
+    <ng-content />
+  </div>
+  @if (dismissible()) {
+    <button
+      type="button"
+      class="notice__close"
+      [title]="'CLOSE' | transloco"
+      [attr.aria-label]="'CLOSE' | transloco"
+      (click)="onDismiss()"
+    >
+      <app-icon name="close" />
+    </button>
+  }
+</div>

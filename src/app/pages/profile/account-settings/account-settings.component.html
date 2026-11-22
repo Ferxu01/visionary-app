@@ -1,0 +1,131 @@
+@let nombreInvalid = accountForm.nombre().touched() && accountForm.nombre().invalid();
+@let apellidosInvalid = accountForm.apellidos().touched() && accountForm.apellidos().invalid();
+@let correoInvalid = accountForm.correo().touched() && accountForm.correo().invalid();
+@let foto = accountModel().foto;
+
+<article class="settings-panel">
+  <header class="settings-panel__header">
+    <h2 class="settings-panel__title">{{ 'SETTINGS_ACCOUNT' | transloco }}</h2>
+    <p class="settings-panel__description">{{ 'ACCOUNT_SETTINGS_INTRO' | transloco }}</p>
+  </header>
+
+  @if (notice(); as currentNotice) {
+    <app-notice [tone]="currentNotice.tone" dismissible (dismissed)="onDismissNotice()">
+      {{ currentNotice.messageKey | transloco }}
+    </app-notice>
+  }
+
+  <form class="settings-panel__card" [formRoot]="accountForm">
+    <div class="settings-panel__body">
+      <div class="profile-photo">
+        <div class="profile-photo__preview">
+          @if (foto) {
+            <img class="profile-photo__image" [src]="foto" [alt]="'PROFILE_PHOTO' | transloco" />
+          } @else {
+            <app-icon class="profile-photo__placeholder" name="user" />
+          }
+        </div>
+        <div class="profile-photo__details">
+          <span class="profile-photo__title">{{ 'PROFILE_PHOTO' | transloco }}</span>
+          <span id="profilePhotoHint" class="profile-photo__hint">
+            {{ 'PROFILE_PHOTO_HINT' | transloco }}
+          </span>
+          <input
+            #photoInput
+            id="profilePhoto"
+            type="file"
+            accept="image/*"
+            class="visually-hidden"
+            aria-describedby="profilePhotoHint"
+            (change)="onPhotoSelected($event)"
+          />
+          <button
+            type="button"
+            class="groups__btn groups__btn--secondary profile-photo__button"
+            (click)="photoInput.click()"
+          >
+            <app-icon class="groups__icon" name="camera" />
+            {{ 'CHANGE_PHOTO' | transloco }}
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-panel__grid">
+        <div class="groups-field">
+          <label class="groups-field__label" for="profileName">{{ 'NAME' | transloco }}</label>
+          <input
+            id="profileName"
+            type="text"
+            class="groups-field__input"
+            autocomplete="given-name"
+            [formField]="accountForm.nombre"
+            [attr.aria-invalid]="nombreInvalid"
+            [attr.aria-describedby]="nombreInvalid ? 'profileNameError' : null"
+          />
+          @if (nombreInvalid) {
+            <span id="profileNameError" class="groups-field__error" role="alert">
+              <app-icon class="groups-field__error-icon" name="warning" />
+              {{ 'REQUIRED_NAME_MESSAGE' | transloco }}
+            </span>
+          }
+        </div>
+
+        <div class="groups-field">
+          <label class="groups-field__label" for="profileSurname">
+            {{ 'SURNAME' | transloco }}
+          </label>
+          <input
+            id="profileSurname"
+            type="text"
+            class="groups-field__input"
+            autocomplete="family-name"
+            [formField]="accountForm.apellidos"
+            [attr.aria-invalid]="apellidosInvalid"
+            [attr.aria-describedby]="apellidosInvalid ? 'profileSurnameError' : null"
+          />
+          @if (apellidosInvalid) {
+            <span id="profileSurnameError" class="groups-field__error" role="alert">
+              <app-icon class="groups-field__error-icon" name="warning" />
+              {{ 'REQUIRED_SURNAME_MESSAGE' | transloco }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="groups-field">
+        <label class="groups-field__label" for="profileEmail">{{ 'EMAIL' | transloco }}</label>
+        <input
+          id="profileEmail"
+          type="email"
+          class="groups-field__input"
+          autocomplete="email"
+          [formField]="accountForm.correo"
+          [attr.aria-invalid]="correoInvalid"
+          [attr.aria-describedby]="correoInvalid ? 'profileEmailError' : null"
+        />
+        @if (correoInvalid) {
+          <span id="profileEmailError" class="groups-field__error" role="alert">
+            <app-icon class="groups-field__error-icon" name="warning" />
+            {{
+              (accountModel().correo.trim() ? 'INVALID_EMAIL_MESSAGE' : 'REQUIRED_EMAIL_MESSAGE')
+                | transloco
+            }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <footer class="settings-panel__footer">
+      <button type="submit" class="groups__btn groups__btn--primary" [disabled]="!canSave()">
+        <app-icon class="groups__icon" name="check" />
+        {{ 'SAVE_CHANGES' | transloco }}
+      </button>
+    </footer>
+  </form>
+
+  <app-modal
+    #unsavedChangesModal
+    [headerTitle]="'UNSAVED_CHANGES' | transloco"
+    [message]="'UNSAVED_CHANGES_MESSAGE' | transloco"
+  />
+</article>

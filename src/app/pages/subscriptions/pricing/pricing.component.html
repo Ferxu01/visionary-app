@@ -1,0 +1,143 @@
+<div class="subscriptions">
+  <header class="subscriptions-topbar">
+    <a class="subscriptions-topbar__brand" routerLink="/model3d">
+      <span class="subscriptions-topbar__mark">
+        <img class="subscriptions-topbar__logo" src="assets/images/logo/logo.svg" alt="" />
+      </span>
+      <span class="subscriptions-topbar__name">Visionary</span>
+    </a>
+
+    <div class="subscriptions-topbar__actions">
+      <app-theme />
+      <app-language />
+
+      <div class="subscriptions-account">
+        <span class="subscriptions-account__avatar">
+          @if (user().foto) {
+            <img class="subscriptions-account__image" [src]="user().foto" alt="" />
+          } @else {
+            <app-icon name="user" />
+          }
+        </span>
+        <span class="subscriptions-account__details">
+          <span class="subscriptions-account__email">{{ user().correo }}</span>
+          <!-- Sin autenticación, «Cerrar sesión» solo sale del flujo de suscripción. -->
+          <a class="subscriptions-account__logout" routerLink="/">
+            <app-icon class="subscriptions-account__logout-icon" name="logout" />
+            {{ 'LOG_OUT' | transloco }}
+          </a>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="subscriptions__main">
+    <section class="pricing" aria-labelledby="pricingTitle">
+      <header class="pricing__hero">
+        <h1 id="pricingTitle" class="pricing__title">{{ 'PRICING_TITLE' | transloco }}</h1>
+        <p class="pricing__subtitle">{{ 'PRICING_SUBTITLE' | transloco }}</p>
+      </header>
+
+      <fieldset class="billing-toggle">
+        <legend class="visually-hidden">{{ 'BILLING_CYCLE' | transloco }}</legend>
+        @for (cycle of billingCycles; track cycle) {
+          <label
+            class="billing-toggle__option"
+            [class.billing-toggle__option--selected]="billing() === cycle"
+          >
+            <input
+              class="billing-toggle__input"
+              type="radio"
+              name="billing"
+              [value]="cycle"
+              [checked]="billing() === cycle"
+              (change)="onBillingChange(cycle)"
+            />
+            {{ billingLabelKeys[cycle] | transloco }}
+            @if (cycle === 'yearly') {
+              <span class="billing-toggle__badge">
+                {{ 'SAVE_PERCENT' | transloco: { percent: savingsPercent } }}
+              </span>
+            }
+          </label>
+        }
+      </fieldset>
+
+      <ul class="pricing__plans">
+        @for (plan of plans(); track plan.id) {
+          <li class="pricing-plan" [class.pricing-plan--popular]="plan.popular">
+            <div class="pricing-plan__header">
+              <h2 class="pricing-plan__name">{{ plan.nameKey | transloco }}</h2>
+              @if (plan.popular) {
+                <span class="pricing-plan__badge">{{ 'POPULAR' | transloco }}</span>
+              }
+            </div>
+            <p class="pricing-plan__description">{{ plan.descriptionKey | transloco }}</p>
+
+            <div class="pricing-plan__price" aria-live="polite">
+              @if (plan.price; as price) {
+                <p class="pricing-plan__amount-row">
+                  <span class="pricing-plan__amount">{{ price.amount }}</span>
+                  <span class="pricing-plan__period">{{ price.periodKey | transloco }}</span>
+                </p>
+                <p class="pricing-plan__equivalence">
+                  {{ price.equivalenceKey | transloco: { price: price.equivalence } }}
+                </p>
+              } @else {
+                <p class="pricing-plan__amount-row">
+                  <span class="pricing-plan__amount pricing-plan__amount--custom">
+                    {{ 'PRICE_CUSTOM' | transloco }}
+                  </span>
+                </p>
+                <p class="pricing-plan__equivalence">
+                  {{ 'PRICE_CUSTOM_DESCRIPTION' | transloco }}
+                </p>
+              }
+            </div>
+
+            @if (plan.pricing) {
+              <a
+                class="groups__btn groups__btn--primary pricing-plan__cta"
+                routerLink="/subscriptions/checkout"
+                [queryParams]="{ billing: billing() }"
+              >
+                {{ 'START_TRIAL' | transloco: { days: trialDays } }}
+              </a>
+            } @else {
+              <a class="groups__btn groups__btn--secondary pricing-plan__cta" [href]="contactHref">
+                {{ 'CONTACT_VISIONARY' | transloco }}
+              </a>
+            }
+
+            <p class="pricing-plan__features-intro">{{ plan.featuresIntroKey | transloco }}</p>
+            <ul class="pricing-plan__features">
+              @for (feature of plan.featureKeys; track feature) {
+                <li class="pricing-plan__feature">
+                  <app-icon class="pricing-plan__feature-icon" name="check" />
+                  {{ feature | transloco }}
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="pricing-faq" aria-labelledby="faqTitle">
+      <h2 id="faqTitle" class="pricing-faq__title">{{ 'FAQ_TITLE' | transloco }}</h2>
+      <div class="pricing-faq__list">
+        @for (faq of faqs; track faq.id) {
+          <details class="pricing-faq__item">
+            <summary class="pricing-faq__question">
+              {{ faq.questionKey | transloco }}
+              <app-icon class="pricing-faq__chevron" name="chevron" />
+            </summary>
+            <p class="pricing-faq__answer">
+              {{ faq.answerKey | transloco: { days: trialDays } }}
+            </p>
+          </details>
+        }
+      </div>
+    </section>
+  </main>
+</div>

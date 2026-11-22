@@ -10,6 +10,11 @@ export const routes: Routes = [
     redirectTo: 'model3d',
   },
   {
+    // Precios y pago: páginas a pantalla completa, fuera del layout con sidebar.
+    path: 'subscriptions',
+    loadChildren: () => import('./pages/subscriptions/subscriptions.routes').then((m) => m.routes),
+  },
+  {
     path: '',
     component: LayoutComponent,
     children: [
@@ -25,6 +30,10 @@ export const routes: Routes = [
       {
         path: 'tests',
         loadChildren: () => import('./pages/tests/tests.routes').then((m) => m.routes),
+      },
+      {
+        path: 'profile',
+        loadChildren: () => import('./pages/profile/profile.routes').then((m) => m.routes),
       },
       // {
       //   path: 'admin',

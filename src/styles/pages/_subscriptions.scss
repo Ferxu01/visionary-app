@@ -1,0 +1,896 @@
+@use '../abstracts' as *;
+
+// Páginas de precios y pago: a pantalla completa, fuera del layout con sidebar.
+.subscriptions {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  color: var(--text-app, #1f2937);
+  background-color: var(--bg-app, #f9fafb);
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xxl;
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: $space-lg $space-md $space-xxl;
+
+    @include respond-to('md') {
+      padding: $space-xl $space-lg $space-xxl;
+    }
+  }
+}
+
+.subscriptions-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-md;
+  padding: $space-sm $space-md;
+  background-color: var(--bg-header, #ffffff);
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+
+  @include respond-to('md') {
+    padding: $space-sm $space-lg;
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: $space-sm;
+    color: var(--text-strong, #111827);
+    text-decoration: none;
+    border-radius: $radius-md;
+  }
+
+  // El logo es blanco (pensado para el sidebar): se muestra sobre su mismo fondo oscuro.
+  &__mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    background-color: var(--bg-sidebar, #111827);
+    border-radius: $radius-md;
+  }
+
+  &__logo {
+    width: 1.75rem;
+    height: auto;
+  }
+
+  &__name {
+    font-size: $font-size-400;
+    font-weight: $font-weight-bold;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-sm;
+  }
+}
+
+// Usuario conectado (correo, avatar y cerrar sesión)
+.subscriptions-account {
+  display: flex;
+  align-items: center;
+  gap: $space-sm;
+  min-width: 0;
+  padding-left: $space-sm;
+  border-left: 1px solid var(--border-color, #e5e7eb);
+
+  &__avatar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    overflow: hidden;
+    color: var(--text-subtle, #9ca3af);
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    border-radius: $radius-full;
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__email {
+    @include text-truncate;
+    max-width: 14rem;
+    font-size: $font-size-200;
+    font-weight: $font-weight-medium;
+    color: var(--text-primary, #1f2937);
+  }
+
+  &__logout {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-xs;
+    font-size: $font-size-100;
+    color: var(--color-primary-text, #1d4ed8);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__logout-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0;
+  }
+}
+
+// Página de precios
+.pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-xl;
+
+  &__hero {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    max-width: 40rem;
+    text-align: center;
+  }
+
+  &__title {
+    font-size: $font-size-600;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+
+    @include respond-to('md') {
+      font-size: $font-size-700;
+    }
+  }
+
+  &__subtitle {
+    font-size: $font-size-300;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__plans {
+    display: grid;
+    gap: $space-lg;
+    width: 100%;
+    max-width: 56rem;
+    padding: 0;
+    list-style: none;
+
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+// Selector mensual / anual
+.billing-toggle {
+  display: inline-flex;
+  gap: $space-xs;
+  padding: $space-xs;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-full;
+  background-color: var(--bg-surface-muted, #f3f4f6);
+
+  &__option {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-sm;
+    padding: $space-sm $space-md;
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    color: var(--text-secondary, #4b5563);
+    border-radius: $radius-full;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+
+    &:hover:not(.billing-toggle__option--selected) {
+      color: var(--text-primary, #1f2937);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-primary, #2563eb);
+      outline-offset: 2px;
+    }
+
+    &--selected {
+      color: var(--text-strong, #111827);
+      background-color: var(--bg-surface, #ffffff);
+      box-shadow: $shadow-md;
+    }
+  }
+
+  // El radio nativo se mantiene accesible pero oculto.
+  &__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__badge {
+    padding: 0.125rem $space-sm;
+    font-size: $font-size-100;
+    color: var(--color-success, #15803d);
+    background-color: var(--bg-success, #dcfce7);
+    border-radius: $radius-full;
+  }
+}
+
+// Tarjeta de cada plan
+.pricing-plan {
+  display: flex;
+  flex-direction: column;
+  gap: $space-md;
+  padding: $space-lg;
+  background-color: var(--bg-surface, #ffffff);
+  // Borde de 2px en todas las tarjetas para que la destacada no desplace el contenido.
+  border: 2px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-md;
+
+  @include respond-to('md') {
+    padding: $space-xl;
+  }
+
+  &--popular {
+    border-color: var(--color-primary, #2563eb);
+    box-shadow:
+      0 0 0 4px var(--bg-active, rgba(37, 99, 235, 0.15)),
+      $shadow-lg;
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-sm;
+  }
+
+  &__name {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
+  }
+
+  &__badge {
+    padding: 0.125rem $space-sm;
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    color: var(--color-on-primary, #ffffff);
+    background-color: var(--color-primary, #2563eb);
+    border-radius: $radius-full;
+  }
+
+  &__description {
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__price {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    // Reserva el alto para que el cambio mensual/anual no mueva el resto de la tarjeta.
+    min-height: 4.5rem;
+  }
+
+  &__amount-row {
+    display: flex;
+    align-items: baseline;
+    gap: $space-xs;
+  }
+
+  &__amount {
+    font-size: $font-size-700;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+
+    &--custom {
+      font-size: $font-size-600;
+    }
+  }
+
+  &__period {
+    font-size: $font-size-300;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__equivalence {
+    font-size: $font-size-200;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__cta {
+    width: 100%;
+  }
+
+  &__features-intro {
+    padding-top: $space-md;
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+    border-top: 1px solid var(--border-color, #e5e7eb);
+  }
+
+  &__features {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__feature {
+    display: flex;
+    align-items: center;
+    gap: $space-sm;
+    font-size: $font-size-200;
+    color: var(--text-primary, #1f2937);
+  }
+
+  &__feature-icon {
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    color: var(--color-success, #15803d);
+  }
+}
+
+// Preguntas frecuentes
+.pricing-faq {
+  display: flex;
+  flex-direction: column;
+  gap: $space-lg;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+
+  &__title {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    text-align: center;
+    color: var(--text-strong, #111827);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-lg;
+  }
+
+  &__item + &__item {
+    border-top: 1px solid var(--border-color, #e5e7eb);
+  }
+
+  &__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-md;
+    padding: $space-md $space-lg;
+    font-size: $font-size-300;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
+    }
+  }
+
+  &__chevron {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    color: var(--text-muted, #6b7280);
+    // El icono apunta a la derecha: abajo cuando está cerrada, arriba cuando está abierta.
+    transform: rotate(90deg);
+    transition: transform 0.2s ease;
+
+    .pricing-faq__item[open] & {
+      transform: rotate(-90deg);
+    }
+  }
+
+  &__answer {
+    padding: 0 $space-lg $space-md;
+    font-size: $font-size-200;
+    line-height: $line-height-loose;
+    color: var(--text-secondary, #4b5563);
+  }
+}
+
+// Página de pago
+.checkout {
+  display: grid;
+  gap: $space-lg;
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+
+  @include respond-to('lg') {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+    gap: $space-xl;
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-sm;
+
+    @include respond-to('lg') {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__back {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-xs;
+    font-size: $font-size-200;
+    font-weight: $font-weight-medium;
+    color: var(--color-primary-text, #1d4ed8);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__back-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+
+  &__title {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+
+    @include respond-to('md') {
+      font-size: $font-size-600;
+    }
+  }
+
+  &__payment {
+    display: flex;
+    flex-direction: column;
+    gap: $space-lg;
+    min-width: 0;
+  }
+
+  &__divider {
+    display: flex;
+    align-items: center;
+    gap: $space-md;
+    font-size: $font-size-200;
+    color: var(--text-muted, #6b7280);
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-color, #e5e7eb);
+    }
+  }
+
+  &__fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: $space-lg;
+    min-width: 0;
+    padding: $space-lg;
+    border: none;
+  }
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-sm;
+    float: left;
+    width: 100%;
+    font-size: $font-size-300;
+    font-weight: $font-weight-semibold;
+    color: var(--text-strong, #111827);
+  }
+
+  &__legend-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    color: var(--color-primary-text, #1d4ed8);
+  }
+
+  &__stripe {
+    margin-left: auto;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+    color: var(--text-muted, #6b7280);
+  }
+
+  // Contenedor de cada iframe de Stripe Elements, con el mismo aspecto que `.groups-field__input`.
+  // Stripe añade los modificadores `--focus`, `--invalid` y `--complete` (ver StripeGatewayService).
+  &__stripe-field {
+    min-height: 2.5rem;
+    padding: 0.6875rem $space-md;
+    background-color: var(--bg-input, #ffffff);
+    border: 1px solid var(--border-input, #d1d5db);
+    border-radius: $radius-md;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &:hover {
+      border-color: var(--text-subtle, #9ca3af);
+    }
+
+    &--focus,
+    &--focus:hover {
+      border-color: var(--color-primary, #2563eb);
+      box-shadow: 0 0 0 3px var(--bg-active, rgba(37, 99, 235, 0.15));
+    }
+
+    &--invalid,
+    &--error {
+      border-color: var(--color-danger, #b91c1c);
+
+      &.checkout__stripe-field--focus {
+        box-shadow: 0 0 0 3px var(--bg-danger, #fee2e2);
+      }
+    }
+
+    &--loading {
+      background-image: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--bg-hover, rgba(0, 0, 0, 0.04)) 50%,
+        transparent 100%
+      );
+      background-size: 200% 100%;
+      animation: checkout-field-loading 1.2s ease-in-out infinite;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+
+  &__retry {
+    margin-left: $space-xs;
+    padding: 0;
+    font: inherit;
+    font-weight: $font-weight-semibold;
+    color: inherit;
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-md;
+  }
+
+  &__submit {
+    width: 100%;
+
+    @include respond-to('sm') {
+      width: auto;
+      min-width: 12rem;
+    }
+  }
+}
+
+// Botones de pago exprés
+.express-pay {
+  display: flex;
+  flex-direction: column;
+  gap: $space-sm;
+
+  &__title {
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+  }
+
+  &__buttons {
+    display: grid;
+    gap: $space-sm;
+
+    @include respond-to('sm') {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  // Contenedor donde el SDK de PayPal dibuja su botón oficial (iframe de 44 px).
+  &__paypal {
+    min-width: 0;
+    min-height: 2.75rem;
+    border-radius: $radius-md;
+
+    &--loading {
+      background-color: var(--bg-hover, rgba(0, 0, 0, 0.04));
+    }
+  }
+
+  &__status {
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__button {
+    min-height: 2.75rem;
+    padding: $space-sm $space-md;
+    font-family: inherit;
+    font-size: $font-size-200;
+    font-weight: $font-weight-bold;
+    border: 1px solid transparent;
+    border-radius: $radius-md;
+    cursor: pointer;
+    transition:
+      filter 0.2s ease,
+      transform 0.1s ease;
+
+    &:hover:not(:disabled) {
+      filter: brightness(0.95);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    &--paypal {
+      color: #003087;
+      background-color: #ffc439;
+    }
+
+    &--apple-pay {
+      color: #ffffff;
+      background-color: #000000;
+
+      [data-theme='dark'] & {
+        border-color: #4b5563;
+      }
+    }
+
+    &--google-pay {
+      color: #3c4043;
+      background-color: #ffffff;
+      border-color: #dadce0;
+    }
+  }
+}
+
+// Resumen del pedido
+.checkout-summary {
+  display: flex;
+  flex-direction: column;
+  gap: $space-md;
+  padding: $space-lg;
+  background-color: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-lg;
+  box-shadow: 0 4px 12px var(--shadow-color, rgba(0, 0, 0, 0.1));
+
+  @include respond-to('lg') {
+    position: sticky;
+    top: $space-lg;
+  }
+
+  &__title {
+    font-size: $font-size-400;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
+  }
+
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+  }
+
+  &__line {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-md;
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+
+    dd {
+      color: var(--text-primary, #1f2937);
+      white-space: nowrap;
+    }
+
+    &--total {
+      padding-top: $space-sm;
+      margin-top: $space-xs;
+      font-size: $font-size-300;
+      font-weight: $font-weight-bold;
+      color: var(--text-strong, #111827);
+      border-top: 1px solid var(--border-color, #e5e7eb);
+
+      dd {
+        color: var(--text-strong, #111827);
+      }
+    }
+  }
+
+  &__plan {
+    display: block;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+  }
+
+  &__billing {
+    font-size: $font-size-100;
+  }
+
+  &__switch {
+    font-size: $font-size-200;
+    color: var(--color-primary-text, #1d4ed8);
+
+    &:hover {
+      text-decoration: none;
+    }
+  }
+
+  &__secure {
+    display: flex;
+    align-items: center;
+    gap: $space-xs;
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__secure-icon {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+  }
+}
+
+// Mensaje de bienvenida tras el pago
+.checkout-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-md;
+  width: 100%;
+  max-width: 36rem;
+  margin: $space-xl auto 0;
+  padding: $space-xl $space-lg;
+  text-align: center;
+  background-color: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+  animation: fadeInScale 0.3s ease-out;
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    color: var(--color-success, #15803d);
+    background-color: var(--bg-success, #dcfce7);
+    border-radius: $radius-full;
+
+    .icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      margin: 0;
+    }
+  }
+
+  &__title {
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &__message {
+    font-size: $font-size-300;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__receipt {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    width: 100%;
+    padding: $space-md;
+    text-align: left;
+    background-color: var(--bg-surface-subtle, #f9fafb);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-md;
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: $space-xs $space-md;
+    font-size: $font-size-200;
+  }
+
+  &__label {
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__value {
+    font-weight: $font-weight-medium;
+    color: var(--text-primary, #1f2937);
+    overflow-wrap: anywhere;
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    width: 100%;
+
+    @include respond-to('sm') {
+      flex-direction: row;
+      justify-content: center;
+      width: auto;
+    }
+  }
+}
+
+@keyframes checkout-field-loading {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
