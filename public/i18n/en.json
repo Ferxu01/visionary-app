@@ -1,6 +1,8 @@
 {
-  "COLLAPSE": "Collapse",
-  "EXPAND": "Expand",
+  "CUT": "Cut",
+  "VIEWER_TOOLS": "Viewer tools",
+  "COLLAPSE": "Assemble parts",
+  "EXPAND": "Separate parts",
   "RESET": "Reset",
   "THREE_ENGINE": "Three.js Engine",
   "INSTRUCTIONS": "Instructions",

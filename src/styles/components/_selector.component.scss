@@ -17,8 +17,23 @@
   }
 
   &--icon-only {
+    // El borde lo pinta el wrapper; el botón del dropdown no debe añadir
+    // padding ni fondo propio, o el sombreado de hover sobresale del borde.
+    .dropdown__button {
+      padding: 0;
+
+      &:hover {
+        background-color: transparent;
+      }
+    }
+
     .selector__wrapper {
       padding: 0 $space-sm;
+      transition: background-color 0.2s ease;
+
+      &:hover {
+        background-color: var(--bg-button-hover, rgba(0, 0, 0, 0.05));
+      }
 
       > span {
         display: none;

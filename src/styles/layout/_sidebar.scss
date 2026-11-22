@@ -3,6 +3,8 @@
 // Variables de ancho de sidebar
 $sidebar-width: 260px;
 $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
+$sidebar-avatar-size: 6rem; // 96px
+$sidebar-logo-size: $space-xl; // 32px
 
 :host {
   display: block;
@@ -42,7 +44,8 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
       }
     }
 
-    // 1. Reducir logo o centrarlo si es necesario
+    // Logo y usuario conservan su altura para que la navegación no salte
+    // verticalmente al colapsar; solo cambia el ancho y la visibilidad.
     .sidebar__logo-container {
       padding: $space-md;
       justify-content: center;
@@ -52,27 +55,56 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
       width: 24px; // Logo más pequeño en modo colapsado
     }
 
-    // 2. Adaptar la sección de usuario
-    .sidebar__user {
-      padding: $space-sm;
-    }
-
+    // Avatar compacto de 40px; el margen vertical compensa la diferencia con
+    // los 96px del avatar expandido.
     .sidebar__avatar-wrapper {
-      width: 2.5rem; // Avatar compacto de 40px tipo icono
+      width: 2.5rem;
       height: 2.5rem;
+      margin-block: calc((#{$sidebar-avatar-size} - 2.5rem) / 2);
     }
 
-    // Ocultar nombre y correo en modo colapsado
+    // Nombre y correo ocultos pero ocupando su espacio
     .sidebar__user-details {
-      display: none;
+      opacity: 0;
+      visibility: hidden;
     }
+  }
 
-    // 3. Adaptar los elementos de navegación para ocultar los textos y centrar iconos
-    // (Esto aplicará clases o selectores dentro de tu navigation component si lo deseas)
+  // Móvil: panel superpuesto que entra desde la izquierda sin ocupar espacio del contenido
+  &--drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(#{$sidebar-width}, 85vw);
+    box-shadow: none;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.3s ease,
+      visibility 0s linear 0.3s,
+      box-shadow 0.3s ease;
+  }
+
+  &--open {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
+    transition:
+      transform 0.3s ease,
+      visibility 0s,
+      box-shadow 0.3s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &--drawer,
+    &--open {
+      transition: none;
+    }
   }
 
   // Modificador cuando la barra lateral está desactivada globalmente
-  :host-context(.layout--sidebar-hidden) & {
+  .layout--sidebar-hidden & {
     display: none;
   }
 
@@ -80,11 +112,12 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
     display: flex;
     align-items: center;
     width: 100%;
+    height: calc(#{$sidebar-logo-size} + 2 * #{$space-md}); // altura fija en ambos estados
     padding: $space-md $space-lg; // 16px 24px
   }
 
   &__logo {
-    width: $space-xl; // 32px
+    width: $sidebar-logo-size;
     height: auto;
     transition: width 0.3s ease;
   }
@@ -95,13 +128,13 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
     align-items: center;
     width: 100%;
     padding: $space-md; // 16px
-    transition: padding 0.3s ease;
   }
 
   &__avatar-wrapper {
     position: relative;
-    width: 6rem;
-    height: 6rem;
+    flex-shrink: 0;
+    width: $sidebar-avatar-size;
+    height: $sidebar-avatar-size;
     border-radius: $radius-full;
     overflow: hidden;
     display: flex;
@@ -109,7 +142,8 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
     justify-content: center;
     transition:
       width 0.3s ease,
-      height 0.3s ease;
+      height 0.3s ease,
+      margin 0.3s ease;
   }
 
   &__avatar {
@@ -127,7 +161,9 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
     margin-top: $space-lg; // 24px
     text-align: center;
     opacity: 1;
-    transition: opacity 0.2s ease;
+    transition:
+      opacity 0.2s ease,
+      visibility 0.2s;
   }
 
   &__user-name {
@@ -139,7 +175,11 @@ $sidebar-collapsed-width: 72px; // Ancho cuando está colapsado (solo iconos)
   &__user-email {
     margin-top: $space-xs; // 4px
     font-size: $font-size-200; // 14px
-    color: var(--text-secondary, #9ca3af);
+    // El sidebar es oscuro en ambos temas: no usar `--text-secondary`, que en
+    // modo claro es un gris oscuro sin contraste sobre este fondo.
+    color: #9ca3af;
+    @include text-truncate; // una sola línea: altura estable al cambiar el ancho
+    max-width: 100%;
   }
 
   //   &__nav {

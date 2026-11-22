@@ -24,6 +24,7 @@ export class EngineService implements OnDestroy {
   private composer!: EffectComposer;
   private outlinePass!: OutlinePass;
   private animationFrameId!: number;
+  private resizeObserver: ResizeObserver | null = null;
 
   // Estado del modelo
   private currentModel: THREE.Object3D | null = null;
@@ -54,7 +55,7 @@ export class EngineService implements OnDestroy {
     this.setupLights();
 
     this.animate();
-    window.addEventListener('resize', this.onWindowResize);
+    this.observeContainerResize(canvas);
   }
 
   loadModel(path: string, onLoadCallback?: (model: THREE.Object3D) => void): void {
@@ -392,20 +393,42 @@ export class EngineService implements OnDestroy {
     });
   }
 
-  private onWindowResize = (): void => {
-    const canvas = this.renderer.domElement;
-    const width = canvas.parentElement?.clientWidth || window.innerWidth;
-    const height = canvas.parentElement?.clientHeight || window.innerHeight;
+  /**
+   * Ajusta el renderer al contenedor del canvas, no a la ventana: así también
+   * responde a cambios de layout como abrir o plegar la barra lateral.
+   */
+  private observeContainerResize(canvas: HTMLCanvasElement): void {
+    const container = canvas.parentElement;
+    if (!container) return;
 
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) this.resize(width, height);
+    });
+    this.resizeObserver.observe(container);
+  }
+
+  private resize(width: number, height: number): void {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
-  };
+    // Cambiar el tamaño vacía el buffer del canvas; renderizar aquí (antes del
+    // pintado) evita que se muestre un frame en negro mientras se anima el layout.
+    this.composer.render();
+  }
+
+  /** Libera el bucle de render, el observer y los recursos de WebGL al salir del visor. */
+  dispose(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    cancelAnimationFrame(this.animationFrameId);
+    this.controls?.dispose();
+    this.renderer?.dispose();
+  }
 
   ngOnDestroy(): void {
-    window.removeEventListener('resize', this.onWindowResize);
-    cancelAnimationFrame(this.animationFrameId);
-    this.renderer.dispose();
+    this.dispose();
   }
 }

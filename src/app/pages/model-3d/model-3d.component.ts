@@ -13,7 +13,7 @@ import { KeyboardIndicatorComponent } from '@core/components/keyboard-indicator/
 import { KeyboardIndicatorService } from '@core/components/keyboard-indicator/keyboard-indicator.service';
 import { ModelInfoModalComponent } from '@core/components/model-info-modal/model-info-modal.component';
 import { SelectorComponent } from '@core/components/selector/selector.component';
-import { SwitchEngineComponent } from '@core/components/switch-engine/switch-engine.component';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { FocusPartCommand } from '@core/three-engine/commands/focus-part-command';
 import { ToggleMoveModeCommand } from '@core/three-engine/commands/toggle-move-mode-command';
 import { DragManagerService } from '@core/three-engine/drag-manager.service';
@@ -27,10 +27,11 @@ import { tap } from 'rxjs';
 @Component({
   selector: 'app-3d-model',
   templateUrl: './model-3d.component.html',
+  host: { class: 'viewer' },
   imports: [
     TranslocoPipe,
     ModelInfoModalComponent,
-    SwitchEngineComponent,
+    IconComponent,
     KeyboardIndicatorComponent,
     InstructionDetailModalComponent,
     SelectorComponent,
@@ -50,8 +51,6 @@ export class Model3dComponent implements AfterViewInit {
   protected readonly isModalVisible = signal(false);
 
   protected readonly isDivided = signal(false);
-  // protected readonly motorWebGL = signal(false);
-
   protected readonly selectedOption = signal<ModelType>('Sin Corte');
   protected readonly options: ModelTypeElement[] = [
     { id: 'Sin Corte', name: 'NO_CUT' },
@@ -61,6 +60,7 @@ export class Model3dComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.engineService.init(this.canvasRef().nativeElement);
+    this.destroyRef.onDestroy(() => this.engineService.dispose());
     this.selectionService.setOutlinePass(this.engineService.getOutlinePass());
 
     const canvas = this.engineService.getDomElement();
@@ -115,10 +115,6 @@ export class Model3dComponent implements AfterViewInit {
     const newState = this.engineService.toggleExplosion();
     this.isDivided.set(newState);
   }
-
-  // protected switchEngine(motor: 'Threejs' | 'Webgl'): void {
-  //   this.motorWebGL.set(motor === 'Webgl');
-  // }
 
   protected selectOption(option: ModelType): void {
     this.selectedOption.set(option);

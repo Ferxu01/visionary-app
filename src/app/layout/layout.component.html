@@ -1,6 +1,10 @@
 <div class="layout" [class.layout--sidebar-hidden]="!showSidebar()">
   <!-- Sidebar -->
-  <app-sidebar [isDrawerOpen]="isDrawerOpen()" />
+  <app-sidebar id="app-sidebar" [isDrawerOpen]="isDrawerOpen()" [isMobile]="isMobile()" />
+
+  @if (isOverlayOpen()) {
+    <div class="layout__backdrop" aria-hidden="true" (click)="closeDrawer()"></div>
+  }
 
   <!-- Content Container -->
   <div class="layout__content">
@@ -11,6 +15,8 @@
         class="layout__icon-button"
         (click)="toggleDrawer()"
         aria-label="Toggle navigation"
+        aria-controls="app-sidebar"
+        [attr.aria-expanded]="isDrawerOpen()"
       >
         <app-icon name="3-bars" />
       </button>

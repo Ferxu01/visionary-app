@@ -1,6 +1,8 @@
 {
-  "COLLAPSE": "Contraer",
-  "EXPAND": "Expandir",
+  "CUT": "Corte",
+  "VIEWER_TOOLS": "Herramientas del visor",
+  "COLLAPSE": "Unir piezas",
+  "EXPAND": "Separar piezas",
   "RESET": "Reiniciar",
   "THREE_ENGINE": "Motor Three.js",
   "INSTRUCTIONS": "Instrucciones",

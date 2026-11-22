@@ -19,3 +19,12 @@
     transform: scale(1);
   }
 }
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

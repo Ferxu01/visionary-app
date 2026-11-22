@@ -43,13 +43,13 @@ Usa los tokens en lugar de valores sueltos:
 - **Bordes y sombras:** `$radius-sm | md | lg | full`, `$shadow-sm | md | lg`.
 - **Breakpoints:** mapa `$breakpoints` (`sm` 640, `md` 768, `lg` 1024, `xl` 1280).
 
-Los tokens de color son propiedades CSS definidas en `base/_theme.scss` (ver *Tema claro/oscuro*).
+Los tokens de color son propiedades CSS definidas en `base/_theme.scss` (ver _Tema claro/oscuro_).
 
 ## Mixins y animaciones (`abstracts/_keyframes.scss`)
 
 - `@include respond-to('md') { … }`: media query **mobile-first** (`min-width`). Escribe primero el estilo base para móvil y amplía hacia arriba.
 - `@include text-truncate;`: recorta el texto en una línea con puntos suspensivos.
-- Keyframes disponibles: `fadeIn`, `fadeInScale`.
+- Keyframes disponibles: `fadeIn`, `fadeInScale`, `backdropIn`.
 
 ## Reutilización y estados en componentes
 
@@ -69,7 +69,6 @@ No lo redefinas en los componentes: `box-sizing: border-box` y márgenes a cero,
 - Los tokens de color viven en `base/_theme.scss` como propiedades CSS (`--bg-surface`, `--text-primary`, `--border-color`, …) con un valor para cada tema. Úsalos con `var(--token, <valor claro>)` en lugar de hex sueltos para superficies, textos y bordes.
 - Para variantes que no encajen en un token usa `[data-theme='dark'] & { … }`. No uses `@media (prefers-color-scheme: dark)` (ignora la elección del usuario) ni `:host-context` (no tiene efecto en estilos globales).
 - Los iconos (`<app-icon>`) se insertan como SVG inline con `fill`/`stroke` en `currentColor`: toman el `color` del contenedor y se adaptan solos al tema. Para cambiar su color, define `color` en el contenedor o en una clase del propio `<app-icon>` (p. ej., `.icon--danger`). Los SVG nuevos de `public/assets/icons` deben usar `currentColor` en lugar de colores fijos (salvo iconos multicolor como las banderas).
-
 
 <!-- ## Presupuestos
 

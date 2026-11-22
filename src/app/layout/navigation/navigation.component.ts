@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { Role } from '@core/models/role.model';
+import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface NavigationItem {
@@ -15,10 +16,12 @@ interface NavigationItem {
 @Component({
   selector: 'app-navigation',
   templateUrl: './navigation.component.html',
-  imports: [RouterLink, TranslocoPipe, IconComponent],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, IconComponent],
 })
 export class NavigationComponent {
-  protected readonly items: NavigationItem[] = [
+  private readonly userService = inject(UserService);
+
+  private readonly allItems: NavigationItem[] = [
     {
       id: 'inicio',
       title: 'MODEL_3D',
@@ -43,6 +46,7 @@ export class NavigationComponent {
       title: 'GROUPS',
       icon: 'user-group',
       link: '/groups',
+      roles: ['Admin', 'Teacher', 'Student'],
     },
     {
       id: 'tests',
@@ -51,4 +55,10 @@ export class NavigationComponent {
       link: '/tests',
     },
   ];
+
+  // Solo se muestran los enlaces permitidos para el rol del usuario actual
+  protected readonly items = computed(() => {
+    const role = this.userService.currentUser().rol;
+    return this.allItems.filter((item) => !item.roles || item.roles.includes(role));
+  });
 }
