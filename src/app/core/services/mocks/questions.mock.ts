@@ -1,4 +1,6 @@
 import { Question, QuestionType } from '@core/models/question.model';
+import { cycle, range } from './mock-utils';
+import { GENERATED_TEST_QUESTIONS } from './tests.mock';
 
 export const MOCK_QUESTIONS: Question[] = [
   {
@@ -84,3 +86,77 @@ export const MOCK_QUESTIONS: Question[] = [
     wrongAnswer3: 'Coroides',
   },
 ];
+
+/* ─── Preguntas de los tests generados (t4…t25, ver `tests.mock.ts`) ──────── */
+
+/** `Omit` distributivo: conserva los campos propios de cada tipo de pregunta. */
+type GeneratedQuestion = Question extends infer Q
+  ? Q extends unknown
+    ? Omit<Q, 'id' | 'testId' | 'teacherId'>
+    : never
+  : never;
+
+const QUESTION_POOL: GeneratedQuestion[] = [
+  {
+    stem: 'La córnea es la principal lente refractiva del ojo.',
+    type: QuestionType.TRUE_FALSE,
+    rightAnswer: 'Verdadero',
+    wrongAnswer1: 'Falso',
+  },
+  {
+    stem: '¿Qué células de la retina son responsables de la visión en color?',
+    type: QuestionType.MULTIPLE_OPTION,
+    rightAnswer: 'Conos',
+    wrongAnswer1: 'Bastones',
+    wrongAnswer2: 'Células ganglionares',
+    wrongAnswer3: 'Células de Müller',
+  },
+  {
+    stem: 'El humor vítreo se renueva continuamente a lo largo de la vida.',
+    type: QuestionType.TRUE_FALSE,
+    rightAnswer: 'Falso',
+    wrongAnswer1: 'Verdadero',
+  },
+  {
+    stem: '¿Qué músculo extraocular está inervado por el nervio troclear (IV par)?',
+    type: QuestionType.MULTIPLE_OPTION,
+    rightAnswer: 'Oblicuo superior',
+    wrongAnswer1: 'Recto lateral',
+    wrongAnswer2: 'Recto medial',
+    wrongAnswer3: 'Oblicuo inferior',
+  },
+  {
+    stem: 'La fóvea es la zona de la retina con mayor agudeza visual.',
+    type: QuestionType.TRUE_FALSE,
+    rightAnswer: 'Verdadero',
+    wrongAnswer1: 'Falso',
+  },
+  {
+    stem: '¿Dónde se produce el humor acuoso?',
+    type: QuestionType.MULTIPLE_OPTION,
+    rightAnswer: 'Cuerpo ciliar',
+    wrongAnswer1: 'Iris',
+    wrongAnswer2: 'Coroides',
+    wrongAnswer3: 'Cristalino',
+  },
+  {
+    stem: 'El punto ciego corresponde a la salida del nervio óptico.',
+    type: QuestionType.TRUE_FALSE,
+    rightAnswer: 'Verdadero',
+    wrongAnswer1: 'Falso',
+  },
+];
+
+MOCK_QUESTIONS.push(
+  ...range(4, 25).flatMap((n) =>
+    range(0, GENERATED_TEST_QUESTIONS - 1).map(
+      (i): Question =>
+        ({
+          ...cycle(QUESTION_POOL, n + i),
+          id: `q-t${n}-${i + 1}`,
+          testId: `t${n}`,
+          teacherId: 'u1',
+        }) as Question,
+    ),
+  ),
+);

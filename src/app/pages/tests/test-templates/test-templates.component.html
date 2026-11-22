@@ -1,7 +1,7 @@
 <div class="groups">
   <header class="groups__header">
     <div class="groups__header-content">
-      @if (isLoading()) {
+      @if (tests.isLoading()) {
         <div class="groups__loader"></div>
       }
 
@@ -18,7 +18,7 @@
     <div class="groups__actions">
       <app-searchbar
         [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
-        (searchChanged)="(null)"
+        (searchChanged)="tests.setQuery($event)"
       />
 
       <button class="groups__btn groups__btn--primary" routerLink="..">
@@ -34,7 +34,11 @@
   </header>
 
   <main class="groups__main">
-    <app-table [data]="testsData()">
+    <app-table
+      [page]="tests.page()"
+      [isLoading]="tests.isLoading()"
+      (pageChanged)="tests.setPage($event)"
+    >
       <ng-template #headerTemplate>
         <th>{{ 'TITLE' | transloco }}</th>
         <th>{{ 'CREATION_DATE' | transloco }}</th>

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
@@ -7,6 +7,7 @@ import { SearchbarComponent } from '@core/components/searchbar/searchbar.compone
 import { TableComponent } from '@core/components/table/table.component';
 import { User } from '@core/models/user.model';
 import { GroupsService } from '@core/services/groups.service';
+import { pagedList } from '@core/utils/paged-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
@@ -33,21 +34,15 @@ export class AssignableStudentsComponent {
     return this.groupsService.getGroup(groupId);
   });
 
-  protected readonly isLoading = signal(false);
-
-  protected readonly studentsData = computed(() => {
-    const id = this.groupId();
-    if (!id) return null;
-    return this.groupsService.getNotAssignedStudents(id);
+  protected readonly students = pagedList({
+    key: () => this.groupId(),
+    load: (request, groupId) => this.groupsService.listNotAssignedStudents(groupId, request),
   });
-
-  protected onPageChange(event: Event): void {
-    console.log('Page change event:', event);
-  }
 
   protected assignStudent(studentId: User['id']): void {
     const groupId = this.groupId();
     if (!groupId) return;
     this.groupsService.assignStudent(groupId, studentId);
+    this.students.reload();
   }
 }

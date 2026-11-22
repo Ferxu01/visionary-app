@@ -1,30 +1,26 @@
+/*
+ * Contrato de la API para listados paginados. Estos nombres solo se usan en la capa de
+ * datos: los componentes trabajan con `Page<T>` / `PageRequest` (`pagination.model.ts`) y
+ * la traducción entre ambos vive en `core/utils/pagination.util.ts`.
+ */
+
+/** Metadatos de paginación que devuelve la API. */
+export interface Pagination {
+  desde: number; // Offset del primer registro devuelto
+  registropp: number; // Registros por página
+  total: number; // Total de registros que cumplen la búsqueda
+}
+
+/** Respuesta de la API para un listado paginado. */
 export interface ApiResponse<T> {
   items: T[];
   page: Pagination;
 }
 
-export interface Pagination {
-  desde: number; // Offset de inicio
-  registropp: number; // Registros por página
-  total: number; // Total en la búsqueda
+/** Parámetros de consulta que acepta la API en un listado paginado. */
+export interface ApiListParams {
+  desde: number;
+  registropp: number;
+  /** Texto de búsqueda; se omite si está vacío. */
+  busqueda?: string;
 }
-
-export const DEFAULT_PAGINATION: Pagination = {
-  desde: 0,
-  registropp: 10,
-  total: 0,
-};
-
-export const mapApiData = <T>(data: T[]): ApiResponse<T> => {
-  return {
-    items: data,
-    page: {
-      ...DEFAULT_PAGINATION,
-      total: data.length,
-    },
-  };
-};
-
-export const getDataItems = <T>(data: ApiResponse<T>): T[] => {
-  return data.items;
-};

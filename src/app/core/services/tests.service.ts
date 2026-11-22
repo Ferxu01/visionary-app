@@ -1,5 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { ApiResponse, mapApiData } from '@core/models/http.model';
+import type { Page, PageRequest } from '@core/models/pagination.model';
 import type { Question } from '@core/models/question.model';
 import type { Test, TestAssignment, TestResponseAnswer, TestResult } from '@core/models/test.model';
 import {
@@ -9,6 +9,7 @@ import {
   StudentMarksEvolution,
 } from '@core/models/testAssignment.model';
 import { User } from '@core/models/user.model';
+import { paginate, type SearchFields } from '@core/utils/pagination.util';
 import { CoreStateService } from './core-state.service';
 import { TestsFacadeService } from './facade/tests.facade.service';
 import { GroupsService } from './groups.service';
@@ -24,6 +25,18 @@ function shuffle<T>(items: readonly T[]): T[] {
   return copy;
 }
 
+const TEST_SEARCH_FIELDS: SearchFields<Test> = (test) => [test.title, test.section];
+const ASSIGNMENT_SEARCH_FIELDS: SearchFields<PopulatedTestAssignment> = (assignment) => [
+  assignment.test?.title,
+  assignment.test?.section,
+  assignment.group?.name,
+];
+const STUDENT_RESULT_SEARCH_FIELDS: SearchFields<StudentAssignmentResult> = ({ student }) => [
+  student.nombre,
+  student.apellidos,
+  student.correo,
+];
+
 @Injectable({ providedIn: 'root' })
 export class TestsService {
   private readonly state = inject(CoreStateService);
@@ -31,8 +44,8 @@ export class TestsService {
   private readonly userService = inject(UserService);
   private readonly groupsService = inject(GroupsService);
 
-  getTests(): ApiResponse<Test> {
-    return mapApiData(this.state.tests());
+  listTests(request: PageRequest): Page<Test> {
+    return paginate(this.state.tests(), request, TEST_SEARCH_FIELDS);
   }
 
   getTest(id: Test['id']): Test | null {
@@ -62,9 +75,13 @@ export class TestsService {
   /**
    * Devuelve las asignaciones de los grupos a los que pertenece el usuario actual.
    */
-  getAssignedTests(): ApiResponse<PopulatedTestAssignment> {
+  listAssignedTests(request: PageRequest): Page<PopulatedTestAssignment> {
     const currentUserId = this.userService.currentUser().id;
-    return mapApiData(this.testsFacadeService.getAssignedTests(currentUserId));
+    return paginate(
+      this.testsFacadeService.getAssignedTests(currentUserId),
+      request,
+      ASSIGNMENT_SEARCH_FIELDS,
+    );
   }
 
   /** Tests asignados al usuario actual con sus intentos, su mejor nota y su estado. */
@@ -78,18 +95,25 @@ export class TestsService {
   }
 
   /** Alumnos asignados a la asignación con el resumen de sus resultados. */
-  getAssignmentStudentResults(id: TestAssignment['id']): ApiResponse<StudentAssignmentResult> {
-    return mapApiData(this.testsFacadeService.getAssignmentStudentResults(id));
+  getAssignmentStudentResults(id: TestAssignment['id']): StudentAssignmentResult[] {
+    return this.testsFacadeService.getAssignmentStudentResults(id);
+  }
+
+  listAssignmentStudentResults(
+    id: TestAssignment['id'],
+    request: PageRequest,
+  ): Page<StudentAssignmentResult> {
+    return paginate(this.getAssignmentStudentResults(id), request, STUDENT_RESULT_SEARCH_FIELDS);
   }
 
   /** Evolución de las notas de cada alumno de la asignación, ordenadas por fecha. */
-  getAssignmentMarksEvolution(id: TestAssignment['id']): ApiResponse<StudentMarksEvolution> {
-    return mapApiData(this.testsFacadeService.getAssignmentMarksEvolution(id));
+  getAssignmentMarksEvolution(id: TestAssignment['id']): StudentMarksEvolution[] {
+    return this.testsFacadeService.getAssignmentMarksEvolution(id);
   }
 
   /** Evolución de las notas de un alumno en cada test que tiene asignado. */
-  getStudentMarksEvolution(studentId: User['id']): ApiResponse<AssignmentMarksEvolution> {
-    return mapApiData(this.testsFacadeService.getStudentMarksEvolution(studentId));
+  getStudentMarksEvolution(studentId: User['id']): AssignmentMarksEvolution[] {
+    return this.testsFacadeService.getStudentMarksEvolution(studentId);
   }
 
   addAssignment(assignment: TestAssignment): void {

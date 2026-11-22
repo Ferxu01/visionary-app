@@ -1,7 +1,7 @@
+import type { PageSize } from '@core/models/pagination.model';
+
 export interface PageEvent {
   pageIndex: number; // Página actual (basada en índice 0)
   pageSize: PageSize; // Cantidad de elementos por página
-  length: number; // Total de elementos en la BD
+  length: number; // Total de elementos que cumplen la búsqueda
 }
-
-export type PageSize = 5 | 10 | 25 | 50;

@@ -34,8 +34,8 @@ export class TestMarksEvolutionComponent {
 
   protected readonly assignment = computed(() => this.testsService.getAssignedTest(this.id()));
 
-  protected readonly studentsEvolution = computed(
-    () => this.testsService.getAssignmentMarksEvolution(this.id()).items,
+  protected readonly studentsEvolution = computed(() =>
+    this.testsService.getAssignmentMarksEvolution(this.id()),
   );
 
   protected readonly colorOrder = computed(() => this.studentsEvolution().map(({ id }) => id));

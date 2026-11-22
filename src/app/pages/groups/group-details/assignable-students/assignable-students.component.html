@@ -2,7 +2,7 @@
   <!-- Cabecera de Detalles -->
   <div class="group-details__header">
     <div class="group-details__header-content">
-      @if (isLoading()) {
+      @if (students.isLoading()) {
         <div class="groups__loader"></div>
       }
 
@@ -37,13 +37,17 @@
     <div class="group-details__actions">
       <app-searchbar
         [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
-        (searchChanged)="(null)"
+        (searchChanged)="students.setQuery($event)"
       />
     </div>
   </div>
 
   <main class="groups__main">
-    <app-table [data]="studentsData()">
+    <app-table
+      [page]="students.page()"
+      [isLoading]="students.isLoading()"
+      (pageChanged)="students.setPage($event)"
+    >
       <ng-template #headerTemplate>
         <th></th>
         <th>{{ 'NAME' | transloco }}</th>

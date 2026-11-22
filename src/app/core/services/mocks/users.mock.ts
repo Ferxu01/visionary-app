@@ -42,3 +42,68 @@ export const MOCK_USERS: User[] = [
     rol: 'Student',
   },
 ];
+
+/* ─── Alumnos generados (u6…u45) para probar la paginación y la búsqueda ─── */
+
+const FIRST_NAMES = [
+  'Marta',
+  'Javier',
+  'Elena',
+  'Pablo',
+  'Carmen',
+  'Íñigo',
+  'Laura',
+  'Sergio',
+  'Nuria',
+  'Álvaro',
+  'Paula',
+  'Hugo',
+  'Irene',
+  'Rubén',
+  'Andrea',
+  'Mario',
+  'Claudia',
+  'Óscar',
+  'Sara',
+  'Adrián',
+];
+const SURNAMES = [
+  'López',
+  'Martínez',
+  'González',
+  'Hernández',
+  'Jiménez',
+  'Muñoz',
+  'Álvarez',
+  'Romero',
+  'Navarro',
+  'Gutiérrez',
+  'Torres',
+  'Domínguez',
+  'Vázquez',
+  'Ramos',
+  'Gil',
+  'Serrano',
+];
+
+const toEmailPart = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+MOCK_USERS.push(
+  ...Array.from({ length: 40 }, (_, i): User => {
+    const nombre = FIRST_NAMES[i % FIRST_NAMES.length];
+    const surname1 = SURNAMES[(i * 3) % SURNAMES.length];
+    const surname2 = SURNAMES[(i * 5 + 7) % SURNAMES.length];
+    return {
+      id: `u${i + 6}`,
+      nombre,
+      apellidos: `${surname1} ${surname2}`,
+      correo: `${toEmailPart(nombre)}.${toEmailPart(surname1)}${i + 6}@medvision.com`,
+      foto: `https://i.pravatar.cc/150?img=${(i % 70) + 1}`,
+      rol: 'Student',
+    };
+  }),
+);

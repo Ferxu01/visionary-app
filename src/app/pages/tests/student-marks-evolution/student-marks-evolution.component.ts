@@ -51,8 +51,8 @@ export class StudentMarksEvolutionComponent {
 
   protected readonly student = computed(() => this.userService.getUser(this.studentId()));
 
-  protected readonly testsEvolution = computed(
-    () => this.testsService.getStudentMarksEvolution(this.studentId()).items,
+  protected readonly testsEvolution = computed(() =>
+    this.testsService.getStudentMarksEvolution(this.studentId()),
   );
 
   protected readonly colorOrder = computed(() => this.testsEvolution().map(({ id }) => id));

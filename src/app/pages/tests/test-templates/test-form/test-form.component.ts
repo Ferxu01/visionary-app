@@ -1,14 +1,20 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormField, FormRoot, form, min, required, validate } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { type StepItem, StepperComponent } from '@core/components/stepper/stepper.component';
 import { TableComponent } from '@core/components/table/table.component';
-import type { HasUnsavedChanges } from '@core/guards/can-deactivate.guard';
+import type { ConfirmsLeave } from '@core/guards/can-deactivate.guard';
 import type { Group } from '@core/models/group.model';
 import { type Question, QuestionType } from '@core/models/question.model';
 import type { Test, TestAssignment } from '@core/models/test.model';
@@ -16,6 +22,7 @@ import { GroupsService } from '@core/services/groups.service';
 import { QuestionsService } from '@core/services/questions.service';
 import { TestsService } from '@core/services/tests.service';
 import { UserService } from '@core/services/users.service';
+import { pagedList } from '@core/utils/paged-list';
 import {
   eyePartLabelKey,
   isEyePart,
@@ -28,30 +35,93 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   countQuestionsByType,
   diffAssignments,
-  distinctAnswersValidator,
   groupIdsFingerprint,
+  hasDuplicatedAnswers,
+  hasErrorKind,
+  isBlank,
+  isPastDate,
   moveItem,
-  notBeforeTodayValidator,
   questionsFingerprint,
   todayIsoDate,
   trueFalseLabelKey,
 } from './test-form.util';
 
-/** Al menos un carácter que no sea un espacio. */
-const NOT_BLANK = Validators.pattern(/\S/);
+/** Modelo del paso 1 (Signal Forms). `section` vacía se guarda como `null`. */
+interface TestInfoModel {
+  title: string;
+  section: string;
+  date: string;
+  timeLimitMinutes: number | null;
+  showCorrectAnswers: boolean;
+}
 
-const MULTIPLE_OPTION_ANSWERS = [
-  'rightAnswer',
-  'wrongAnswer1',
-  'wrongAnswer2',
-  'wrongAnswer3',
-] as const;
+/**
+ * Modelo plano del formulario de pregunta: reúne los campos de todos los tipos.
+ * `buildQuestionFromForm` lo convierte en la `Question` tipada según `type`.
+ */
+interface QuestionFormModel {
+  stem: string;
+  type: QuestionType;
+  rightAnswer: string;
+  wrongAnswer1: string;
+  wrongAnswer2: string;
+  wrongAnswer3: string;
+  modelType: ModelType;
+  showPartNames: boolean;
+}
+
+const EMPTY_QUESTION: QuestionFormModel = {
+  stem: '',
+  type: QuestionType.TRUE_FALSE,
+  rightAnswer: '',
+  wrongAnswer1: '',
+  wrongAnswer2: '',
+  wrongAnswer3: '',
+  modelType: 'Sagital',
+  showPartNames: false,
+};
+
+function toTestInfoModel(test: Test | null): TestInfoModel {
+  return {
+    title: test?.title ?? '',
+    section: test?.section ?? '',
+    date: test?.date ?? '',
+    timeLimitMinutes: test?.timeLimitMinutes ?? null,
+    showCorrectAnswers: test?.showCorrectAnswers ?? false,
+  };
+}
+
+function toQuestionModel(question: Question): QuestionFormModel {
+  const base = { ...EMPTY_QUESTION, stem: question.stem, type: question.type };
+  switch (question.type) {
+    case QuestionType.TRUE_FALSE:
+      // `wrongAnswer1` se deriva de la correcta: no se muestra ni se edita.
+      return { ...base, rightAnswer: question.rightAnswer };
+    case QuestionType.MULTIPLE_OPTION:
+      return {
+        ...base,
+        rightAnswer: question.rightAnswer,
+        wrongAnswer1: question.wrongAnswer1,
+        wrongAnswer2: question.wrongAnswer2,
+        wrongAnswer3: question.wrongAnswer3,
+      };
+    case QuestionType.MODEL_SELECTION:
+      return {
+        ...base,
+        rightAnswer: question.rightAnswer,
+        modelType: question.modelType,
+        showPartNames: question.showPartNames,
+      };
+  }
+}
 
 @Component({
   selector: 'app-test-form',
   templateUrl: './test-form.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
+    FormField,
+    FormRoot,
     DatePipe,
     TranslocoPipe,
     LinkComponent,
@@ -61,7 +131,7 @@ const MULTIPLE_OPTION_ANSWERS = [
     IconComponent,
   ],
 })
-export class TestFormComponent implements HasUnsavedChanges {
+export class TestFormComponent implements ConfirmsLeave {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly testsService = inject(TestsService);
@@ -71,10 +141,11 @@ export class TestFormComponent implements HasUnsavedChanges {
 
   private readonly currentUser = this.userService.currentUser;
 
-  readonly unsavedChangesModal = viewChild<ModalComponent>('unsavedChangesModal');
+  private readonly unsavedChangesModal = viewChild.required<ModalComponent>('unsavedChangesModal');
   private readonly deleteQuestionModal = viewChild<ModalComponent>('deleteQuestionModal');
-  allowNavigation = false;
-  blockedNavigationUrl?: string;
+  private readonly stepper = viewChild.required(StepperComponent);
+  /** Tras guardar, los datos ya no coinciden con las huellas iniciales pero no hay nada pendiente. */
+  private saved = false;
 
   protected readonly formSteps: StepItem[] = [
     { label: 'INFORMATION', description: 'BASIC_TEST_DATA_DESCRIPTION' },
@@ -87,6 +158,12 @@ export class TestFormComponent implements HasUnsavedChanges {
   protected readonly modelTypeLabelKeys = MODEL_TYPE_LABEL_KEYS;
   protected readonly eyePartLabelKey = eyePartLabelKey;
   protected readonly trueFalseLabelKey = trueFalseLabelKey;
+  protected readonly hasErrorKind = hasErrorKind;
+  protected readonly questionTypeOptions = [
+    { type: QuestionType.TRUE_FALSE, labelKey: 'TRUE_FALSE' },
+    { type: QuestionType.MULTIPLE_OPTION, labelKey: 'MULTIPLE_OPTION' },
+    { type: QuestionType.MODEL_SELECTION, labelKey: 'PART_SELECTION' },
+  ] as const;
 
   protected readonly testId = this.route.snapshot.paramMap.get('id');
   protected readonly isEditingTest = this.testId !== null;
@@ -107,45 +184,100 @@ export class TestFormComponent implements HasUnsavedChanges {
   protected readonly minDate = todayIsoDate();
   protected readonly sectionSuggestions = this.testsService.getPracticeSections();
 
-  protected readonly testInfoForm = new FormGroup({
-    title: new FormControl('', { validators: [Validators.required, NOT_BLANK], nonNullable: true }),
-    section: new FormControl<string | null>(null),
-    date: new FormControl('', {
-      validators: notBeforeTodayValidator(() => this.savedTest?.date ?? ''),
-      nonNullable: true,
-    }),
-    timeLimitMinutes: new FormControl<number | null>(null, [Validators.min(1)]),
-    showCorrectAnswers: new FormControl(false, { nonNullable: true }),
-  });
+  protected readonly testInfoModel = signal<TestInfoModel>(toTestInfoModel(this.savedTest));
+
+  protected readonly testInfoForm = form(
+    this.testInfoModel,
+    (path) => {
+      required(path.title);
+      validate(path.title, ({ value }) => (isBlank(value()) ? { kind: 'blank' } : null));
+      validate(path.date, ({ value }) =>
+        isPastDate(value(), this.savedTest?.date ?? '', todayIsoDate())
+          ? { kind: 'pastDate' }
+          : null,
+      );
+      min(path.timeLimitMinutes, 1);
+    },
+    {
+      submission: {
+        action: async () => {
+          this.stepper().next();
+          return undefined;
+        },
+      },
+    },
+  );
 
   /* ─── Paso 2: preguntas ───────────────────────────────── */
 
   protected readonly testQuestions = signal<Question[]>(this.savedQuestions);
   protected readonly showQuestionForm = signal(false);
-  protected readonly isEditingQuestion = signal(false);
+  /** Id de la pregunta que se está editando; `null` al crear una nueva. */
+  private readonly editingQuestionId = signal<Question['id'] | null>(null);
+  protected readonly isEditingQuestion = computed(() => this.editingQuestionId() !== null);
   private readonly questionPendingDeletion = signal<Question['id'] | null>(null);
 
-  protected readonly questionForm = new FormGroup(
-    {
-      id: new FormControl<Question['id'] | null>(null),
-      stem: new FormControl('', {
-        validators: [Validators.required, NOT_BLANK],
-        nonNullable: true,
-      }),
-      type: new FormControl<QuestionType>(QuestionType.TRUE_FALSE, { nonNullable: true }),
-      rightAnswer: new FormControl('', { validators: Validators.required, nonNullable: true }),
-      wrongAnswer1: new FormControl('', { nonNullable: true }),
-      wrongAnswer2: new FormControl('', { nonNullable: true }),
-      wrongAnswer3: new FormControl('', { nonNullable: true }),
-      modelType: new FormControl<ModelType>('Sagital', { nonNullable: true }),
-      showPartNames: new FormControl(false, { nonNullable: true }),
+  protected readonly questionModel = signal<QuestionFormModel>(EMPTY_QUESTION);
+
+  protected readonly questionForm = form(
+    this.questionModel,
+    (path) => {
+      required(path.stem);
+      validate(path.stem, ({ value }) => (isBlank(value()) ? { kind: 'blank' } : null));
+      required(path.rightAnswer);
+
+      // Las alternativas incorrectas solo se piden en opción múltiple.
+      for (const answer of [path.wrongAnswer1, path.wrongAnswer2, path.wrongAnswer3]) {
+        required(answer, {
+          when: ({ valueOf }) => valueOf(path.type) === QuestionType.MULTIPLE_OPTION,
+        });
+      }
+      for (const answer of [
+        path.rightAnswer,
+        path.wrongAnswer1,
+        path.wrongAnswer2,
+        path.wrongAnswer3,
+      ]) {
+        validate(answer, ({ value, valueOf }) =>
+          valueOf(path.type) === QuestionType.MULTIPLE_OPTION && value() && isBlank(value())
+            ? { kind: 'blank' }
+            : null,
+        );
+      }
+
+      // En las preguntas 3D la respuesta debe ser una parte seleccionable del corte elegido.
+      validate(path.rightAnswer, ({ value, valueOf }) => {
+        if (valueOf(path.type) !== QuestionType.MODEL_SELECTION) return null;
+        const part = value();
+        return isEyePart(part) && SELECTABLE_EYE_PARTS[valueOf(path.modelType)].includes(part)
+          ? null
+          : { kind: 'invalidPart' };
+      });
+
+      validate(path, ({ value }) => {
+        const question = value();
+        if (question.type !== QuestionType.MULTIPLE_OPTION) return null;
+        const answers = [
+          question.rightAnswer,
+          question.wrongAnswer1,
+          question.wrongAnswer2,
+          question.wrongAnswer3,
+        ];
+        return hasDuplicatedAnswers(answers) ? { kind: 'duplicatedAnswers' } : null;
+      });
     },
-    { validators: distinctAnswersValidator(MULTIPLE_OPTION_ANSWERS) },
+    {
+      submission: {
+        action: async () => {
+          this.saveQuestionFromForm();
+          return undefined;
+        },
+      },
+    },
   );
 
-  protected readonly selectedModelType = signal<ModelType>('Sagital');
   protected readonly selectableParts = computed(
-    () => SELECTABLE_EYE_PARTS[this.selectedModelType()],
+    () => SELECTABLE_EYE_PARTS[this.questionModel().modelType],
   );
 
   protected readonly canLeaveQuestionsStep = computed(
@@ -154,9 +286,12 @@ export class TestFormComponent implements HasUnsavedChanges {
 
   /* ─── Paso 3: asignación y resumen ────────────────────── */
 
-  protected readonly groupsData = computed(() => this.groupsService.getGroups());
-  private readonly allGroupIds = computed(() =>
-    (this.groupsData().items ?? []).map((group) => group.id),
+  /** Tabla paginada de grupos; la selección es independiente de la página visible. */
+  protected readonly groups = pagedList({
+    load: (request) => this.groupsService.listGroups(request),
+  });
+  protected readonly allGroupIds = computed(() =>
+    this.groupsService.getGroups().map((group) => group.id),
   );
   protected readonly groupIds = signal<Group['id'][]>(this.savedGroupIds);
   protected readonly areAllGroupsSelected = computed(() => {
@@ -183,61 +318,24 @@ export class TestFormComponent implements HasUnsavedChanges {
 
   constructor() {
     if (this.testId && !this.savedTest) {
-      this.leavePage();
-      return;
+      this.returnToTemplates();
     }
-    if (this.savedTest) {
-      this.testInfoForm.patchValue(this.savedTest);
-    }
-
-    // Al cambiar de tipo de pregunta la respuesta anterior deja de tener sentido.
-    this.questionForm.controls.type.valueChanges.pipe(takeUntilDestroyed()).subscribe((type) => {
-      this.questionForm.controls.rightAnswer.setValue('');
-      this.syncAnswerValidators(type);
-    });
-
-    // Las partes seleccionables dependen del corte elegido.
-    this.questionForm.controls.modelType.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((modelType) => {
-        this.selectedModelType.set(modelType);
-        const rightAnswer = this.questionForm.controls.rightAnswer.value;
-        if (!isEyePart(rightAnswer) || !SELECTABLE_EYE_PARTS[modelType].includes(rightAnswer)) {
-          this.questionForm.controls.rightAnswer.setValue('');
-        }
-      });
   }
 
-  hasUnsavedChanges(): boolean {
+  canLeave(): boolean | Promise<boolean> {
+    return this.saved || !this.hasUnsavedChanges() || this.unsavedChangesModal().ask();
+  }
+
+  private hasUnsavedChanges(): boolean {
     return (
-      this.testInfoForm.dirty ||
-      (this.showQuestionForm() && this.questionForm.dirty) ||
+      this.testInfoForm().dirty() ||
+      (this.showQuestionForm() && this.questionForm().dirty()) ||
       questionsFingerprint(this.testQuestions()) !== this.savedQuestionsFingerprint ||
       groupIdsFingerprint(this.groupIds()) !== this.savedGroupIdsFingerprint
     );
   }
 
-  protected onConfirmLeave(): void {
-    this.leavePage();
-  }
-
-  protected onCancelLeave(): void {
-    this.allowNavigation = false;
-    this.blockedNavigationUrl = undefined;
-  }
-
-  /**
-   * Sale sin volver a preguntar por cambios sin guardar: al destino que se bloqueó
-   * o, si no lo hay (p. ej. tras guardar), a la lista de plantillas.
-   */
-  private leavePage(): void {
-    this.allowNavigation = true;
-    const url = this.blockedNavigationUrl;
-    this.blockedNavigationUrl = undefined;
-    if (url) {
-      this.router.navigateByUrl(url);
-      return;
-    }
+  private returnToTemplates(): void {
     this.router.navigate(['/tests', 'templates']);
   }
 
@@ -252,21 +350,8 @@ export class TestFormComponent implements HasUnsavedChanges {
     const question = this.testQuestions().find((item) => item.id === id);
     if (!question) return;
 
-    this.resetQuestionForm();
-    // El tipo va primero: al cambiarlo se vacía la respuesta, que se rellena después.
-    this.questionForm.controls.type.setValue(question.type);
-    if (question.type === QuestionType.MODEL_SELECTION) {
-      this.questionForm.controls.modelType.setValue(question.modelType);
-    }
-    // Sin emitir: volver a emitir `type` vaciaría la respuesta según el orden de las claves.
-    this.questionForm.patchValue(question, { emitEvent: false });
-    if (question.type !== QuestionType.MULTIPLE_OPTION) {
-      // En V/F `wrongAnswer1` se deriva de la correcta: no se muestra ni se edita.
-      this.questionForm.controls.wrongAnswer1.setValue('');
-    }
-    this.questionForm.markAsPristine();
-
-    this.isEditingQuestion.set(true);
+    this.resetQuestionForm(toQuestionModel(question));
+    this.editingQuestionId.set(question.id);
     this.showQuestionForm.set(true);
   }
 
@@ -274,24 +359,23 @@ export class TestFormComponent implements HasUnsavedChanges {
     this.resetQuestionForm();
   }
 
-  /** Las preguntas 3D necesitan una parte válida del corte elegido. */
-  protected isQuestionAnswerValid(): boolean {
-    const { type, rightAnswer, modelType } = this.questionForm.getRawValue();
-    if (type !== QuestionType.MODEL_SELECTION) return true;
-    return isEyePart(rightAnswer) && SELECTABLE_EYE_PARTS[modelType].includes(rightAnswer);
+  /** Al cambiar de tipo de pregunta la respuesta anterior deja de tener sentido. */
+  protected onQuestionTypeChange(type: QuestionType): void {
+    this.questionModel.update((question) => ({ ...question, type, rightAnswer: '' }));
+    this.questionForm.type().markAsDirty();
   }
 
-  protected canSubmitQuestion(): boolean {
-    return this.questionForm.valid && this.isQuestionAnswerValid();
-  }
-
-  protected onSubmitQuestion(): void {
-    if (!this.canSubmitQuestion()) {
-      this.questionForm.markAllAsTouched();
-      return;
+  /** Las partes seleccionables dependen del corte: se descarta la respuesta si ya no está en él. */
+  protected onModelTypeChange(): void {
+    const { rightAnswer, modelType } = this.questionModel();
+    if (!isEyePart(rightAnswer) || !SELECTABLE_EYE_PARTS[modelType].includes(rightAnswer)) {
+      this.questionForm.rightAnswer().value.set('');
     }
+  }
 
-    const editingId = this.isEditingQuestion() ? this.questionForm.controls.id.value : null;
+  /** Acción de envío del formulario de pregunta: `submit` solo la ejecuta si es válido. */
+  private saveQuestionFromForm(): void {
+    const editingId = this.editingQuestionId();
     const question = this.buildQuestionFromForm(editingId ?? crypto.randomUUID());
     if (!question) return;
 
@@ -335,22 +419,11 @@ export class TestFormComponent implements HasUnsavedChanges {
     this.questionPendingDeletion.set(null);
   }
 
-  private resetQuestionForm(): void {
+  /** Cierra el formulario de pregunta y lo deja limpio (sin tocar ni modificar). */
+  private resetQuestionForm(model: QuestionFormModel = EMPTY_QUESTION): void {
     this.showQuestionForm.set(false);
-    this.isEditingQuestion.set(false);
-    this.questionForm.reset();
-    this.selectedModelType.set(this.questionForm.controls.modelType.value);
-  }
-
-  /** Las alternativas incorrectas solo son obligatorias en opción múltiple. */
-  private syncAnswerValidators(type: QuestionType): void {
-    const { wrongAnswer1, wrongAnswer2, wrongAnswer3 } = this.questionForm.controls;
-    [wrongAnswer1, wrongAnswer2, wrongAnswer3].forEach((control) => {
-      control.setValidators(
-        type === QuestionType.MULTIPLE_OPTION ? [Validators.required, NOT_BLANK] : null,
-      );
-      control.updateValueAndValidity({ emitEvent: false });
-    });
+    this.editingQuestionId.set(null);
+    this.questionForm().reset(model);
   }
 
   /**
@@ -358,7 +431,7 @@ export class TestFormComponent implements HasUnsavedChanges {
    * se asignan definitivamente al guardar el test (`saveQuestions`).
    */
   private buildQuestionFromForm(id: Question['id']): Question | null {
-    const value = this.questionForm.getRawValue();
+    const value = this.questionModel();
     const base = {
       id,
       stem: value.stem.trim(),
@@ -416,16 +489,20 @@ export class TestFormComponent implements HasUnsavedChanges {
   }
 
   protected canFinalize(): boolean {
-    return this.testInfoForm.valid && this.canLeaveQuestionsStep();
+    return this.testInfoForm().valid() && this.canLeaveQuestionsStep();
   }
 
   protected onFinalize(): void {
     if (!this.canFinalize()) return;
 
     const testId = this.testId ?? crypto.randomUUID();
+    const { title, section, date, timeLimitMinutes, showCorrectAnswers } = this.testInfoModel();
     const testData: Test = {
-      ...this.testInfoForm.getRawValue(),
-      title: this.testInfoForm.controls.title.value.trim(),
+      title: title.trim(),
+      section: section.trim() || null,
+      date,
+      timeLimitMinutes,
+      showCorrectAnswers,
       numQuestions: this.testQuestions().length,
       id: testId,
       teacherId: this.savedTest?.teacherId ?? this.currentUser().id,
@@ -440,7 +517,8 @@ export class TestFormComponent implements HasUnsavedChanges {
 
     this.saveQuestions(testId);
     this.saveAssignments(testId);
-    this.leavePage();
+    this.saved = true;
+    this.returnToTemplates();
   }
 
   private saveQuestions(testId: Test['id']): void {

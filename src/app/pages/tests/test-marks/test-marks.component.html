@@ -24,7 +24,7 @@
       <div class="test-marks__actions">
         <app-searchbar
           [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
-          (searchChanged)="onSearchChanged($event)"
+          (searchChanged)="results.setQuery($event)"
         />
 
         <a class="groups__btn groups__btn--primary" routerLink="evolution">
@@ -87,7 +87,11 @@
 
     <!-- Alumnos -->
     <main class="groups__main">
-      <app-table [data]="filteredStudentResults()">
+      <app-table
+        [page]="results.page()"
+        [isLoading]="results.isLoading()"
+        (pageChanged)="results.setPage($event)"
+      >
         <ng-template #headerTemplate>
           <th></th>
           <th>{{ 'NAME' | transloco }}</th>

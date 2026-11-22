@@ -1,4 +1,5 @@
 import { Group } from '@core/models/group.model';
+import { cycle, letter, range, seededRandom } from './mock-utils';
 
 export const MOCK_GROUPS: Group[] = [
   {
@@ -20,3 +21,36 @@ export const MOCK_GROUPS: Group[] = [
     students: ['u1', 'u2'],
   },
 ];
+
+/* ─── Datos generados para probar la paginación y la búsqueda ─────────────── */
+
+// Grupo A con 29 alumnos: tres páginas en «Detalle de grupo» y en las notas de sus tests.
+MOCK_GROUPS[0].students.push(...range(6, 30).map((n) => `u${n}`));
+
+const SUBJECTS = [
+  'Óptica Fisiológica',
+  'Oftalmología Clínica',
+  'Anatomía Ocular',
+  'Optometría Pediátrica',
+  'Contactología',
+  'Patología Ocular',
+  'Baja Visión',
+  'Neurooftalmología',
+];
+
+const random = seededRandom(2026);
+
+// Grupos D…Y (g4…g25). El último se queda sin alumnos para probar el estado vacío.
+MOCK_GROUPS.push(
+  ...range(4, 25).map((n): Group => {
+    const subject = cycle(SUBJECTS, n);
+    const size = n === 25 ? 0 : 3 + Math.floor(random() * 15);
+    const first = 2 + Math.floor(random() * (45 - size - 1));
+    return {
+      id: `g${n}`,
+      name: `Grupo ${letter(n - 1)} - ${subject}`,
+      subject,
+      students: range(first, first + size - 1).map((id) => `u${id}`),
+    };
+  }),
+);

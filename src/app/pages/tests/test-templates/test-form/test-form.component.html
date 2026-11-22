@@ -12,7 +12,7 @@
     <app-stepper #stepper [stepsConfig]="formSteps">
       <!-- ─── Paso 1: información ─── -->
       <ng-template #stepItem>
-        <form [formGroup]="testInfoForm" (ngSubmit)="stepper.next()" class="test-form__form">
+        <form [formRoot]="testInfoForm" class="test-form__form">
           <h2 class="test-form__step-title">
             {{ (isEditingTest ? 'TEST_INFO' : 'NEW_TEST_INFO') | transloco }}
           </h2>
@@ -26,14 +26,14 @@
                 id="title"
                 type="text"
                 class="test-form__input"
-                formControlName="title"
+                [formField]="testInfoForm.title"
                 autocomplete="off"
                 [placeholder]="'TITLE_INPUT_PLACEHOLDER' | transloco"
                 [attr.aria-invalid]="
-                  testInfoForm.controls.title.touched && testInfoForm.controls.title.invalid
+                  testInfoForm.title().touched() && testInfoForm.title().invalid()
                 "
               />
-              @if (testInfoForm.controls.title.touched && testInfoForm.controls.title.invalid) {
+              @if (testInfoForm.title().touched() && testInfoForm.title().invalid()) {
                 <span class="test-form__error" role="alert">
                   {{ 'REQUIRED_TITLE_MESSAGE' | transloco }}
                 </span>
@@ -46,7 +46,7 @@
                 id="section"
                 type="text"
                 class="test-form__input"
-                formControlName="section"
+                [formField]="testInfoForm.section"
                 list="section-suggestions"
                 autocomplete="off"
                 aria-describedby="section-hint"
@@ -67,15 +67,15 @@
                 id="date"
                 type="date"
                 class="test-form__input"
-                formControlName="date"
-                [min]="minDate"
+                [formField]="testInfoForm.date"
+                [attr.min]="minDate"
                 aria-describedby="date-hint"
-                [attr.aria-invalid]="testInfoForm.controls.date.invalid"
+                [attr.aria-invalid]="testInfoForm.date().invalid()"
               />
               <span id="date-hint" class="test-form__hint">
                 {{ 'LIMIT_DATE_HINT' | transloco }}
               </span>
-              @if (testInfoForm.controls.date.hasError('pastDate')) {
+              @if (hasErrorKind(testInfoForm.date().errors(), 'pastDate')) {
                 <span class="test-form__error" role="alert">
                   {{ 'DATE_MUST_BE_LATER_THAN_TODAY' | transloco }}
                 </span>
@@ -90,17 +90,16 @@
                 id="timeLimitMinutes"
                 inputmode="numeric"
                 type="number"
-                min="1"
                 class="test-form__input"
-                formControlName="timeLimitMinutes"
+                [formField]="testInfoForm.timeLimitMinutes"
                 [placeholder]="'NO_TIME_LIMIT' | transloco"
                 aria-describedby="timeLimitMinutes-hint"
-                [attr.aria-invalid]="testInfoForm.controls.timeLimitMinutes.invalid"
+                [attr.aria-invalid]="testInfoForm.timeLimitMinutes().invalid()"
               />
               <span id="timeLimitMinutes-hint" class="test-form__hint">
                 {{ 'TIME_LIMIT_HINT' | transloco }}
               </span>
-              @if (testInfoForm.controls.timeLimitMinutes.hasError('min')) {
+              @if (testInfoForm.timeLimitMinutes().invalid()) {
                 <span class="test-form__error" role="alert">
                   {{ 'TIME_LIMIT_MIN_ERROR' | transloco }}
                 </span>
@@ -115,7 +114,7 @@
                 id="showCorrectAnswers"
                 type="checkbox"
                 class="test-form__checkbox"
-                formControlName="showCorrectAnswers"
+                [formField]="testInfoForm.showCorrectAnswers"
               />
               {{ 'SHOW_CORRECT_ANSWERS_TO_STUDENTS' | transloco }}
             </label>
@@ -125,7 +124,7 @@
             <button
               type="submit"
               class="test-form__btn test-form__btn--primary"
-              [disabled]="testInfoForm.invalid"
+              [disabled]="testInfoForm().invalid()"
             >
               {{ 'NEXT' | transloco }}
               <app-icon class="test-form__btn-icon" name="chevron-right" />
@@ -155,11 +154,7 @@
           </div>
 
           @if (showQuestionForm()) {
-            <form
-              class="test-form__question-form"
-              [formGroup]="questionForm"
-              (ngSubmit)="onSubmitQuestion()"
-            >
+            <form class="test-form__question-form" [formRoot]="questionForm">
               <h3 class="test-form__subtitle">
                 {{ (isEditingQuestion() ? 'EDIT_QUESTION' : 'NEW_QUESTION') | transloco }}
               </h3>
@@ -172,13 +167,13 @@
                   id="stem"
                   rows="3"
                   class="test-form__input test-form__input--textarea"
-                  formControlName="stem"
+                  [formField]="questionForm.stem"
                   [placeholder]="'QUESTION_STEM_PLACEHOLDER' | transloco"
                   [attr.aria-invalid]="
-                    questionForm.controls.stem.touched && questionForm.controls.stem.invalid
+                    questionForm.stem().touched() && questionForm.stem().invalid()
                   "
                 ></textarea>
-                @if (questionForm.controls.stem.touched && questionForm.controls.stem.invalid) {
+                @if (questionForm.stem().touched() && questionForm.stem().invalid()) {
                   <span class="test-form__error" role="alert">
                     {{ 'STEM_REQUIRED_MESSAGE' | transloco }}
                   </span>
@@ -188,37 +183,22 @@
               <fieldset class="test-form__fieldset">
                 <legend class="test-form__label">{{ 'QUESTION_TYPE' | transloco }}</legend>
                 <div class="test-form__choice-group">
-                  <label class="test-form__choice">
-                    <input
-                      type="radio"
-                      class="test-form__radio"
-                      formControlName="type"
-                      [value]="questionType.TRUE_FALSE"
-                    />
-                    {{ 'TRUE_FALSE' | transloco }}
-                  </label>
-                  <label class="test-form__choice">
-                    <input
-                      type="radio"
-                      class="test-form__radio"
-                      formControlName="type"
-                      [value]="questionType.MULTIPLE_OPTION"
-                    />
-                    {{ 'MULTIPLE_OPTION' | transloco }}
-                  </label>
-                  <label class="test-form__choice">
-                    <input
-                      type="radio"
-                      class="test-form__radio"
-                      formControlName="type"
-                      [value]="questionType.MODEL_SELECTION"
-                    />
-                    {{ 'PART_SELECTION' | transloco }}
-                  </label>
+                  @for (option of questionTypeOptions; track option.type) {
+                    <label class="test-form__choice">
+                      <input
+                        type="radio"
+                        name="questionType"
+                        class="test-form__radio"
+                        [checked]="questionModel().type === option.type"
+                        (change)="onQuestionTypeChange(option.type)"
+                      />
+                      {{ option.labelKey | transloco }}
+                    </label>
+                  }
                 </div>
               </fieldset>
 
-              @switch (questionForm.controls.type.value) {
+              @switch (questionModel().type) {
                 @case (questionType.TRUE_FALSE) {
                   <fieldset class="test-form__fieldset">
                     <legend class="test-form__label test-form__label--required">
@@ -229,7 +209,7 @@
                         <input
                           type="radio"
                           class="test-form__radio"
-                          formControlName="rightAnswer"
+                          [formField]="questionForm.rightAnswer"
                           value="Verdadero"
                         />
                         {{ 'TRUE' | transloco }}
@@ -238,15 +218,14 @@
                         <input
                           type="radio"
                           class="test-form__radio"
-                          formControlName="rightAnswer"
+                          [formField]="questionForm.rightAnswer"
                           value="Falso"
                         />
                         {{ 'FALSE' | transloco }}
                       </label>
                     </div>
                     @if (
-                      questionForm.controls.rightAnswer.touched &&
-                      questionForm.controls.rightAnswer.invalid
+                      questionForm.rightAnswer().touched() && questionForm.rightAnswer().invalid()
                     ) {
                       <span class="test-form__error" role="alert">
                         {{ 'RIGHT_ANSWER_REQUIRED_MESSAGE' | transloco }}
@@ -264,7 +243,7 @@
                       id="rightAnswer"
                       type="text"
                       class="test-form__input test-form__input--success"
-                      formControlName="rightAnswer"
+                      [formField]="questionForm.rightAnswer"
                       autocomplete="off"
                       [placeholder]="'RIGHT_ANSWER_PLACEHOLDER' | transloco"
                     />
@@ -278,7 +257,7 @@
                         id="wrongAnswer1"
                         type="text"
                         class="test-form__input"
-                        formControlName="wrongAnswer1"
+                        [formField]="questionForm.wrongAnswer1"
                         autocomplete="off"
                       />
                     </div>
@@ -290,7 +269,7 @@
                         id="wrongAnswer2"
                         type="text"
                         class="test-form__input"
-                        formControlName="wrongAnswer2"
+                        [formField]="questionForm.wrongAnswer2"
                         autocomplete="off"
                       />
                     </div>
@@ -302,26 +281,25 @@
                         id="wrongAnswer3"
                         type="text"
                         class="test-form__input"
-                        formControlName="wrongAnswer3"
+                        [formField]="questionForm.wrongAnswer3"
                         autocomplete="off"
                       />
                     </div>
                   </div>
                   @if (
-                    (questionForm.controls.rightAnswer.touched &&
-                      questionForm.controls.rightAnswer.invalid) ||
-                    (questionForm.controls.wrongAnswer1.touched &&
-                      questionForm.controls.wrongAnswer1.invalid) ||
-                    (questionForm.controls.wrongAnswer2.touched &&
-                      questionForm.controls.wrongAnswer2.invalid) ||
-                    (questionForm.controls.wrongAnswer3.touched &&
-                      questionForm.controls.wrongAnswer3.invalid)
+                    (questionForm.rightAnswer().touched() &&
+                      questionForm.rightAnswer().invalid()) ||
+                    (questionForm.wrongAnswer1().touched() &&
+                      questionForm.wrongAnswer1().invalid()) ||
+                    (questionForm.wrongAnswer2().touched() &&
+                      questionForm.wrongAnswer2().invalid()) ||
+                    (questionForm.wrongAnswer3().touched() && questionForm.wrongAnswer3().invalid())
                   ) {
                     <span class="test-form__error" role="alert">
                       {{ 'ANSWERS_REQUIRED_MESSAGE' | transloco }}
                     </span>
                   }
-                  @if (questionForm.hasError('duplicatedAnswers')) {
+                  @if (hasErrorKind(questionForm().errors(), 'duplicatedAnswers')) {
                     <span class="test-form__error" role="alert">
                       {{ 'DUPLICATED_ANSWERS_MESSAGE' | transloco }}
                     </span>
@@ -334,7 +312,12 @@
                       <label for="modelType" class="test-form__label">
                         {{ 'CUT' | transloco }}
                       </label>
-                      <select id="modelType" class="test-form__input" formControlName="modelType">
+                      <select
+                        id="modelType"
+                        class="test-form__input"
+                        [formField]="questionForm.modelType"
+                        (change)="onModelTypeChange()"
+                      >
                         @for (modelType of modelTypes; track modelType) {
                           <option [value]="modelType">
                             {{ modelTypeLabelKeys[modelType] | transloco }}
@@ -349,14 +332,16 @@
                       <select
                         id="rightEyePart"
                         class="test-form__input"
-                        formControlName="rightAnswer"
+                        [formField]="questionForm.rightAnswer"
                       >
                         <option value="" disabled>{{ 'CHOOSE_STRUCTURE' | transloco }}</option>
                         @for (part of selectableParts(); track part) {
                           <option [value]="part">{{ eyePartLabelKey(part) | transloco }}</option>
                         }
                       </select>
-                      @if (questionForm.controls.rightAnswer.touched && !isQuestionAnswerValid()) {
+                      @if (
+                        questionForm.rightAnswer().touched() && questionForm.rightAnswer().invalid()
+                      ) {
                         <span class="test-form__error" role="alert">
                           {{ 'RIGHT_ANSWER_REQUIRED_MESSAGE' | transloco }}
                         </span>
@@ -370,7 +355,7 @@
                         id="showPartNames"
                         type="checkbox"
                         class="test-form__checkbox"
-                        formControlName="showPartNames"
+                        [formField]="questionForm.showPartNames"
                         aria-describedby="showPartNames-hint"
                       />
                       {{ 'SHOW_PART_NAMES' | transloco }}
@@ -393,7 +378,7 @@
                 <button
                   type="submit"
                   class="test-form__btn test-form__btn--primary"
-                  [disabled]="!canSubmitQuestion()"
+                  [disabled]="questionForm().invalid()"
                 >
                   {{ (isEditingQuestion() ? 'SAVE_CHANGES' : 'ADD_QUESTION') | transloco }}
                 </button>
@@ -585,12 +570,16 @@
                 <span class="test-form__hint" aria-live="polite">
                   {{
                     'SELECTED_GROUPS_COUNT'
-                      | transloco: { count: groupIds().length, total: groupsData().page.total }
+                      | transloco: { count: groupIds().length, total: allGroupIds().length }
                   }}
                 </span>
               </div>
 
-              <app-table [data]="groupsData()">
+              <app-table
+                [page]="groups.page()"
+                [isLoading]="groups.isLoading()"
+                (pageChanged)="groups.setPage($event)"
+              >
                 <ng-template #headerTemplate>
                   <th class="test-form__check-cell">
                     <input
@@ -649,18 +638,18 @@
               <dl class="test-form__summary-list">
                 <div class="test-form__summary-item">
                   <dt>{{ 'TITLE' | transloco }}</dt>
-                  <dd>{{ testInfoForm.controls.title.value }}</dd>
+                  <dd>{{ testInfoModel().title }}</dd>
                 </div>
                 <div class="test-form__summary-item">
                   <dt>{{ 'SECTION' | transloco }}</dt>
-                  <dd>{{ testInfoForm.controls.section.value || '—' }}</dd>
+                  <dd>{{ testInfoModel().section || '—' }}</dd>
                 </div>
                 <div class="test-form__summary-item">
                   <dt>{{ 'LIMIT_DATE' | transloco }}</dt>
                   <dd>
                     {{
-                      testInfoForm.controls.date.value
-                        ? (testInfoForm.controls.date.value | date: 'dd/MM/yyyy')
+                      testInfoModel().date
+                        ? (testInfoModel().date | date: 'dd/MM/yyyy')
                         : ('NO_LIMIT_DATE' | transloco)
                     }}
                   </dd>
@@ -669,9 +658,9 @@
                   <dt>{{ 'TIME_LIMIT' | transloco }}</dt>
                   <dd>
                     {{
-                      testInfoForm.controls.timeLimitMinutes.value
+                      testInfoModel().timeLimitMinutes
                         ? ('MINUTES_SHORT'
-                          | transloco: { minutes: testInfoForm.controls.timeLimitMinutes.value })
+                          | transloco: { minutes: testInfoModel().timeLimitMinutes })
                         : ('NO_TIME_LIMIT' | transloco)
                     }}
                   </dd>
@@ -694,7 +683,7 @@
                   <dt>{{ 'ANSWERS_REVIEW' | transloco }}</dt>
                   <dd>
                     {{
-                      (testInfoForm.controls.showCorrectAnswers.value
+                      (testInfoModel().showCorrectAnswers
                         ? 'CORRECT_ANSWERS_VISIBLE'
                         : 'CORRECT_ANSWERS_HIDDEN'
                       ) | transloco
@@ -737,8 +726,6 @@
       #unsavedChangesModal
       [headerTitle]="'UNSAVED_CHANGES' | transloco"
       [message]="'UNSAVED_CHANGES_MESSAGE' | transloco"
-      (confirmed)="onConfirmLeave()"
-      (cancelled)="onCancelLeave()"
     />
 
     <app-modal

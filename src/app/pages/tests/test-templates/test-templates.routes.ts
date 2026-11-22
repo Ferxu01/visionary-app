@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { canDeactivateFormGuard } from '@core/guards/can-deactivate.guard';
+import { confirmLeaveGuard } from '@core/guards/can-deactivate.guard';
 
 export const TEST_TEMPLATES_ROUTES: Routes = [
   {
@@ -9,11 +9,11 @@ export const TEST_TEMPLATES_ROUTES: Routes = [
   {
     path: 'new',
     loadComponent: () => import('./test-form/test-form.component').then((m) => m.TestFormComponent),
-    canDeactivate: [canDeactivateFormGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'edit/:id',
     loadComponent: () => import('./test-form/test-form.component').then((m) => m.TestFormComponent),
-    canDeactivate: [canDeactivateFormGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
 ];

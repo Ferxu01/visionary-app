@@ -1,5 +1,4 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { ApiResponse, mapApiData } from '../models/http.model';
 import { User } from '../models/user.model';
 import { CoreStateService } from './core-state.service';
 
@@ -9,8 +8,8 @@ export class UserService {
 
   readonly currentUser = signal<User>(this.state.users()[0]);
 
-  getUsers(): ApiResponse<User> {
-    return mapApiData(this.state.users());
+  getUsers(): User[] {
+    return this.state.users();
   }
 
   getUser(id: User['id']): User | null {

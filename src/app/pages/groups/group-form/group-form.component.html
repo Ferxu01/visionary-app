@@ -1,36 +1,59 @@
-<div class="group-form-container">
-  <form class="group-form" [formGroup]="groupForm" (ngSubmit)="handleForm()">
-    <header class="group-form__header">
-      <h3 class="group-form__title">
-        {{ (isEditing() ? 'EDIT_GROUP' : 'CREATE_GROUP') | transloco }}
-      </h3>
-    </header>
+@let nameInvalid = groupForm.name().touched() && groupForm.name().invalid();
+@let subjectInvalid = groupForm.subject().touched() && groupForm.subject().invalid();
 
+<div class="group-form">
+  <header class="group-form__header">
+    <nav class="group-form__breadcrumb">
+      <app-link link="/groups" [title]="'BACK' | transloco" />
+    </nav>
+    <h1 class="group-form__title">
+      {{ (isEditing ? 'EDIT_GROUP' : 'CREATE_GROUP') | transloco }}
+    </h1>
+    <p class="group-form__description">{{ 'GROUP_FORM_DESCRIPTION' | transloco }}</p>
+  </header>
+
+  <form class="group-form__card" [formRoot]="groupForm">
     <div class="group-form__body">
       <div class="groups-field">
-        <label class="groups-field__label" for="grupoInput">
+        <label class="groups-field__label" for="groupName">
           {{ 'NAME' | transloco }}
         </label>
-        <input type="text" formControlName="name" class="groups-field__input" />
-        @if (groupForm.get('name')?.touched && groupForm.get('name')?.hasError('required')) {
-          <span class="groups-field__error">
+        <input
+          #nameInput
+          id="groupName"
+          type="text"
+          class="groups-field__input"
+          autocomplete="off"
+          [formField]="groupForm.name"
+          [placeholder]="'GROUP_NAME_PLACEHOLDER' | transloco"
+          [attr.aria-invalid]="nameInvalid"
+          [attr.aria-describedby]="nameInvalid ? 'groupNameError' : null"
+        />
+        @if (nameInvalid) {
+          <span id="groupNameError" class="groups-field__error" role="alert">
+            <app-icon class="groups-field__error-icon" name="warning" />
             {{ 'REQUIRED_GROUP_NAME_MESSAGE' | transloco }}
           </span>
         }
       </div>
 
       <div class="groups-field">
-        <label class="groups-field__label" for="asignaturaInput">
+        <label class="groups-field__label" for="groupSubject">
           {{ 'SUBJECT' | transloco }}
         </label>
         <input
-          id="asignaturaInput"
+          id="groupSubject"
           type="text"
-          formControlName="subject"
           class="groups-field__input"
+          autocomplete="off"
+          [formField]="groupForm.subject"
+          [placeholder]="'GROUP_SUBJECT_PLACEHOLDER' | transloco"
+          [attr.aria-invalid]="subjectInvalid"
+          [attr.aria-describedby]="subjectInvalid ? 'groupSubjectError' : null"
         />
-        @if (groupForm.get('subject')?.touched && groupForm.get('subject')?.hasError('required')) {
-          <span class="groups-field__error">
+        @if (subjectInvalid) {
+          <span id="groupSubjectError" class="groups-field__error" role="alert">
+            <app-icon class="groups-field__error-icon" name="warning" />
             {{ 'REQUIRED_GROUP_SUBJECT_MESSAGE' | transloco }}
           </span>
         }
@@ -38,12 +61,19 @@
     </div>
 
     <footer class="group-form__footer">
-      <button type="button" class="groups__btn groups__btn--secondary" (click)="cancel()">
+      <button type="button" class="groups__btn groups__btn--secondary" (click)="onCancel()">
         {{ 'CANCEL' | transloco }}
       </button>
       <button type="submit" class="groups__btn groups__btn--primary">
-        {{ (isEditing() ? 'EDIT' : 'ADD') | transloco }}
+        <app-icon class="groups__icon" [name]="isEditing ? 'check' : 'plus'" />
+        {{ (isEditing ? 'SAVE_CHANGES' : 'CREATE_GROUP') | transloco }}
       </button>
     </footer>
   </form>
+
+  <app-modal
+    #unsavedChangesModal
+    [headerTitle]="'UNSAVED_CHANGES' | transloco"
+    [message]="'UNSAVED_CHANGES_MESSAGE' | transloco"
+  />
 </div>

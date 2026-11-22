@@ -8,58 +8,32 @@ import {
   output,
   TemplateRef,
 } from '@angular/core';
+import type { Page } from '@core/models/pagination.model';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Pagination } from '../../models/http.model';
 import { PaginatorComponent } from '../paginator/paginator.component';
-import { PageEvent, PageSize } from '../paginator/paginator.model';
+import { PageEvent } from '../paginator/paginator.model';
 
-interface PagedData<T> {
-  page: Pagination;
-  items: T[] | null;
-}
-
+/**
+ * Tabla paginada sin estado: muestra la página recibida y emite los cambios de página.
+ * El estado del listado vive en la página que la usa (ver `pagedList`).
+ */
 @Component({
   selector: 'app-table',
   templateUrl: './table.component.html',
   imports: [NgTemplateOutlet, TranslocoPipe, PaginatorComponent],
+  host: { class: 'table-host' },
 })
 export class TableComponent<T = unknown> {
-  data = input.required<PagedData<T> | null>();
+  readonly page = input.required<Page<T>>();
+  readonly isLoading = input(false);
 
-  pageChanged = output<unknown>();
+  readonly pageChanged = output<PageEvent>();
 
-  headerTemplate = contentChild.required<TemplateRef<unknown>>('headerTemplate');
-  rowCellTemplates = contentChildren<TemplateRef<unknown>>('rowCellTemplate');
+  protected readonly headerTemplate = contentChild.required<TemplateRef<unknown>>('headerTemplate');
+  protected readonly rowCellTemplates = contentChildren<TemplateRef<unknown>>('rowCellTemplate');
 
-  protected readonly items = computed<T[]>(() => {
-    const data = this.data();
-    if (!data) return [];
-
-    return data.items ?? [];
-  });
-
-  // Tener estado interno de estas 3 variables
-  // Evitando incluirlos cada vez desde fuera
-  // Emplear el objeto items que incluya también 'Pagination'
-  protected readonly total = computed(() => this.data()?.page?.total ?? 0);
-  protected readonly pageIndex = computed(() => this.data()?.page?.desde ?? 0);
-  protected readonly pageSize = computed<PageSize>(
-    () => (this.data()?.page?.registropp ?? 10) as PageSize,
-  );
-
-  protected readonly showPaginator = computed(() => {
-    const items = this.items();
-    if (!items.length) return false;
-
-    const data = this.data();
-    if (!data) return false;
-
-    return !!data.page;
-  });
-
-  protected onPageChange(event: PageEvent): void {
-    this.pageChanged.emit(event);
-  }
+  protected readonly items = computed(() => this.page().items);
+  protected readonly showPaginator = computed(() => this.page().total > 0);
 
   protected trackById(index: number, item: T): unknown {
     return (item as Record<string, unknown>)?.['id'] ?? index;

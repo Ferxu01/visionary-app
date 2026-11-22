@@ -1,7 +1,8 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '../icon/icon.component';
-import { PageEvent, PageSize } from './paginator.model';
+import { PAGE_SIZES, type PageSize } from '@core/models/pagination.model';
+import { PageEvent } from './paginator.model';
 
 @Component({
   selector: 'app-paginator',
@@ -16,7 +17,7 @@ export class PaginatorComponent {
 
   readonly pageChanged = output<PageEvent>();
 
-  protected readonly pageSizes: PageSize[] = [5, 10, 25, 50];
+  protected readonly pageSizes = PAGE_SIZES;
 
   protected readonly totalPages = computed(() => {
     const total = Math.ceil(this.length() / this.pageSize());

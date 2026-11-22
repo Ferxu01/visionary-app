@@ -1,4 +1,6 @@
 import { Test, TestAssignment, TestResult } from '@core/models/test.model';
+import { MOCK_GROUPS } from './groups.mock';
+import { cycle, letter, range, seededRandom } from './mock-utils';
 
 export const MOCK_TESTS: Test[] = [
   {
@@ -221,3 +223,109 @@ export const MOCK_TESTS_RESULTS: TestResult[] = [
     completionDate: '2025-01-22T10:30:00Z',
   },
 ];
+
+/* ─── Datos generados para probar la paginación y la búsqueda ─────────────── */
+
+const TOPICS = [
+  'Córnea y Cristalino',
+  'Retina',
+  'Nervio Óptico',
+  'Músculos Extraoculares',
+  'Úvea',
+  'Vías Visuales',
+  'Párpados y Vías Lagrimales',
+  'Refracción',
+  'Glaucoma',
+  'Cámara Anterior',
+  'Esclera',
+];
+const SECTIONS = [
+  'Anatomía Ocular',
+  'Óptica Fisiológica',
+  'Patología Ocular',
+  'Neurooftalmología',
+  null,
+];
+/** Mezcla fechas pasadas, futuras y sin fecha para tener tests pendientes y cerrados. */
+const DEADLINES = ['2026-12-15', '2026-11-30', '', '2026-11-10', '2027-01-20', '2026-10-05'];
+const TIME_LIMITS = [null, 10, 15, 20, 30];
+
+/** Número de preguntas de cada test generado (ver `questions.mock.ts`). */
+export const GENERATED_TEST_QUESTIONS = 3;
+
+// Tests D…Y (t4…t25).
+const generatedTestIds = range(4, 25);
+MOCK_TESTS.push(
+  ...generatedTestIds.map((n): Test => ({
+    id: `t${n}`,
+    title: `Test ${letter(n - 1)} - ${cycle(TOPICS, n)}`,
+    section: cycle(SECTIONS, n),
+    numQuestions: GENERATED_TEST_QUESTIONS,
+    teacherId: 'u1',
+    date: cycle(DEADLINES, n),
+    timeLimitMinutes: cycle(TIME_LIMITS, n),
+    showCorrectAnswers: n % 2 === 0,
+  })),
+);
+
+// Cada test se asigna a un grupo del usuario demo (g1…g3) y uno de cada tres, además, a otro grupo.
+MOCK_TESTS_ASSIGNMENTS.push(
+  ...generatedTestIds.flatMap((n): TestAssignment[] => {
+    const day = String((n % 28) + 1).padStart(2, '0');
+    const main: TestAssignment = {
+      id: `a${n}`,
+      testId: `t${n}`,
+      groupId: cycle(['g1', 'g2', 'g3'], n),
+      assignedAt: `2026-10-${day}T09:00:00Z`,
+    };
+    if (n % 3 !== 0) return [main];
+    return [main, { ...main, id: `a${n}b`, groupId: `g${n}` }];
+  }),
+);
+
+const random = seededRandom(1977);
+
+function generatedResult(
+  assignment: TestAssignment,
+  userId: string,
+  numQuestions: number,
+  index: number,
+): TestResult {
+  const wrongQuestions = Math.floor(random() * (numQuestions + 1));
+  const notAnsweredQuestions = wrongQuestions < numQuestions && random() < 0.3 ? 1 : 0;
+  const right = numQuestions - wrongQuestions - notAnsweredQuestions;
+  const day = String(1 + Math.floor(random() * 20)).padStart(2, '0');
+  return {
+    id: `r-${assignment.id}-${userId}-${index}`,
+    assignmentId: assignment.id,
+    userId,
+    testId: assignment.testId,
+    mark: Math.round((right / numQuestions) * 100) / 10,
+    wrongQuestions,
+    notAnsweredQuestions,
+    completionDate: `2026-11-${day}T${String(9 + (index % 8)).padStart(2, '0')}:30:00Z`,
+  };
+}
+
+// Alrededor del 70 % de los alumnos de cada grupo hace el test, a veces más de una vez;
+// el resto aparece como pendiente. El usuario demo completa uno de cada tres.
+MOCK_TESTS_RESULTS.push(
+  ...MOCK_TESTS_ASSIGNMENTS.flatMap((assignment) => {
+    const isGenerated = !['a1', 'a2', 'a3'].includes(assignment.id);
+    const group = MOCK_GROUPS.find((g) => g.id === assignment.groupId);
+    const numQuestions = isGenerated ? GENERATED_TEST_QUESTIONS : 10;
+
+    return (group?.students ?? [])
+      .filter((userId) => {
+        if (userId === 'u1') return isGenerated && random() < 0.35;
+        // En a1…a3 solo se generan resultados para los alumnos añadidos (u6…).
+        if (!isGenerated) return Number(userId.slice(1)) >= 6 && random() < 0.7;
+        return random() < 0.7;
+      })
+      .flatMap((userId) =>
+        range(1, random() < 0.25 ? 2 : 1).map((attempt) =>
+          generatedResult(assignment, userId, numQuestions, attempt),
+        ),
+      );
+  }),
+);

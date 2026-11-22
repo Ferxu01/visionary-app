@@ -6,10 +6,11 @@
 | -------------------- | ----------------------------------------------------------------------- |
 | `core/components/`   | Componentes compartidos (table, paginator, modal, stepper, dropdown, …) |
 | `core/directives/`   | Directivas (`[appFeatureFlag]`)                                         |
-| `core/guards/`       | `RoleGuard`, `canDeactivateFormGuard`                                   |
+| `core/guards/`       | `RoleGuard`, `confirmLeaveGuard`                                        |
 | `core/models/`       | Interfaces y tipos (`http.model.ts`, `role.model.ts`, …)                |
 | `core/services/`     | Estado, servicios de entidad, `facade/`, `mocks/`, `roles/`             |
 | `core/three-engine/` | Motor 3D → ver [three-engine.md](three-engine.md)                       |
+| `core/utils/`        | Utilidades compartidas (`pagination.util.ts`, `paged-list.ts`)          |
 | `layout/`            | `LayoutComponent`, `navigation/`, `sidebar/`                            |
 | `pages/`             | `model-3d`, `groups`, `tests` (cada sección con sus subpáginas)         |
 
@@ -29,10 +30,41 @@ mocks/*.mock.ts ──► CoreStateService ◄── facades (solo lectura + pop
 ```
 
 - **`core/services/core-state.service.ts`**: única fuente de verdad. Un `WritableSignal<T[]>` por entidad (`USER`, `GROUP`, `TEST`, `TEST_ASSIGNMENT`, `TEST_RESULT`, `QUESTION`). Expone signals de solo lectura, `setStore` y `updateStore(entity, fn)`.
-- **Servicios de entidad** (`tests`, `groups`, `users`, `questions`): CRUD sobre `CoreStateService`. Las listas se devuelven como `ApiResponse<T>` mediante `mapApiData()` (`core/models/http.model.ts`), que imita una API paginada: `items` + `page { desde, registropp, total }`.
+- **Servicios de entidad** (`tests`, `groups`, `users`, `questions`): CRUD sobre `CoreStateService`. Los listados que se muestran paginados tienen un método `listX(request: PageRequest): Page<T>`; para el resto de usos (selecciones, resúmenes…) hay métodos `getX()` que devuelven arrays. Ver _Paginación_.
 - **Facades** (`core/services/facade/*.facade.service.ts`): unen datos de varias entidades.
 
 > **Regla de dependencias:** las facades dependen **solo** de `CoreStateService`, nunca de los servicios de entidad. Los servicios de entidad sí pueden usar facades. Así el grafo de inyección no tiene ciclos.
+
+### Paginación
+
+Hay dos vocabularios y nunca se mezclan:
+
+| Capa                       | Tipos                                                                                                            | Archivo                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| API (contrato del backend) | `ApiListParams { desde, registropp, busqueda? }` → `ApiResponse<T> { items, page { desde, registropp, total } }` | `core/models/http.model.ts`       |
+| UI (componentes)           | `PageRequest { pageIndex, pageSize, query }` → `Page<T> { items, total, pageIndex, pageSize }`                   | `core/models/pagination.model.ts` |
+
+- **Adaptador** (`core/utils/pagination.util.ts`): `toApiListParams()` y `fromApiResponse()` traducen entre ambos (`desde = pageIndex * pageSize`). Solo los usan los servicios.
+- **Simulación de la API:** mientras no hay backend, `paginate(items, request, searchFields)` pasa por el mismo contrato (`mockApiList()` filtra por `busqueda` sin distinguir mayúsculas ni tildes, recorta y, si `desde` se sale del total, devuelve la última página). Los campos de búsqueda de cada entidad son una constante `SearchFields<T>` en su servicio.
+- **Con backend**, solo cambia el cuerpo del método `listX` del servicio:
+  ```ts
+  listGroups(request: PageRequest): Promise<Page<Group>> {
+    return firstValueFrom(
+      this.http.get<ApiResponse<Group>>('/groups', { params: { ...toApiListParams(request) } }),
+    ).then(fromApiResponse);
+  }
+  ```
+- **Estado en la página** (`core/utils/paged-list.ts`): `pagedList({ load })` (o `pagedList({ key, load })` si depende de un id de ruta u otros datos; `key` nulo = no carga) crea el estado del listado sobre `resource`, así que `load` puede ser síncrono o asíncrono. Expone `page()` (última página cargada, sin parpadeo entre cargas), `isLoading()`, `setPage(event)`, `setQuery(query)` (vuelve a la primera página) y `reload()` (llamarlo tras crear, editar o borrar desde la misma página, como se haría con una API).
+- **Plantilla:** `app-table` no tiene estado: recibe `[page]` e `[isLoading]` y emite `(pageChanged)`.
+  ```html
+  <app-searchbar (searchChanged)="groups.setQuery($event)" />
+  <app-table
+    [page]="groups.page()"
+    [isLoading]="groups.isLoading()"
+    (pageChanged)="groups.setPage($event)"
+  ></app-table>
+  ```
+- Listas que no son tablas (tarjetas de `test-mode`) usan el mismo helper con `key: () => this.cards()` y `load: (request, cards) => paginate(cards, request)`.
 
 ### Usuario actual
 
@@ -45,13 +77,23 @@ mocks/*.mock.ts ──► CoreStateService ◄── facades (solo lectura + pop
 - **Nivel de acción:** `core/services/roles/role-policies.ts` define `ROLE_POLICIES: Record<Role, Record<Module, Action[]>>`. `PermissionService.hasAccess({ mod, action })` lo consulta; `Admin` siempre tiene acceso.
 - **Nivel de plantilla:** la directiva `[appFeatureFlag]` (inputs `appFeatureFlagModule` / `appFeatureFlagAction`) oculta el elemento con `display: none` si `hasAccess` es falso. Ocultar no protege: la ruta debe llevar además su `RoleGuard`.
 
+## Formularios (Signal Forms)
+
+Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `ReactiveFormsModule` ni `ngModel`. Ejemplos: `pages/groups/group-form` (simple) y `pages/tests/test-templates/test-form` (validación condicional y a nivel de formulario).
+
+- **Modelo:** una interfaz con el valor del formulario y un `signal<Modelo>()` inicializado con los datos guardados (sin `patchValue`). Los textos opcionales usan `''` en el modelo y se convierten a `null` al guardar.
+- **Esquema:** `form(modelo, (path) => { ... }, { submission: { action } })` con `required`, `min`, `validate` (errores `{ kind }`) y `required(..., { when })` para reglas condicionales. La lógica de validación reutilizable va en funciones puras testeables (p. ej. `isPastDate`, `hasDuplicatedAnswers` en `test-form.util.ts`), no en `ValidatorFn`.
+- **Plantilla:** `<form [formRoot]="miForm">` (evita el envío nativo, marca todo como tocado y ejecuta `action` solo si es válido) y `[formField]="miForm.campo"` en cada control. Estado con `miForm.campo().touched()`/`invalid()`/`errors()`; `hasErrorKind(errors, kind)` para errores concretos. No añadas atributos de validación nativos (`min`, `required`) que ya define el esquema.
+- **Efectos secundarios de un cambio** (p. ej. vaciar la respuesta al cambiar de tipo): handler explícito `(change)` que actualiza el modelo, no suscripciones ni `effect`. Los radios con valores no string (enums numéricos) se enlazan a mano con `[checked]`/`(change)` y `markAsDirty()`.
+- **Cambios sin guardar:** el componente implementa `ConfirmsLeave` y la ruta declara `canDeactivate: [confirmLeaveGuard]`. `canLeave()` devuelve `!miForm().dirty() || modal().ask()`; `ModalComponent.ask()` abre el modal y resuelve `true`/`false` según la decisión. Tras guardar, `miForm().reset()` (o un flag `saved` si la detección no depende solo del formulario) para salir sin preguntar.
+
 ## Plantillas de test (`pages/tests/test-templates/test-form`)
 
 - Formulario en tres pasos con `StepperComponent` (información → preguntas → asignación y resumen). Desde la cabecera del stepper se puede volver a cualquier paso completado.
 - `numQuestions` no se edita: se guarda como el número de preguntas al finalizar. La fecha límite es opcional y no puede ser anterior a hoy (al editar se acepta la ya guardada).
 - No se puede avanzar del paso 2 ni guardar sin al menos una pregunta, ni con el formulario de pregunta abierto. En opción múltiple las tres alternativas incorrectas son obligatorias y no pueden repetirse.
 - Al editar, las asignaciones se actualizan por diferencia (`diffAssignments` en `test-form.util.ts`): las de los grupos que siguen seleccionados se conservan para no perder sus `TestResult`. Si se desasigna un grupo con resultados, el paso 3 avisa de cuántos se eliminarán.
-- Los cambios sin guardar se detectan comparando el formulario, una huella de las preguntas (contenido y orden) y los grupos con lo guardado. Si el guard bloquea una navegación y el usuario confirma, se retoma ese destino (`blockedNavigationUrl`).
+- Los cambios sin guardar se detectan comparando el formulario, una huella de las preguntas (contenido y orden) y los grupos con lo guardado. Si hay cambios, `canLeave()` devuelve `unsavedChangesModal().ask()` y el router espera la respuesta; tras guardar, el flag `saved` evita preguntar.
 
 ## Realización de tests (`pages/tests/test-mode`)
 

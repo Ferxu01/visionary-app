@@ -31,22 +31,19 @@
     </h2>
 
     @if (pendingCards().length) {
-      @let page = pendingPage();
+      @let page = pending.page();
       <ul class="test-mode__grid">
-        @for (
-          card of pendingCards() | slice: page.index * page.size : (page.index + 1) * page.size;
-          track card.id
-        ) {
+        @for (card of page.items; track card.id) {
           <li><app-assignment-card [card]="card" /></li>
         }
       </ul>
 
       @if (pendingCards().length > minPageSize) {
         <app-paginator
-          [length]="pendingCards().length"
-          [pageIndex]="page.index"
-          [pageSize]="page.size"
-          (pageChanged)="onPendingPageChanged($event)"
+          [length]="page.total"
+          [pageIndex]="page.pageIndex"
+          [pageSize]="page.pageSize"
+          (pageChanged)="pending.setPage($event)"
         />
       }
     } @else {
@@ -65,22 +62,19 @@
     </h2>
 
     @if (completedCards().length) {
-      @let page = completedPage();
+      @let page = completed.page();
       <ul class="test-mode__grid">
-        @for (
-          card of completedCards() | slice: page.index * page.size : (page.index + 1) * page.size;
-          track card.id
-        ) {
+        @for (card of page.items; track card.id) {
           <li><app-assignment-card [card]="card" /></li>
         }
       </ul>
 
       @if (completedCards().length > minPageSize) {
         <app-paginator
-          [length]="completedCards().length"
-          [pageIndex]="page.index"
-          [pageSize]="page.size"
-          (pageChanged)="onCompletedPageChanged($event)"
+          [length]="page.total"
+          [pageIndex]="page.pageIndex"
+          [pageSize]="page.pageSize"
+          (pageChanged)="completed.setPage($event)"
         />
       }
     } @else {

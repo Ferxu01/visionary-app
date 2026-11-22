@@ -20,7 +20,7 @@ ESLint exige el prefijo `app`: kebab-case en componentes (`app-theme`) y camelCa
 
 ## Formularios con cambios sin guardar
 
-El componente implementa `HasUnsavedChanges` y la ruta declara `canDeactivate: [canDeactivateFormGuard]` (`core/guards/can-deactivate.guard.ts`).
+El componente implementa `ConfirmsLeave` y la ruta declara `canDeactivate: [confirmLeaveGuard]` (`core/guards/can-deactivate.guard.ts`). `canLeave()` devuelve `true` si no hay nada pendiente o la promesa de `ModalComponent.ask()`.
 
 ## Componentes compartidos
 

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
@@ -10,6 +10,7 @@ import { HasFeatureFlagDirective } from '@core/directives/feature-flag.directive
 import { TestAssignment } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
 import { UserService } from '@core/services/users.service';
+import { pagedList } from '@core/utils/paged-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
@@ -33,11 +34,13 @@ export class TestsComponent {
 
   protected readonly currentUser = computed(() => this.userService.currentUser());
 
-  protected readonly assignedTestsData = computed(() => this.testsService.getAssignedTests());
-  protected readonly isLoading = signal(false);
+  protected readonly assignedTests = pagedList({
+    load: (request) => this.testsService.listAssignedTests(request),
+  });
 
   protected deleteAssignment(assignmentId: TestAssignment['id']): void {
     if (!assignmentId) return;
     this.testsService.deleteAssignment(assignmentId);
+    this.assignedTests.reload();
   }
 }

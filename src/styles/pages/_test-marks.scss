@@ -11,6 +11,12 @@
   background-color: var(--bg-app, #f9fafb);
   color: var(--text-app, #1f2937);
 
+  // Desde tablet la página ocupa el alto visible para que la tabla rellene el hueco libre
+  // y la paginación quede fija al pie. En móvil se mantiene el flujo normal.
+  @include respond-to('md') {
+    height: 100%;
+  }
+
   &__header {
     display: flex;
     flex-direction: column;

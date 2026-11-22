@@ -46,8 +46,7 @@ interface CompletedPractice {
 export class TestPracticeComponent implements ConfirmsLeave {
   private readonly testsService = inject(TestsService);
 
-  private readonly leaveModal = viewChild<ModalComponent>('leaveModal');
-  private resolveLeave: ((canLeave: boolean) => void) | null = null;
+  private readonly leaveModal = viewChild.required<ModalComponent>('leaveModal');
 
   protected readonly sections = computed(() => this.testsService.getPracticeSections());
   /** Sección elegida; cadena vacía = todas. */
@@ -119,32 +118,20 @@ export class TestPracticeComponent implements ConfirmsLeave {
     this.status.set('COMPLETED');
   }
 
-  canLeave(): boolean | Promise<boolean> {
-    const modal = this.leaveModal();
-    if (this.status() !== 'IN_PROGRESS' || !modal) return true;
+  async canLeave(): Promise<boolean> {
+    if (this.status() !== 'IN_PROGRESS') return true;
 
-    modal.open();
-    return new Promise((resolve) => (this.resolveLeave = resolve));
-  }
-
-  protected onLeaveConfirmed(): void {
-    this.attempt.set(null);
-    this.status.set('WAITING');
-    this.settleLeave(true);
-  }
-
-  protected onLeaveCancelled(): void {
-    this.settleLeave(false);
+    const leave = await this.leaveModal().ask();
+    if (leave) {
+      this.attempt.set(null);
+      this.status.set('WAITING');
+    }
+    return leave;
   }
 
   private startWith(questions: readonly ProcessedQuestion[]): void {
     this.attempt.set({ questions, startedAt: Date.now() });
     this.completed.set(null);
     this.status.set('IN_PROGRESS');
-  }
-
-  private settleLeave(canLeave: boolean): void {
-    this.resolveLeave?.(canLeave);
-    this.resolveLeave = null;
   }
 }

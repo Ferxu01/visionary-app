@@ -1,13 +1,14 @@
-import { FormControl, FormGroup } from '@angular/forms';
 import { type Question, QuestionType } from '@core/models/question.model';
 import type { TestAssignment } from '@core/models/test.model';
 import {
   countQuestionsByType,
   diffAssignments,
-  distinctAnswersValidator,
   groupIdsFingerprint,
+  hasDuplicatedAnswers,
+  hasErrorKind,
+  isBlank,
   moveItem,
-  notBeforeTodayValidator,
+  isPastDate,
   questionsFingerprint,
   todayIsoDate,
   trueFalseLabelKey,
@@ -46,45 +47,47 @@ describe('test-form.util', () => {
     });
   });
 
-  describe('notBeforeTodayValidator', () => {
-    const validator = notBeforeTodayValidator(
-      () => '2025-06-01',
-      () => '2026-11-22',
-    );
+  describe('isPastDate', () => {
+    const SAVED = '2025-06-01';
+    const TODAY = '2026-11-22';
 
     it('accepts an empty date (no deadline)', () => {
-      expect(validator(new FormControl(''))).toBeNull();
+      expect(isPastDate('', SAVED, TODAY)).toBe(false);
     });
 
     it('accepts today and future dates', () => {
-      expect(validator(new FormControl('2026-11-22'))).toBeNull();
-      expect(validator(new FormControl('2027-01-01'))).toBeNull();
+      expect(isPastDate('2026-11-22', SAVED, TODAY)).toBe(false);
+      expect(isPastDate('2027-01-01', SAVED, TODAY)).toBe(false);
     });
 
     it('rejects past dates', () => {
-      expect(validator(new FormControl('2026-11-21'))).toEqual({ pastDate: true });
+      expect(isPastDate('2026-11-21', SAVED, TODAY)).toBe(true);
     });
 
     it('keeps the already saved date valid when editing', () => {
-      expect(validator(new FormControl('2025-06-01'))).toBeNull();
+      expect(isPastDate(SAVED, SAVED, TODAY)).toBe(false);
     });
   });
 
-  describe('distinctAnswersValidator', () => {
-    const names = ['a', 'b', 'c'];
-    const build = (a: string, b: string, c: string) =>
-      new FormGroup(
-        { a: new FormControl(a), b: new FormControl(b), c: new FormControl(c) },
-        { validators: distinctAnswersValidator(names) },
-      );
+  it('isBlank detects empty and whitespace-only text', () => {
+    expect(isBlank('')).toBe(true);
+    expect(isBlank('   ')).toBe(true);
+    expect(isBlank(' a ')).toBe(false);
+  });
 
+  describe('hasDuplicatedAnswers', () => {
     it('accepts distinct answers and ignores empty ones', () => {
-      expect(build('Retina', 'Iris', '').errors).toBeNull();
+      expect(hasDuplicatedAnswers(['Retina', 'Iris', '', ''])).toBe(false);
     });
 
     it('flags duplicates ignoring case and spaces', () => {
-      expect(build('Retina', ' retina ', 'Iris').errors).toEqual({ duplicatedAnswers: true });
+      expect(hasDuplicatedAnswers(['Retina', ' retina ', 'Iris'])).toBe(true);
     });
+  });
+
+  it('hasErrorKind finds an error by kind', () => {
+    expect(hasErrorKind([{ kind: 'required' }, { kind: 'pastDate' }], 'pastDate')).toBe(true);
+    expect(hasErrorKind([{ kind: 'required' }], 'pastDate')).toBe(false);
   });
 
   it('maps true/false literals to translation keys', () => {

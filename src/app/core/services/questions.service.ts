@@ -1,16 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import { Question } from '@core/models/question.model';
 import { Test } from '@core/models/test.model';
-import { ApiResponse, mapApiData } from '../models/http.model';
 import { CoreStateService } from './core-state.service';
 
 @Injectable({ providedIn: 'root' })
 export class QuestionsService {
   private readonly state = inject(CoreStateService);
-
-  getQuestions(): ApiResponse<Question> {
-    return mapApiData(this.state.questions());
-  }
 
   getQuestion(id: Question['id']): Question | null {
     const question = this.state.questions().find((q) => q.id === id);

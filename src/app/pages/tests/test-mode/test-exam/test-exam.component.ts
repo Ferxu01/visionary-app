@@ -52,8 +52,7 @@ export class TestExamComponent implements ConfirmsLeave {
   /** Id de la asignación (parámetro de ruta). */
   readonly id = input.required<TestAssignment['id']>();
 
-  private readonly leaveModal = viewChild<ModalComponent>('leaveModal');
-  private resolveLeave: ((canLeave: boolean) => void) | null = null;
+  private readonly leaveModal = viewChild.required<ModalComponent>('leaveModal');
 
   protected readonly assignment = computed(() => this.testsService.getAssignedTest(this.id()));
   protected readonly test = computed(() => this.assignment()?.test ?? null);
@@ -140,32 +139,20 @@ export class TestExamComponent implements ConfirmsLeave {
 
   // --- Salida ---
 
-  canLeave(): boolean | Promise<boolean> {
-    const modal = this.leaveModal();
-    if (this.status() !== 'IN_PROGRESS' || !modal) return true;
+  async canLeave(): Promise<boolean> {
+    if (this.status() !== 'IN_PROGRESS') return true;
 
-    modal.open();
-    return new Promise((resolve) => (this.resolveLeave = resolve));
-  }
-
-  protected onLeaveConfirmed(): void {
-    clearTestProgress(this.attemptKey());
-    this.attempt.set(null);
-    this.status.set('WAITING');
-    this.settleLeave(true);
-  }
-
-  protected onLeaveCancelled(): void {
-    this.settleLeave(false);
+    const leave = await this.leaveModal().ask();
+    if (leave) {
+      clearTestProgress(this.attemptKey());
+      this.attempt.set(null);
+      this.status.set('WAITING');
+    }
+    return leave;
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
     // El progreso queda guardado, pero se avisa por si el alumno cierra la pestaña.
     if (this.status() === 'IN_PROGRESS') event.preventDefault();
-  }
-
-  private settleLeave(canLeave: boolean): void {
-    this.resolveLeave?.(canLeave);
-    this.resolveLeave = null;
   }
 }

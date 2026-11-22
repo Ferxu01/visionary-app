@@ -1,4 +1,3 @@
-import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import type { Group } from '@core/models/group.model';
 import { type Question, QuestionType } from '@core/models/question.model';
 import type { TestAssignment } from '@core/models/test.model';
@@ -14,26 +13,30 @@ export function todayIsoDate(now: Date = new Date()): string {
  * La fecha límite no puede ser anterior a hoy. Vacía significa «sin fecha límite».
  * `allowedDate` permite conservar la fecha ya guardada al editar aunque haya pasado.
  */
-export function notBeforeTodayValidator(
-  allowedDate: () => string = () => '',
-  today: () => string = () => todayIsoDate(),
-): ValidatorFn {
-  return (control: AbstractControl<string | null>): ValidationErrors | null => {
-    const value = control.value;
-    if (!value || value === allowedDate()) return null;
-    return value < today() ? { pastDate: true } : null;
-  };
+export function isPastDate(value: string, allowedDate: string, today: string): boolean {
+  if (!value || value === allowedDate) return false;
+  return value < today;
 }
 
-/** Las alternativas de una pregunta de opción múltiple deben ser distintas entre sí. */
-export function distinctAnswersValidator(controlNames: readonly string[]): ValidatorFn {
-  return (group: AbstractControl): ValidationErrors | null => {
-    const answers = controlNames
-      .map((name) => group.get(name)?.value)
-      .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
-      .map((value) => value.trim().toLocaleLowerCase());
-    return new Set(answers).size === answers.length ? null : { duplicatedAnswers: true };
-  };
+/** Texto vacío o formado solo por espacios. */
+export function isBlank(value: string): boolean {
+  return value.trim() === '';
+}
+
+/**
+ * Las alternativas de una pregunta de opción múltiple deben ser distintas entre sí
+ * (sin distinguir mayúsculas ni espacios). Las vacías se ignoran: ya las marca `required`.
+ */
+export function hasDuplicatedAnswers(answers: readonly string[]): boolean {
+  const filled = answers
+    .filter((answer) => !isBlank(answer))
+    .map((answer) => answer.trim().toLocaleLowerCase());
+  return new Set(filled).size !== filled.length;
+}
+
+/** Indica si una lista de errores de Signal Forms contiene alguno del tipo indicado. */
+export function hasErrorKind(errors: readonly { readonly kind: string }[], kind: string): boolean {
+  return errors.some((error) => error.kind === kind);
 }
 
 /** Clave de traducción para mostrar una respuesta de Verdadero/Falso guardada como literal. */

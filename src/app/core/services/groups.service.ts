@@ -1,17 +1,29 @@
 import { inject, Injectable } from '@angular/core';
 import { Group } from '@core/models/group.model';
+import type { Page, PageRequest } from '@core/models/pagination.model';
 import { Student, User } from '@core/models/user.model';
-import { ApiResponse, DEFAULT_PAGINATION, getDataItems, mapApiData } from '../models/http.model';
+import { paginate, type SearchFields } from '@core/utils/pagination.util';
 import { CoreStateService } from './core-state.service';
 import { UserService } from './users.service';
+
+const GROUP_SEARCH_FIELDS: SearchFields<Group> = (group) => [group.name, group.subject];
+const STUDENT_SEARCH_FIELDS: SearchFields<Student> = (student) => [
+  student.nombre,
+  student.apellidos,
+  student.correo,
+];
 
 @Injectable({ providedIn: 'root' })
 export class GroupsService {
   private readonly state = inject(CoreStateService);
   private readonly usersService = inject(UserService);
 
-  getGroups(): ApiResponse<Group> {
-    return mapApiData(this.state.groups());
+  getGroups(): Group[] {
+    return this.state.groups();
+  }
+
+  listGroups(request: PageRequest): Page<Group> {
+    return paginate(this.state.groups(), request, GROUP_SEARCH_FIELDS);
   }
 
   getGroup(id: Group['id']): Group | null {
@@ -36,24 +48,16 @@ export class GroupsService {
     return true;
   }
 
-  getNotAssignedStudents(groupId: Group['id']): ApiResponse<Student> {
-    const group = this.getGroup(groupId);
-    if (!group) return { items: [], page: DEFAULT_PAGINATION };
-
-    const notAssigned = getDataItems(this.usersService.getUsers()).filter(
-      (user) => !group.students.includes(user.id),
-    );
-    return mapApiData(notAssigned);
+  listNotAssignedStudents(groupId: Group['id'], request: PageRequest): Page<Student> {
+    const students = this.getGroup(groupId)?.students ?? [];
+    const notAssigned = this.usersService.getUsers().filter((user) => !students.includes(user.id));
+    return paginate(notAssigned, request, STUDENT_SEARCH_FIELDS);
   }
 
-  getAssignedStudents(groupId: Group['id']): ApiResponse<Student> {
-    const group = this.getGroup(groupId);
-    if (!group?.students) return { items: [], page: DEFAULT_PAGINATION };
-
-    const assigned = getDataItems(this.usersService.getUsers()).filter((student) =>
-      group.students.includes(student.id),
-    );
-    return mapApiData(assigned);
+  listAssignedStudents(groupId: Group['id'], request: PageRequest): Page<Student> {
+    const students = this.getGroup(groupId)?.students ?? [];
+    const assigned = this.usersService.getUsers().filter((user) => students.includes(user.id));
+    return paginate(assigned, request, STUDENT_SEARCH_FIELDS);
   }
 
   assignStudent(groupId: Group['id'], studentId: Student['id']): void {

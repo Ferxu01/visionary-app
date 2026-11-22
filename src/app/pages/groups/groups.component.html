@@ -2,7 +2,7 @@
   <!-- Header -->
   <header class="groups__header">
     <div class="groups__header-content">
-      @if (isLoading()) {
+      @if (groups.isLoading()) {
         <div class="groups__loader"></div>
       }
 
@@ -19,7 +19,7 @@
     <div class="groups__actions">
       <app-searchbar
         [placeholder]="'DEFAULT_SEARCH_PLACEHOLDER' | transloco"
-        (searchChanged)="(null)"
+        (searchChanged)="groups.setQuery($event)"
       />
 
       @if (currentUser().rol !== 'Student') {
@@ -33,7 +33,11 @@
 
   <!-- Main Content -->
   <main class="groups__main">
-    <app-table [data]="groups()">
+    <app-table
+      [page]="groups.page()"
+      [isLoading]="groups.isLoading()"
+      (pageChanged)="groups.setPage($event)"
+    >
       <ng-template #headerTemplate>
         <th>{{ 'NAME' | transloco }}</th>
         <th>{{ 'SUBJECT' | transloco }}</th>

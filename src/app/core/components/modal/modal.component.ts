@@ -20,28 +20,47 @@ export class ModalComponent {
 
   dialogRef = viewChild.required<ElementRef<HTMLDialogElement>>('confirmModal');
 
+  /** Respuesta pendiente de `ask()`. */
+  private resolveAnswer: ((confirmed: boolean) => void) | null = null;
+
   open(): void {
     this.dialogRef().nativeElement.showModal();
   }
 
+  /** Abre el modal y resuelve con la decisión del usuario: `true` si confirma. */
+  ask(): Promise<boolean> {
+    this.settle(false);
+    this.open();
+    return new Promise((resolve) => (this.resolveAnswer = resolve));
+  }
+
   close(): void {
     this.cancelled.emit();
+    this.settle(false);
     this.dialogRef().nativeElement.close();
   }
 
   protected dismiss(): void {
     this.cancelled.emit();
+    this.settle(false);
     this.dialogRef().nativeElement.close();
   }
 
   protected confirm(): void {
     this.confirmed.emit();
+    this.settle(true);
     this.dialogRef().nativeElement.close();
   }
 
   /** El navegador cierra el `<dialog>` con Escape: se trata como cancelar. */
   protected onNativeCancel(): void {
     this.cancelled.emit();
+    this.settle(false);
+  }
+
+  private settle(confirmed: boolean): void {
+    this.resolveAnswer?.(confirmed);
+    this.resolveAnswer = null;
   }
 
   protected onBackdropClick(event: MouseEvent): void {
