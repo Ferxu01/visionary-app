@@ -5,10 +5,9 @@ import { InjectionToken } from '@angular/core';
  * - Stripe: la clave publicable debe empezar por `pk_test_` (se comprueba antes de cargar Stripe.js).
  * - PayPal: el SDK se carga siempre desde el entorno `sandbox`, que rechaza los client ID de producción.
  *
- * Por defecto se usan las credenciales públicas de ejemplo de la documentación de Stripe y el
- * client ID genérico `sb` del sandbox de PayPal. Para usar tus cuentas de prueba, sustitúyelas
- * por tu clave `pk_test_…` (dashboard.stripe.com/test/apikeys) y tu client ID de sandbox
- * (developer.paypal.com → Apps & Credentials → Sandbox). Nunca pongas aquí claves secretas.
+ * Son las credenciales de las cuentas de prueba del proyecto: la clave `pk_test_…`
+ * (dashboard.stripe.com/test/apikeys) y el client ID de sandbox (developer.paypal.com →
+ * Apps & Credentials → Sandbox). Nunca pongas aquí claves secretas.
  */
 export interface PaymentGatewaysConfig {
   readonly stripePublishableKey: string;
@@ -16,8 +15,10 @@ export interface PaymentGatewaysConfig {
 }
 
 export const DEFAULT_PAYMENT_GATEWAYS_CONFIG: PaymentGatewaysConfig = {
-  stripePublishableKey: 'pk_test_TYooMQauvdEDq54NiTphI7jx',
-  paypalClientId: 'sb',
+  stripePublishableKey:
+    'pk_test_51UegNoRU9naMl3m42ifm98ppShnD0EP8TJU5e3V5S7YVvbc0dYqN83XiUxvXUk0FlmJ6u3bnfO87oQn9QYQNrCuF00ga3hkTOG',
+  paypalClientId:
+    'BAAdQzowsBIU5JcI6lyzGSlhwxo0TzA9BKTGDqnpqbtMCyNTTdmvr3Yrf3K4tCWs6nz0J1-lzhQhR54B7I',
 };
 
 export const PAYMENT_GATEWAYS_CONFIG = new InjectionToken<PaymentGatewaysConfig>(
