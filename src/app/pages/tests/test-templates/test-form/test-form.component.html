@@ -83,6 +83,45 @@
               </div>
             </div>
 
+            <div class="test-form__grid">
+              <div class="test-form__field-group">
+                <label for="timeLimitMinutes" class="test-form__label">
+                  {{ 'TIME_LIMIT_MINUTES' | transloco }}
+                </label>
+                <input
+                  id="timeLimitMinutes"
+                  inputmode="numeric"
+                  type="number"
+                  min="1"
+                  class="test-form__input"
+                  formControlName="timeLimitMinutes"
+                  [placeholder]="'NO_TIME_LIMIT' | transloco"
+                  aria-describedby="timeLimitMinutes-hint"
+                />
+                <span id="timeLimitMinutes-hint" class="test-form__hint">
+                  {{ 'TIME_LIMIT_HINT' | transloco }}
+                </span>
+                @if (testInfoForm.get('timeLimitMinutes')?.hasError('min')) {
+                  <span class="test-form__error-message" role="alert">
+                    {{ 'TIME_LIMIT_MIN_ERROR' | transloco }}
+                  </span>
+                }
+              </div>
+
+              <div class="test-form__field-group">
+                <span class="test-form__label">{{ 'ANSWERS_REVIEW' | transloco }}</span>
+                <label class="test-form__checkbox-label" for="showCorrectAnswers">
+                  <input
+                    id="showCorrectAnswers"
+                    type="checkbox"
+                    class="test-form__checkbox"
+                    formControlName="showCorrectAnswers"
+                  />
+                  {{ 'SHOW_CORRECT_ANSWERS_TO_STUDENTS' | transloco }}
+                </label>
+              </div>
+            </div>
+
             <div class="test-form__actions test-form__actions--right">
               <button
                 [disabled]="testInfoForm.invalid"
@@ -244,16 +283,52 @@
 
                     <!-- CASO 2: Selección de Partes -->
                     @case (questionType.MODEL_SELECTION) {
-                      <div class="test-form__group">
-                        <label for="selectOjo" class="test-form__label">
-                          {{ 'RIGHT_EYE_STRUCTURE' | transloco }}
-                        </label>
-                        <select id="selectOjo" class="test-form__select">
-                          <option value="Ojo">{{ 'EYE' | transloco }}</option>
-                          <option value="Parpado">{{ 'EYELID' | transloco }}</option>
-                          <option value="Iris">{{ 'IRIS' | transloco }}</option>
-                        </select>
+                      <div class="test-form__grid">
+                        <div class="test-form__group">
+                          <label for="modelType" class="test-form__label">
+                            {{ 'CUT' | transloco }}
+                          </label>
+                          <select
+                            id="modelType"
+                            class="test-form__select"
+                            formControlName="modelType"
+                          >
+                            @for (modelType of modelTypes; track modelType) {
+                              <option [value]="modelType">
+                                {{ modelTypeLabelKeys[modelType] | transloco }}
+                              </option>
+                            }
+                          </select>
+                        </div>
+                        <div class="test-form__group">
+                          <label for="rightEyePart" class="test-form__label">
+                            {{ 'RIGHT_EYE_STRUCTURE' | transloco }}
+                          </label>
+                          <select
+                            id="rightEyePart"
+                            class="test-form__select"
+                            formControlName="rightAnswer"
+                          >
+                            <option value="" disabled>{{ 'CHOOSE_STRUCTURE' | transloco }}</option>
+                            @for (part of selectableParts(); track part) {
+                              <option [value]="part">
+                                {{ eyePartLabelKey(part) | transloco }}
+                              </option>
+                            }
+                          </select>
+                        </div>
                       </div>
+                      <p class="test-form__hint">{{ 'MODEL_QUESTION_HINT' | transloco }}</p>
+                      <label class="test-form__checkbox-label" for="showPartNames">
+                        <input
+                          id="showPartNames"
+                          type="checkbox"
+                          class="test-form__checkbox"
+                          formControlName="showPartNames"
+                        />
+                        {{ 'SHOW_PART_NAMES' | transloco }}
+                      </label>
+                      <p class="test-form__hint">{{ 'SHOW_PART_NAMES_HINT' | transloco }}</p>
                     }
                   }
                 </div>
@@ -266,7 +341,7 @@
                     {{ 'CANCEL' | transloco }}
                   </button>
                   <button
-                    [disabled]="questionForm.invalid"
+                    [disabled]="questionForm.invalid || !isQuestionAnswerValid()"
                     type="submit"
                     class="test-form__btn test-form__btn--primary"
                   >
@@ -277,7 +352,7 @@
             </div>
           } @else {
             <div class="test-form__questions-list">
-              @for (question of testQuestions(); track $index) {
+              @for (question of testQuestions(); track question.id) {
                 <article class="question-card">
                   <div class="question-card__header">
                     <h3 class="question-card__title">
@@ -351,7 +426,12 @@
                         <span
                           class="question-card__subtext question-card__subtext--block question-card__subtext--success"
                         >
-                          {{ question.rightAnswer }}
+                          @if (question.type === questionType.MODEL_SELECTION) {
+                            {{ eyePartLabelKey(question.rightAnswer) | transloco }}
+                            ({{ modelTypeLabelKeys[question.modelType] | transloco }})
+                          } @else {
+                            {{ question.rightAnswer }}
+                          }
                         </span>
                       </p>
 

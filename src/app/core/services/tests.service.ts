@@ -1,6 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { ApiResponse, mapApiData } from '@core/models/http.model';
-import { Test, TestAssignment, TestResult } from '@core/models/test.model';
+import type { Question } from '@core/models/question.model';
+import type { Test, TestAssignment, TestResponseAnswer, TestResult } from '@core/models/test.model';
 import {
   AssignmentMarksEvolution,
   PopulatedTestAssignment,
@@ -12,6 +13,16 @@ import { CoreStateService } from './core-state.service';
 import { TestsFacadeService } from './facade/tests.facade.service';
 import { GroupsService } from './groups.service';
 import { UserService } from './users.service';
+
+/** Baraja una copia del array (Fisher-Yates), sin sesgo entre posiciones. */
+function shuffle<T>(items: readonly T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 @Injectable({ providedIn: 'root' })
 export class TestsService {
@@ -54,6 +65,12 @@ export class TestsService {
   getAssignedTests(): ApiResponse<PopulatedTestAssignment> {
     const currentUserId = this.userService.currentUser().id;
     return mapApiData(this.testsFacadeService.getAssignedTests(currentUserId));
+  }
+
+  /** Tests asignados al usuario actual con sus intentos, su mejor nota y su estado. */
+  getMyAssignments(): AssignmentMarksEvolution[] {
+    const currentUserId = this.userService.currentUser().id;
+    return this.testsFacadeService.getStudentMarksEvolution(currentUserId);
   }
 
   getAssignedTest(id: TestAssignment['id']): PopulatedTestAssignment | null {
@@ -104,44 +121,63 @@ export class TestsService {
 
   /**
    * Obtiene un conjunto de preguntas aleatorias para el modo práctica.
+   * Si se indica una sección, solo se eligen preguntas de tests de esa sección.
    */
-  getRandomQuestions(count: number) {
-    const allQuestions = this.state.questions();
-    const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
-    const selectedQuestions = shuffled.slice(0, count);
-    return selectedQuestions;
+  getRandomQuestions(count: number, section: Test['section'] = null): Question[] {
+    return shuffle(this.getPracticeQuestions(section)).slice(0, count);
   }
 
-  getTestQuestions(testId: Test['id']) {
+  /** Preguntas disponibles para practicar, opcionalmente filtradas por sección. */
+  getPracticeQuestions(section: Test['section'] = null): Question[] {
     const questions = this.state.questions();
-    const testQuestions = questions.filter((q) => q.testId === testId);
-    return testQuestions;
+    if (!section) return questions;
+
+    const testIds = new Set(
+      this.state
+        .tests()
+        .filter((test) => test.section === section)
+        .map((test) => test.id),
+    );
+    return questions.filter((question) => testIds.has(question.testId));
+  }
+
+  /** Secciones de los tests que tienen al menos una pregunta, ordenadas alfabéticamente. */
+  getPracticeSections(): string[] {
+    const testIdsWithQuestions = new Set(this.state.questions().map((q) => q.testId));
+    const sections = this.state
+      .tests()
+      .filter((test) => testIdsWithQuestions.has(test.id) && test.section)
+      .map((test) => test.section ?? '');
+    return [...new Set(sections)].sort((a, b) => a.localeCompare(b));
+  }
+
+  getTestQuestions(testId: Test['id']): Question[] {
+    return this.state.questions().filter((q) => q.testId === testId);
   }
 
   /**
-   * Insertar las respuestas de un test de examen.
+   * Registra un intento de examen del usuario actual en una asignación.
    */
   sendTestResponses(
-    testId: Test['id'],
+    assignmentId: TestAssignment['id'],
     payload: {
       mark: number;
       wrongAnsweredQuestions: number;
       notAnsweredQuestions: number;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      respuestas: any[];
+      respuestas: readonly TestResponseAnswer[];
     },
-  ): void {
+  ): TestResult | null {
     const currentUserId = this.userService.currentUser().id;
 
-    const assignment = this.state.testAssignments().find((a) => a.testId === testId);
-    if (!assignment) return;
+    const assignment = this.state.testAssignments().find((a) => a.id === assignmentId);
+    if (!assignment) return null;
 
     const { mark, wrongAnsweredQuestions, notAnsweredQuestions } = payload;
     const newResult: TestResult = {
       id: crypto.randomUUID(),
       assignmentId: assignment.id,
       userId: currentUserId,
-      testId,
+      testId: assignment.testId,
       mark,
       wrongQuestions: wrongAnsweredQuestions,
       notAnsweredQuestions: notAnsweredQuestions,
@@ -149,6 +185,7 @@ export class TestsService {
     };
 
     this.addResult(newResult);
+    return newResult;
   }
 
   // ─── Results ─────────────────────────────────────────────

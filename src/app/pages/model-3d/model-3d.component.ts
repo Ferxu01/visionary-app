@@ -71,8 +71,11 @@ export class Model3dComponent implements AfterViewInit {
     // 3. Inicializar mouse listeners para arrastrar
     this.dragManagerService.init(canvas);
 
-    // 4. Registrar Atajos con Comandos
+    // 4. Registrar Atajos con Comandos (se retiran al salir para no actuar en otras páginas)
     this.initModelCommands();
+    this.destroyRef.onDestroy(() => {
+      (['h', 'g', 'escape'] as const).forEach((key) => this.inputManager.unregisterKeyBinding(key));
+    });
 
     this.selectionService.selectedObject$
       .pipe(

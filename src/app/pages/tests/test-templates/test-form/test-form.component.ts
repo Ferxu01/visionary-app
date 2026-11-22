@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
@@ -14,6 +15,15 @@ import { GroupsService } from '@core/services/groups.service';
 import { QuestionsService } from '@core/services/questions.service';
 import { TestsService } from '@core/services/tests.service';
 import { UserService } from '@core/services/users.service';
+import {
+  eyePartLabelKey,
+  isEyePart,
+  isModelType,
+  MODEL_TYPE_LABEL_KEYS,
+  MODEL_TYPES,
+  type ModelType,
+  SELECTABLE_EYE_PARTS,
+} from '@core/three-engine/three-engine.model';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 @Component({
@@ -81,6 +91,8 @@ export class TestFormComponent implements HasUnsavedChanges {
       validators: Validators.required,
       nonNullable: true,
     }),
+    timeLimitMinutes: new FormControl<number | null>(null, [Validators.min(1)]),
+    showCorrectAnswers: new FormControl(false, { nonNullable: true }),
   });
 
   /**
@@ -108,7 +120,17 @@ export class TestFormComponent implements HasUnsavedChanges {
     wrongAnswer1: new FormControl(''),
     wrongAnswer2: new FormControl(''),
     wrongAnswer3: new FormControl(''),
+    modelType: new FormControl<ModelType>('Sagital', { nonNullable: true }),
+    showPartNames: new FormControl(false, { nonNullable: true }),
   });
+
+  protected readonly modelTypes = MODEL_TYPES;
+  protected readonly modelTypeLabelKeys = MODEL_TYPE_LABEL_KEYS;
+  protected readonly eyePartLabelKey = eyePartLabelKey;
+  protected readonly selectedModelType = signal<ModelType>('Sagital');
+  protected readonly selectableParts = computed(
+    () => SELECTABLE_EYE_PARTS[this.selectedModelType()],
+  );
 
   /**
    *
@@ -119,6 +141,22 @@ export class TestFormComponent implements HasUnsavedChanges {
   protected readonly groupIds = signal<Group['id'][]>([]);
 
   constructor() {
+    // Al cambiar de tipo de pregunta la respuesta anterior deja de tener sentido.
+    this.questionForm.controls.type.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.questionForm.controls.rightAnswer.setValue(''));
+
+    // Las partes seleccionables dependen del corte elegido.
+    this.questionForm.controls.modelType.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((modelType) => {
+        this.selectedModelType.set(modelType);
+        const rightAnswer = this.questionForm.controls.rightAnswer.value;
+        if (!isEyePart(rightAnswer) || !SELECTABLE_EYE_PARTS[modelType].includes(rightAnswer)) {
+          this.questionForm.controls.rightAnswer.setValue('');
+        }
+      });
+
     effect(() => {
       const testId = this.testId();
       if (!testId) {
@@ -172,11 +210,23 @@ export class TestFormComponent implements HasUnsavedChanges {
 
     const questionData = this.testQuestions().find((question) => question.id === id);
     if (!questionData) return;
+    // El tipo va primero: al cambiarlo se vacía la respuesta, que se rellena después.
+    this.questionForm.controls.type.setValue(questionData.type);
+    if (questionData.type === QuestionType.MODEL_SELECTION) {
+      this.questionForm.controls.modelType.setValue(questionData.modelType);
+    }
     this.questionForm.patchValue(questionData);
   }
 
+  /** Las preguntas 3D necesitan una parte válida del corte elegido. */
+  protected isQuestionAnswerValid(): boolean {
+    const { type, rightAnswer, modelType } = this.questionForm.getRawValue();
+    if (type !== QuestionType.MODEL_SELECTION) return true;
+    return isEyePart(rightAnswer) && SELECTABLE_EYE_PARTS[modelType].includes(rightAnswer);
+  }
+
   protected handleQuestionSubmit(): void {
-    if (this.questionForm.invalid) return;
+    if (this.questionForm.invalid || !this.isQuestionAnswerValid()) return;
 
     if (this.isEditingQuestion()) {
       const id = this.questionForm.get('id')?.value;
@@ -187,23 +237,63 @@ export class TestFormComponent implements HasUnsavedChanges {
   }
 
   private addQuestion(): void {
-    const questionFormValue = this.questionForm.getRawValue();
-
-    const questionId = crypto.randomUUID();
-    const formValue = {
-      ...questionFormValue,
-      id: questionId,
-    } as Question;
-    this.testQuestions.update((prev) => [...prev, formValue]);
+    const question = this.buildQuestionFromForm(crypto.randomUUID());
+    if (!question) return;
+    this.testQuestions.update((prev) => [...prev, question]);
     this.closeQuestionForm();
   }
 
   private updateQuestion(id: Question['id']): void {
-    const questionFormValue = this.questionForm.getRawValue();
-    this.testQuestions.update((questions) =>
-      questions.map((q) => (q.id === id ? ({ ...q, ...questionFormValue } as Question) : q)),
-    );
+    const question = this.buildQuestionFromForm(id);
+    if (!question) return;
+    this.testQuestions.update((questions) => questions.map((q) => (q.id === id ? question : q)));
     this.closeQuestionForm();
+  }
+
+  /**
+   * Construye la pregunta tipada a partir del formulario. `testId` y `teacherId`
+   * se asignan definitivamente al guardar el test (`addTestQuestions`).
+   */
+  private buildQuestionFromForm(id: Question['id']): Question | null {
+    const value = this.questionForm.getRawValue();
+    const base = {
+      id,
+      stem: value.stem ?? '',
+      testId: this.testId() ?? '',
+      teacherId: this.currentUser().id,
+    };
+
+    switch (value.type) {
+      case QuestionType.TRUE_FALSE: {
+        const rightAnswer = value.rightAnswer === 'Falso' ? 'Falso' : 'Verdadero';
+        return {
+          ...base,
+          type: QuestionType.TRUE_FALSE,
+          rightAnswer,
+          wrongAnswer1: rightAnswer === 'Verdadero' ? 'Falso' : 'Verdadero',
+        };
+      }
+      case QuestionType.MULTIPLE_OPTION:
+        return {
+          ...base,
+          type: QuestionType.MULTIPLE_OPTION,
+          rightAnswer: value.rightAnswer ?? '',
+          wrongAnswer1: value.wrongAnswer1 ?? '',
+          wrongAnswer2: value.wrongAnswer2 ?? '',
+          wrongAnswer3: value.wrongAnswer3 ?? '',
+        };
+      case QuestionType.MODEL_SELECTION:
+        if (!isEyePart(value.rightAnswer)) return null;
+        return {
+          ...base,
+          type: QuestionType.MODEL_SELECTION,
+          rightAnswer: value.rightAnswer,
+          modelType: value.modelType,
+          showPartNames: value.showPartNames,
+        };
+      default:
+        return null;
+    }
   }
 
   protected removeQuestion(id: Question['id']): void {
@@ -213,6 +303,7 @@ export class TestFormComponent implements HasUnsavedChanges {
   private closeQuestionForm(): void {
     this.showQuestionForm.set(false);
     this.questionForm.reset();
+    this.selectedModelType.set(this.questionForm.controls.modelType.value);
 
     this.isEditingQuestion.set(false);
   }
@@ -271,7 +362,6 @@ export class TestFormComponent implements HasUnsavedChanges {
       ...testInfo,
       id: testId,
       teacherId: this.currentUser().id,
-      date: new Date().toISOString(),
     };
     this.testsService.addTest(testInfoData);
     return testId;
@@ -311,10 +401,13 @@ export class TestFormComponent implements HasUnsavedChanges {
           break;
 
         case QuestionType.MODEL_SELECTION:
+          if (!isEyePart(question.rightAnswer) || !isModelType(question.modelType)) return;
           questionData = {
             ...baseProperties,
             type: QuestionType.MODEL_SELECTION,
             rightAnswer: question.rightAnswer,
+            modelType: question.modelType,
+            showPartNames: question.showPartNames === true,
           };
           break;
 

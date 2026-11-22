@@ -1,0 +1,151 @@
+<div class="part-picker" [class.part-picker--disabled]="disabled()">
+  <div class="part-picker__stage">
+    <canvas
+      #canvas
+      class="part-picker__canvas"
+      [class.part-picker__canvas--over-part]="hoverHint()"
+      role="img"
+      [attr.aria-label]="'MODEL_PICKER_CANVAS_LABEL' | transloco"
+      [attr.aria-describedby]="describedBy()"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerleave)="onPointerLeave()"
+      (click)="onCanvasClick($event)"
+    ></canvas>
+
+    @if (showPartNames() && hoverHint(); as hint) {
+      <span
+        class="part-picker__hover"
+        aria-hidden="true"
+        [style.left.px]="hint.x"
+        [style.top.px]="hint.y"
+        >{{ hint.labelKey | transloco }}</span
+      >
+    }
+
+    @if (isLoading()) {
+      <div class="part-picker__loading" role="status">
+        <span class="part-picker__spinner" aria-hidden="true"></span>
+        {{ 'LOADING_MODEL' | transloco }}
+      </div>
+    }
+
+    <div class="part-picker__toolbar">
+      @if (canExplode()) {
+        <button
+          type="button"
+          class="part-picker__tool"
+          [class.part-picker__tool--active]="isExploded()"
+          [attr.aria-pressed]="isExploded()"
+          (click)="toggleExplosion()"
+        >
+          <app-icon [name]="isExploded() ? 'implode' : 'explode'" />
+          <span class="part-picker__tool-text">
+            {{ (isExploded() ? 'COLLAPSE' : 'EXPAND') | transloco }}
+          </span>
+        </button>
+      }
+      <button
+        type="button"
+        class="part-picker__tool"
+        [title]="'RESET_VIEW' | transloco"
+        [attr.aria-label]="'RESET_VIEW' | transloco"
+        [disabled]="!isReady()"
+        (click)="resetView()"
+      >
+        <app-icon name="reset" />
+      </button>
+    </div>
+  </div>
+
+  @if (candidates().length && !disabled()) {
+    <div class="part-picker__candidates" role="group" aria-labelledby="part-picker-candidates">
+      @if (showPartNames()) {
+        <p id="part-picker-candidates" class="part-picker__candidates-title">
+          {{ 'MODEL_PICKER_OVERLAP' | transloco }}
+        </p>
+        <ul class="part-picker__candidate-list">
+          @for (candidate of candidates(); track candidate.part) {
+            <li>
+              <button
+                type="button"
+                class="part-picker__candidate"
+                [attr.aria-pressed]="candidate.part === selectedPart()"
+                (click)="chooseCandidate(candidate.part)"
+              >
+                @if (candidate.part === selectedPart()) {
+                  <app-icon name="check" />
+                }
+                {{ eyePartLabelKey(candidate.part) | transloco }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <!-- Sin nombres: se recorren las piezas superpuestas sin decir cuáles son -->
+        <p id="part-picker-candidates" class="part-picker__candidates-title">
+          {{ 'MODEL_PICKER_OVERLAP_UNNAMED' | transloco: { count: candidates().length } }}
+        </p>
+        <button
+          type="button"
+          class="part-picker__candidate part-picker__candidate--cycle"
+          (click)="selectNextCandidate()"
+        >
+          <app-icon name="reset" />
+          {{ 'SELECT_NEXT_PART' | transloco }}
+          <span class="part-picker__candidate-count">
+            {{ candidatePosition() }}/{{ candidates().length }}
+          </span>
+        </button>
+      }
+    </div>
+  }
+
+  <div class="part-picker__footer">
+    <p class="part-picker__status" aria-live="polite">
+      @if (selectedLabelKey(); as labelKey) {
+        @if (showPartNames()) {
+          {{ 'SELECTED_PART' | transloco }}: <strong>{{ labelKey | transloco }}</strong>
+        } @else {
+          <app-icon class="part-picker__status-icon" name="check" />
+          {{ 'PART_SELECTED_UNNAMED' | transloco }}
+        }
+      } @else {
+        {{ 'MODEL_PICKER_HINT' | transloco }}
+      }
+    </p>
+    <p class="part-picker__help">
+      {{ 'MODEL_PICKER_CONTROLS' | transloco }}
+      @if (canExplode()) {
+        · {{ 'MODEL_PICKER_EXPLODE_HINT' | transloco }}
+      }
+    </p>
+  </div>
+
+  <!-- La lista nombra todas las estructuras: solo si la pregunta permite ver los nombres -->
+  @if (showPartNames()) {
+    <details class="part-picker__fallback">
+      <summary class="part-picker__fallback-summary">
+        {{ 'MODEL_PICKER_FALLBACK' | transloco }}
+      </summary>
+      <label class="part-picker__fallback-label" for="part-picker-list">
+        {{ 'EYE_STRUCTURE' | transloco }}
+      </label>
+      <select
+        id="part-picker-list"
+        class="part-picker__select"
+        [disabled]="disabled()"
+        (change)="onListChange($event)"
+      >
+        <option value="" [selected]="!selectedPart()" disabled>
+          {{ 'CHOOSE_STRUCTURE' | transloco }}
+        </option>
+        @for (part of selectableParts(); track part) {
+          <option [value]="part" [selected]="part === selectedPart()">
+            {{ eyePartLabelKey(part) | transloco }}
+          </option>
+        }
+      </select>
+    </details>
+  }
+</div>

@@ -1,0 +1,150 @@
+@use '../abstracts' as *;
+
+// Botones y distintivos compartidos por las pantallas de realización de tests.
+
+.test-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-sm;
+  min-height: 2.75rem; // Objetivo táctil cómodo
+  padding: $space-sm $space-md;
+  border: 1px solid transparent;
+  border-radius: $radius-md;
+  font-size: $font-size-200;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-tight;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+
+  &--primary {
+    background-color: var(--color-primary, #2563eb);
+    color: var(--color-on-primary, #ffffff);
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-primary-hover, #1d4ed8);
+    }
+  }
+
+  &--secondary {
+    background-color: var(--bg-surface, #ffffff);
+    border-color: var(--border-input, #d1d5db);
+    color: var(--text-primary, #1f2937);
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-surface-muted, #f3f4f6);
+    }
+  }
+
+  &--ghost {
+    padding-inline: $space-sm;
+    background-color: transparent;
+    color: var(--text-secondary, #4b5563);
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
+      color: var(--text-strong, #111827);
+    }
+  }
+
+  &--large {
+    min-height: 3rem;
+    padding-inline: $space-xl;
+    font-size: $font-size-300;
+  }
+
+  &--block {
+    width: 100%;
+  }
+}
+
+.test-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-xs;
+  padding: 2px $space-sm;
+  border-radius: $radius-full;
+  background-color: var(--bg-surface-muted, #f3f4f6);
+  color: var(--text-secondary, #4b5563);
+  font-size: $font-size-100;
+  font-weight: $font-weight-semibold;
+  white-space: nowrap;
+
+  &--success {
+    background-color: var(--bg-success, #dcfce7);
+    color: var(--color-success, #15803d);
+  }
+
+  &--danger {
+    background-color: var(--bg-danger, #fee2e2);
+    color: var(--color-danger, #b91c1c);
+  }
+
+  &--warning {
+    background-color: var(--bg-warning, #fef9c3);
+    color: var(--color-warning, #a16207);
+  }
+
+  &--muted {
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    color: var(--text-muted, #6b7280);
+  }
+}
+
+// Grupo de opciones tipo "segmented control" (radios ocultos visualmente)
+.test-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-sm;
+
+  &__option {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.5rem;
+    min-height: 2.75rem;
+    padding: $space-sm $space-md;
+    border: 1px solid var(--border-input, #d1d5db);
+    border-radius: $radius-md;
+    background-color: var(--bg-surface, #ffffff);
+    color: var(--text-primary, #1f2937);
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--bg-surface-muted, #f3f4f6);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-primary, #2563eb);
+      outline-offset: 2px;
+    }
+
+    &--active,
+    &--active:hover {
+      border-color: var(--color-primary, #2563eb);
+      background-color: var(--bg-primary-soft, #eff6ff);
+      color: var(--color-primary-text, #1d4ed8);
+    }
+  }
+}

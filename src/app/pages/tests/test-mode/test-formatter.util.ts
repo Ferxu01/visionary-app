@@ -1,118 +1,86 @@
-import { Question, QuestionType } from '@core/models/question.model';
-
-export interface ProcessedQuestion {
-  id: string;
-  stem: string;
-  answers: Record<string, string>;
-  correctKey: string;
-}
+import { type Question, QuestionType } from '@core/models/question.model';
+import type { AnswerOption, ProcessedQuestion } from './test-mode.model';
 
 const TRUE_LABEL = 'Verdadero';
-const FALSE_LABEL = 'Falso';
 const ASCII_LOWERCASE_A = 97;
 
-/**
- * Determina si una pregunta es de tipo Verdadero/Falso basándose en su estructura.
- */
-function isTrueFalseQuestion(question: Question): boolean {
-  return question.type === QuestionType.TRUE_FALSE;
+/** Baraja una copia del array (Fisher-Yates). */
+function shuffle<T>(items: readonly T[], random: () => number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
-/**
- * Procesa las opciones y respuestas para preguntas de tipo Verdadero/Falso.
- */
-function processTrueFalseAnswers(question: Question): {
-  answers: Record<string, string>;
-  correctKey: string;
-} {
-  const answers: Record<string, string> = {
-    a: TRUE_LABEL,
-    b: FALSE_LABEL,
-  };
+function processQuestion(question: Question, random: () => number): ProcessedQuestion {
+  const base = { id: question.id, stem: question.stem };
 
-  const isTrueAnswer = question.rightAnswer.trim().toLowerCase() === TRUE_LABEL.toLowerCase();
-  const correctKey = isTrueAnswer ? 'a' : 'b';
-
-  return { answers, correctKey };
-}
-
-/**
- * Baraja aleatoriamente y procesa las opciones para preguntas de opción múltiple o selección.
- */
-function processMultipleChoiceAnswers(question: Question): {
-  answers: Record<string, string>;
-  correctKey: string;
-} {
-  // Construimos un array plano con las respuestas correctas e incorrectas definidas en el modelo Question
-  const rawOptions = [
-    { text: question.rightAnswer, isCorrect: true },
-    ...('wrongAnswer1' in question && question.wrongAnswer1
-      ? [{ text: question.wrongAnswer1, isCorrect: false }]
-      : []),
-    ...('wrongAnswer2' in question && question.wrongAnswer2
-      ? [{ text: question.wrongAnswer2, isCorrect: false }]
-      : []),
-    ...('wrongAnswer3' in question && question.wrongAnswer3
-      ? [{ text: question.wrongAnswer3, isCorrect: false }]
-      : []),
-  ];
-
-  const answers: Record<string, string> = {};
-  let correctKey = 'a';
-
-  const shuffledOptions = [...rawOptions].sort(() => Math.random() - 0.5);
-
-  shuffledOptions.forEach((option, index) => {
-    const key = String.fromCharCode(ASCII_LOWERCASE_A + index);
-    answers[key] = option.text;
-    if (option.isCorrect) {
-      correctKey = key;
+  switch (question.type) {
+    case QuestionType.TRUE_FALSE: {
+      const isTrue = question.rightAnswer.trim().toLowerCase() === TRUE_LABEL.toLowerCase();
+      return {
+        ...base,
+        kind: 'choice',
+        options: [
+          { key: 'a', text: 'Verdadero', labelKey: 'TRUE' },
+          { key: 'b', text: 'Falso', labelKey: 'FALSE' },
+        ],
+        correctKey: isTrue ? 'a' : 'b',
+      };
     }
-  });
 
-  return { answers, correctKey };
+    case QuestionType.MULTIPLE_OPTION: {
+      const rawOptions = [
+        { text: question.rightAnswer, isCorrect: true },
+        ...[question.wrongAnswer1, question.wrongAnswer2, question.wrongAnswer3]
+          .filter((text): text is string => !!text?.trim())
+          .map((text) => ({ text, isCorrect: false })),
+      ];
+
+      let correctKey = 'a';
+      const options: AnswerOption[] = shuffle(rawOptions, random).map((option, index) => {
+        const key = String.fromCharCode(ASCII_LOWERCASE_A + index);
+        if (option.isCorrect) correctKey = key;
+        return { key, text: option.text };
+      });
+
+      return { ...base, kind: 'choice', options, correctKey };
+    }
+
+    case QuestionType.MODEL_SELECTION:
+      return {
+        ...base,
+        kind: 'model',
+        modelType: question.modelType,
+        // Ante un dato ausente, no se revelan los nombres.
+        showPartNames: question.showPartNames === true,
+        correctKey: question.rightAnswer,
+      };
+  }
 }
 
 /**
- * Procesa una pregunta individual del sistema transformándola en un formato listo para la UI.
+ * Prepara las preguntas para la interfaz: baraja las opciones de las de opción
+ * múltiple y traduce las de Verdadero/Falso y de selección en el modelo 3D.
+ * Una pregunta mal formada se sustituye por una sin opciones en lugar de romper el test.
  */
-function processSingleQuestion(question: Question): ProcessedQuestion {
-  if (!question) {
-    throw new Error('El objeto Question proporcionado es nulo o indefinido.');
-  }
-
-  const mappingResult = isTrueFalseQuestion(question)
-    ? processTrueFalseAnswers(question)
-    : processMultipleChoiceAnswers(question);
-
-  return {
-    id: question.id,
-    stem: question.stem,
-    answers: mappingResult.answers,
-    correctKey: mappingResult.correctKey,
-  };
-}
-
-/**
- * Formatea un listado de preguntas globales de forma segura y tolerante a fallos.
- */
-export function formatearPreguntas(questions: Question[]): ProcessedQuestion[] {
-  if (!Array.isArray(questions)) {
-    console.error('formatearPreguntas: El parámetro recibido no es un array válido.', questions);
-    return [];
-  }
-
+export function formatearPreguntas(
+  questions: readonly Question[],
+  random: () => number = Math.random,
+): ProcessedQuestion[] {
   return questions.map((question, index) => {
     try {
-      return processSingleQuestion(question);
+      return processQuestion(question, random);
     } catch (error) {
       console.error(`Error procesando la pregunta con ID ${question?.id ?? index}:`, error);
-      // Fallback robusto para evitar que una pregunta rota colapse el test en pantalla
       return {
         id: question?.id ?? `fallback-${index}`,
-        stem: question?.stem ?? 'Pregunta con formato inválido',
-        answers: {},
-        correctKey: 'a',
+        stem: question?.stem ?? '',
+        kind: 'choice',
+        options: [],
+        correctKey: '',
       };
     }
   });

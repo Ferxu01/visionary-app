@@ -20,3 +20,12 @@ export const canDeactivateFormGuard: CanDeactivateFn<HasUnsavedChanges> = (compo
 
   return false;
 };
+
+/** Componentes que pueden pedir confirmación (p. ej. con un modal) antes de abandonar la ruta. */
+export interface ConfirmsLeave {
+  canLeave(): boolean | Promise<boolean>;
+}
+
+/** Delega en el componente la decisión de abandonar la ruta (admite confirmación asíncrona). */
+export const confirmLeaveGuard: CanDeactivateFn<ConfirmsLeave> = (component) =>
+  component.canLeave();

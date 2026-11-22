@@ -45,6 +45,23 @@ export class SelectionService {
     return null;
   }
 
+  /**
+   * Intersecciones del rayo que pasa por el puntero con `root`, ordenadas de la
+   * más cercana a la más lejana. No modifica la selección.
+   */
+  intersect(
+    event: MouseEvent,
+    camera: THREE.Camera,
+    root: THREE.Object3D,
+    domElement: HTMLElement,
+  ): THREE.Intersection[] {
+    const rect = domElement.getBoundingClientRect();
+    this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, camera);
+    return this.raycaster.intersectObject(root, true);
+  }
+
   setSelectedObject(object: THREE.Object3D | null): void {
     this.selectedObjectSubject.next(object);
 

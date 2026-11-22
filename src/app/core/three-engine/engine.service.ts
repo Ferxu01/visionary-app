@@ -11,6 +11,7 @@ import {
   ANIMATION_EASE,
   EXPLOSION_CONFIGS,
   ModelType,
+  normalizePartName,
   OUTLINE_VISIBLE_COLOR_RGB,
 } from './three-engine.model';
 
@@ -36,6 +37,9 @@ export class EngineService implements OnDestroy {
   private readonly initialRotations = new Map<THREE.Object3D, THREE.Euler>();
   private readonly initialCameraPos = new THREE.Vector3();
   private readonly initialTargetPos = new THREE.Vector3();
+  /** Vista calculada al cargar el modelo, base de las vistas orbitales. */
+  private readonly fittedCameraPos = new THREE.Vector3();
+  private readonly fittedTargetPos = new THREE.Vector3();
 
   // --- Estado de Foco de Cámara ---
   private savedFocusCameraPos: THREE.Vector3 | null = null;
@@ -60,10 +64,13 @@ export class EngineService implements OnDestroy {
 
   loadModel(path: string, onLoadCallback?: (model: THREE.Object3D) => void): void {
     const loader = new GLTFLoader();
+    const targetScene = this.scene;
 
     loader.load(
       path,
       (gltf) => {
+        // La escena se ha recreado (otro `init`) mientras cargaba: se descarta.
+        if (this.scene !== targetScene) return;
         this.clearCurrentModel();
 
         this.currentModel = gltf.scene;
@@ -135,7 +142,7 @@ export class EngineService implements OnDestroy {
     this.currentModel.traverse((child) => {
       if (child instanceof THREE.Mesh && this.initialPositions.has(child)) {
         const initialPosition = this.initialPositions.get(child)!;
-        const normalizedName = this.normalizeMeshName(child.name);
+        const normalizedName = normalizePartName(child.name);
         const offsetVector = currentConfig[normalizedName] || new THREE.Vector3(0, 0, 0);
 
         // Calcular posición objetivo (si está explotado regresa a la inicial, sino añade el offset)
@@ -149,6 +156,65 @@ export class EngineService implements OnDestroy {
 
     this.isExploded = !this.isExploded;
     return this.isExploded;
+  }
+
+  /**
+   * Objeto del modelo cargado que representa la parte indicada. Se recorre de
+   * padres a hijos, así una parte formada por varias mallas (p. ej. el cristalino)
+   * se devuelve como su grupo y se resalta entera.
+   */
+  findPart(partId: string): THREE.Object3D | null {
+    let found: THREE.Object3D | null = null;
+    this.currentModel?.traverse((child) => {
+      if (!found && child !== this.currentModel && normalizePartName(child.name) === partId) {
+        found = child;
+      }
+    });
+    return found;
+  }
+
+  /**
+   * Coloca la cámara girada `azimuthDegrees` alrededor del eje vertical respecto a
+   * la vista ajustada al cargar, a `distanceFactor` veces su distancia, y fija esa
+   * vista como la inicial: «restablecer» vuelve a ella.
+   */
+  setInitialView(azimuthDegrees: number, distanceFactor = 1): void {
+    this.camera.position.copy(this.getOrbitPosition(azimuthDegrees, distanceFactor));
+    this.camera.lookAt(this.controls.target);
+    this.controls.update();
+    this.initialCameraPos.copy(this.camera.position);
+  }
+
+  /** Anima la cámara a una vista orbital (ver `setInitialView`) sin cambiar la inicial. */
+  animateCameraToView(azimuthDegrees: number, distanceFactor = 1): void {
+    this.animateTransform(
+      this.camera.position,
+      this.getOrbitPosition(azimuthDegrees, distanceFactor),
+    );
+    this.animateTransform(this.controls.target, this.fittedTargetPos, () => this.controls.update());
+  }
+
+  private getOrbitPosition(azimuthDegrees: number, distanceFactor: number): THREE.Vector3 {
+    const offset = this.fittedCameraPos.clone().sub(this.fittedTargetPos);
+    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(azimuthDegrees));
+    offset.multiplyScalar(distanceFactor);
+    return this.fittedTargetPos.clone().add(offset);
+  }
+
+  isModelExploded(): boolean {
+    return this.isExploded;
+  }
+
+  /** Indica si alguna pieza del modelo cargado se desplaza al separar las piezas. */
+  hasExplodableParts(): boolean {
+    const config = EXPLOSION_CONFIGS[this.currentModelType] ?? {};
+    let found = false;
+    this.currentModel?.traverse((child) => {
+      if (!found && child instanceof THREE.Mesh && config[normalizePartName(child.name)]) {
+        found = true;
+      }
+    });
+    return found;
   }
 
   getCamera(): THREE.PerspectiveCamera {
@@ -285,21 +351,17 @@ export class EngineService implements OnDestroy {
     this.composer.addPass(this.outlinePass);
   }
 
+  /**
+   * Poca luz ambiental y una direccional principal (más una de relleno opuesta) para
+   * que las piezas claras, como la esclera o la córnea, tengan sombreado y relieve.
+   */
   private setupLights(): void {
-    const ambientLight = new THREE.AmbientLight(0xffffff, 5); // TODO: 1.55 o 1.5?
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(5, 10, 7.5);
-    this.scene.add(ambientLight, directionalLight);
-  }
-
-  private normalizeMeshName(name: string): string {
-    return name
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/_\d+$/, '')
-      .replace(/[^a-z]/g, '');
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(5, 10, 7.5);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    fillLight.position.set(-5, -4, -6);
+    this.scene.add(ambientLight, keyLight, fillLight);
   }
 
   private fitCameraToModel(model: THREE.Object3D): void {
@@ -335,6 +397,8 @@ export class EngineService implements OnDestroy {
 
     this.initialCameraPos.copy(this.camera.position);
     this.initialTargetPos.copy(targetCenter);
+    this.fittedCameraPos.copy(this.camera.position);
+    this.fittedTargetPos.copy(targetCenter);
     this.isExploded = false;
   }
 

@@ -1,14 +1,115 @@
-<div class="test-realizar__results-card">
-  <p class="test-realizar__results-mark">{{ 'Tu nota' | transloco }}: {{ examScore() }} / 10</p>
-  <div class="test-realizar__results-metrics">
-    <p class="test-realizar__metric test-realizar__metric--success">
-      Correctas: <strong>{{ rightAnsweredQuestionsCount() }}</strong>
+@let result = score();
+<section class="test-results" aria-labelledby="test-results-title">
+  <div class="test-results__hero" [class.test-results__hero--passed]="isPassed()">
+    <h1 id="test-results-title" class="test-results__title">{{ 'YOUR_MARK' | transloco }}</h1>
+    <p class="test-results__mark">
+      <span class="test-results__mark-value">{{ result.mark }}</span>
+      <span class="test-results__mark-max">/ 10</span>
     </p>
-    <p class="test-realizar__metric test-realizar__metric--danger">
-      Falladas: <strong>{{ failedQuestionsCount() }}</strong>
-    </p>
-    <p class="test-realizar__metric test-realizar__metric--muted">
-      En blanco: <strong>{{ unansweredQuestionsCount() }}</strong>
-    </p>
+    <span
+      class="test-badge"
+      [class.test-badge--success]="isPassed()"
+      [class.test-badge--danger]="!isPassed()"
+    >
+      {{ (isPassed() ? 'STATUS_PASSED' : 'STATUS_FAILED') | transloco }}
+    </span>
+
+    @if (timedOut()) {
+      <p class="test-results__notice" role="status">
+        <app-icon name="warning" />
+        {{ 'TIME_UP_SUBMITTED' | transloco }}
+      </p>
+    }
+
+    @let best = previousBestMark();
+    @if (best !== null) {
+      <p class="test-results__comparison">
+        @if (isNewBest()) {
+          <strong class="test-results__new-best">{{ 'NEW_BEST_MARK' | transloco }}</strong>
+        }
+        {{ 'PREVIOUS_BEST_MARK' | transloco }}: <strong>{{ best }}</strong>
+      </p>
+    }
+
+    <div class="test-results__actions">
+      <ng-content select="[resultsActions]" />
+    </div>
   </div>
-</div>
+
+  <dl class="test-results__stats">
+    <div class="test-results__stat test-results__stat--right">
+      <dt>{{ 'RIGHT_ANSWERS' | transloco }}</dt>
+      <dd>{{ result.rightAnsweredQuestions }}</dd>
+    </div>
+    <div class="test-results__stat test-results__stat--wrong">
+      <dt>{{ 'WRONG_ANSWERS' | transloco }}</dt>
+      <dd>{{ result.wrongAnsweredQuestions }}</dd>
+    </div>
+    <div class="test-results__stat">
+      <dt>{{ 'UNANSWERED' | transloco }}</dt>
+      <dd>{{ result.notAnsweredQuestions }}</dd>
+    </div>
+    @if (formattedDuration(); as duration) {
+      <div class="test-results__stat">
+        <dt>{{ 'TIME_SPENT' | transloco }}</dt>
+        <dd>{{ duration }}</dd>
+      </div>
+    }
+  </dl>
+
+  @if (allowReview()) {
+    <section class="test-results__review" aria-labelledby="test-results-review-title">
+      <h2 id="test-results-review-title" class="test-results__review-title">
+        {{ 'ANSWERS_REVIEW' | transloco }}
+      </h2>
+
+      <ol class="test-results__review-list">
+        @for (item of reviewItems(); track item.id) {
+          <li class="review-item" [attr.data-outcome]="item.outcome">
+            <div class="review-item__header">
+              <span class="review-item__number">{{ item.position }}</span>
+              <p class="review-item__stem">{{ item.stem }}</p>
+              <span
+                class="test-badge"
+                [class.test-badge--success]="item.outcome === 'right'"
+                [class.test-badge--danger]="item.outcome === 'wrong'"
+              >
+                {{ 'OUTCOME_' + item.outcome.toUpperCase() | transloco }}
+              </span>
+            </div>
+
+            <dl class="review-item__answers">
+              <div class="review-item__answer">
+                <dt>{{ 'YOUR_ANSWER' | transloco }}</dt>
+                <dd>
+                  @if (item.selected; as selected) {
+                    {{ selected.labelKey ? (selected.labelKey | transloco) : selected.text }}
+                  } @else {
+                    <em>{{ 'NOT_ANSWERED' | transloco }}</em>
+                  }
+                </dd>
+              </div>
+              @if (item.outcome !== 'right') {
+                <div class="review-item__answer review-item__answer--correct">
+                  <dt>{{ 'RIGHT_ANSWER' | transloco }}</dt>
+                  <dd>
+                    {{
+                      item.correct.labelKey
+                        ? (item.correct.labelKey | transloco)
+                        : item.correct.text
+                    }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          </li>
+        }
+      </ol>
+    </section>
+  } @else {
+    <p class="test-results__no-review">
+      <app-icon name="info" />
+      {{ 'REVIEW_DISABLED_BY_TEACHER' | transloco }}
+    </p>
+  }
+</section>

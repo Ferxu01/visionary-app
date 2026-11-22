@@ -7,7 +7,9 @@ export const MOCK_TESTS: Test[] = [
     section: 'Section Ankle 1',
     numQuestions: 10,
     teacherId: 'u2',
-    date: '',
+    date: '2026-12-20',
+    timeLimitMinutes: 15,
+    showCorrectAnswers: true,
   },
   {
     id: 't2',
@@ -16,6 +18,8 @@ export const MOCK_TESTS: Test[] = [
     numQuestions: 15,
     teacherId: 'u3',
     date: '',
+    timeLimitMinutes: null,
+    showCorrectAnswers: false,
   },
   {
     id: 't3',
@@ -23,7 +27,9 @@ export const MOCK_TESTS: Test[] = [
     section: 'Neurología Avanzada',
     numQuestions: 10,
     teacherId: 'u1',
-    date: '',
+    date: '2026-10-31',
+    timeLimitMinutes: 20,
+    showCorrectAnswers: true,
   },
 ];
 

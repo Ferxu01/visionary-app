@@ -1,158 +1,150 @@
-import { KeyValuePipe } from '@angular/common';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
+import { ModalComponent } from '@core/components/modal/modal.component';
+import type { ConfirmsLeave } from '@core/guards/can-deactivate.guard';
 import { TestsService } from '@core/services/tests.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TestResultsComponent } from '../components/test-results/test-results.component';
-import { formatearPreguntas, ProcessedQuestion } from '../test-formatter.util';
-import { TestWorkflowState } from '../test-mode.model';
+import { TestRunnerComponent } from '../components/test-runner/test-runner.component';
+import { formatearPreguntas } from '../test-formatter.util';
+import type {
+  ProcessedQuestion,
+  TestScore,
+  TestSubmission,
+  TestWorkflowState,
+} from '../test-mode.model';
+import { calculateTestScore } from '../test-scoring.util';
 
+const QUESTION_COUNT_OPTIONS = [5, 10, 20, 30] as const;
+const DEFAULT_QUESTION_COUNT = 10;
+
+interface PracticeAttempt {
+  questions: readonly ProcessedQuestion[];
+  startedAt: number;
+}
+
+interface CompletedPractice {
+  questions: readonly ProcessedQuestion[];
+  submission: TestSubmission;
+  score: TestScore;
+}
+
+/** Modo práctica: preguntas aleatorias (por sección) con corrección inmediata. No se registra. */
 @Component({
   selector: 'app-test-practice',
   templateUrl: './test-practice.component.html',
-  imports: [RouterLink, KeyValuePipe, TranslocoPipe, TestResultsComponent],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    IconComponent,
+    ModalComponent,
+    TestRunnerComponent,
+    TestResultsComponent,
+  ],
 })
-export class TestPracticeComponent {
+export class TestPracticeComponent implements ConfirmsLeave {
   private readonly testsService = inject(TestsService);
 
-  protected readonly questionsPerSection = 2; // 10
-  protected readonly examStatus = signal<TestWorkflowState>('WAITING');
-  protected readonly selectedQuestionCount = signal(10);
+  private readonly leaveModal = viewChild<ModalComponent>('leaveModal');
+  private resolveLeave: ((canLeave: boolean) => void) | null = null;
 
-  protected readonly questions = signal<ProcessedQuestion[]>([]);
+  protected readonly sections = computed(() => this.testsService.getPracticeSections());
+  /** Sección elegida; cadena vacía = todas. */
+  protected readonly selectedSection = signal('');
 
-  protected readonly hasPagination = computed(
-    () => this.questions().length > this.questionsPerSection,
+  protected readonly availableCount = computed(
+    () => this.testsService.getPracticeQuestions(this.selectedSection() || null).length,
   );
-
-  protected readonly totalSections = computed(() =>
-    Math.ceil(this.questions().length / this.questionsPerSection),
-  );
-
-  protected readonly currentQuestionIndex = linkedSignal({
-    source: this.questions,
-    computation: () => 0,
+  /** Tamaños posibles según las preguntas disponibles; el último es "todas". */
+  protected readonly countOptions = computed(() => {
+    const available = this.availableCount();
+    const options: number[] = QUESTION_COUNT_OPTIONS.filter((count) => count < available);
+    if (available > 0) options.push(available);
+    return options;
+  });
+  protected readonly selectedCount = linkedSignal(() => {
+    const options = this.countOptions();
+    return options.includes(DEFAULT_QUESTION_COUNT)
+      ? DEFAULT_QUESTION_COUNT
+      : (options.at(-1) ?? 0);
   });
 
-  protected readonly userAnswers = linkedSignal({
-    source: this.questions,
-    computation: (newQuestions) => new Array(newQuestions.length).fill(null),
-  });
+  protected readonly status = signal<TestWorkflowState>('WAITING');
+  protected readonly attempt = signal<PracticeAttempt | null>(null);
+  protected readonly completed = signal<CompletedPractice | null>(null);
 
-  protected readonly currentSectionIndex = computed(() =>
-    Math.floor(this.currentQuestionIndex() / this.questionsPerSection),
-  );
-
-  protected readonly currentQuestion = computed<ProcessedQuestion | null>(
-    () => this.questions()[this.currentQuestionIndex()] ?? null,
-  );
-
-  protected readonly currentSectionQuestions = computed(() => {
-    const startIndex = this.currentSectionIndex() * this.questionsPerSection;
-    return this.questions().slice(startIndex, startIndex + this.questionsPerSection);
-  });
-
-  protected readonly answerEvaluation = computed(() => {
-    const currentAnswer = this.userAnswers()[this.currentQuestionIndex()];
-    const activeQuestion = this.currentQuestion();
-
-    return {
-      isAnswered: !!currentAnswer,
-      selectedKey: currentAnswer?.selectedOptionKey ?? null,
-      correctKey: activeQuestion?.correctKey ?? null,
-    };
-  });
-
-  // --- Public Workflow Actions ---
+  protected onSectionChange(event: Event): void {
+    this.selectedSection.set((event.target as HTMLSelectElement).value);
+  }
 
   protected setQuestionCount(count: number): void {
-    this.selectedQuestionCount.set(count);
+    this.selectedCount.set(count);
   }
 
-  protected beginTest(): void {
-    this.loadPracticeQuestions();
-    this.examStatus.set('IN_PROGRESS');
-  }
-
-  protected finishTest(): void {
-    this.examStatus.set('COMPLETED');
-  }
-
-  protected retryTest(): void {
-    this.loadPracticeQuestions();
-    this.resetTest();
-    this.beginTest();
-  }
-
-  protected resetFullTest(): void {
-    this.resetTest();
-    this.examStatus.set('WAITING');
-  }
-
-  protected goToNextQuestion(): void {
-    this.currentQuestionIndex.update((idx) => idx + 1);
-  }
-
-  protected goToPreviousQuestion(): void {
-    this.currentQuestionIndex.update((idx) => idx - 1);
-  }
-
-  protected handleAnswerSelection(questionIndex: number, optionKey: string): void {
-    this.userAnswers.update((currentAnswers) => {
-      const clonedAnswers = [...currentAnswers];
-      const existingAnswer = clonedAnswers[questionIndex];
-
-      if (existingAnswer?.selectedOptionKey === optionKey) {
-        clonedAnswers[questionIndex] = null; // Toggle off
-        return clonedAnswers;
-      }
-
-      const currentQuestionData = this.questions()[questionIndex];
-      if (!currentQuestionData) return currentAnswers;
-
-      clonedAnswers[questionIndex] = {
-        questionText: currentQuestionData.stem,
-        selectedOptionKey: optionKey,
-        selectedOptionText: currentQuestionData.answers[optionKey] ?? '',
-      };
-
-      return clonedAnswers;
-    });
-  }
-
-  protected isQuestionSelected(index: number): boolean {
-    return this.currentQuestionIndex() === index;
-  }
-
-  protected isQuestionAnswered(index: number): boolean {
-    return this.userAnswers()[index] !== null;
-  }
-
-  protected navigateSection(direction: 1 | -1): void {
-    const targetSection = this.currentSectionIndex() + direction;
-    const isValidSection = targetSection >= 0 && targetSection < this.totalSections();
-    if (!isValidSection) return;
-
-    this.currentQuestionIndex.set(targetSection * this.questionsPerSection);
-  }
-
-  protected goToQuestion(index: number): void {
-    const isValidIndex = index >= 0 && index < this.questions().length;
-    if (!isValidIndex) return;
-    this.currentQuestionIndex.set(index);
-  }
-
-  private loadPracticeQuestions(): void {
-    const count = this.selectedQuestionCount();
-    const rawQuestions = this.testsService.getRandomQuestions(count);
+  protected startPractice(): void {
+    const rawQuestions = this.testsService.getRandomQuestions(
+      this.selectedCount(),
+      this.selectedSection() || null,
+    );
     if (!rawQuestions.length) return;
 
-    const formattedQuestions = formatearPreguntas(rawQuestions);
-    this.questions.set(formattedQuestions);
+    this.startWith(formatearPreguntas(rawQuestions));
   }
 
-  private resetTest(): void {
-    this.userAnswers.set(new Array(this.questions().length).fill(null));
-    this.currentQuestionIndex.set(0);
+  /** Repite las mismas preguntas (con las opciones barajadas de nuevo). */
+  protected repeatPractice(): void {
+    const previous = this.completed();
+    if (!previous) return;
+    const ids = new Set(previous.questions.map(({ id }) => id));
+    const rawQuestions = this.testsService.getPracticeQuestions().filter(({ id }) => ids.has(id));
+    this.startWith(formatearPreguntas(rawQuestions));
+  }
+
+  protected newPractice(): void {
+    this.completed.set(null);
+    this.status.set('WAITING');
+  }
+
+  protected handleSubmitted(submission: TestSubmission): void {
+    const attempt = this.attempt();
+    if (!attempt) return;
+
+    this.completed.set({
+      questions: attempt.questions,
+      submission,
+      score: calculateTestScore(attempt.questions, submission.answers),
+    });
+    this.attempt.set(null);
+    this.status.set('COMPLETED');
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    const modal = this.leaveModal();
+    if (this.status() !== 'IN_PROGRESS' || !modal) return true;
+
+    modal.open();
+    return new Promise((resolve) => (this.resolveLeave = resolve));
+  }
+
+  protected onLeaveConfirmed(): void {
+    this.attempt.set(null);
+    this.status.set('WAITING');
+    this.settleLeave(true);
+  }
+
+  protected onLeaveCancelled(): void {
+    this.settleLeave(false);
+  }
+
+  private startWith(questions: readonly ProcessedQuestion[]): void {
+    this.attempt.set({ questions, startedAt: Date.now() });
+    this.completed.set(null);
+    this.status.set('IN_PROGRESS');
+  }
+
+  private settleLeave(canLeave: boolean): void {
+    this.resolveLeave?.(canLeave);
+    this.resolveLeave = null;
   }
 }

@@ -1,167 +1,151 @@
+@use '../abstracts' as *;
+
+// Inicio de "Hacer test": cabecera con acceso a la práctica, pendientes, realizados y fuera de plazo
 .test-mode {
   display: flex;
   flex-direction: column;
+  gap: $space-xl;
   width: 100%;
-  overflow-y: auto;
-  background-color: var(--color-card, #ffffff);
-  min-height: 100vh;
+  max-width: 72rem;
+  margin-inline: auto;
 
   &__header {
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
+    gap: $space-md;
+
+    // En pantallas anchas la práctica se coloca a la derecha del título
+    @include respond-to('lg') {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: $space-xl;
+    }
+  }
+
+  &__heading {
+    display: flex;
     align-items: center;
-    padding: 0 1.5rem;
-    height: 5rem;
-    min-height: 5rem;
-    background-color: var(--color-primary, #3b82f6);
-    color: #ffffff;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    gap: $space-sm;
+  }
+
+  &__heading-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--color-primary-text, #1d4ed8);
   }
 
   &__title {
-    margin-left: 0.75rem;
-    font-size: 1.5rem;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-size: $font-size-500;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+
+    @include respond-to('md') {
+      font-size: $font-size-600;
+    }
   }
 
-  &__body {
+  &__subtitle {
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__practice {
     display: flex;
     flex-direction: column;
-    padding: 1.5rem;
-    width: 100%;
-    box-sizing: border-box;
+    gap: $space-md;
+    padding: $space-md $space-lg;
+    border: 1px solid var(--color-primary, #2563eb);
+    border-radius: $radius-lg;
+    background-color: var(--bg-primary-soft, #eff6ff);
+
+    @include respond-to('lg') {
+      flex: 0 1 40rem;
+    }
+
+    .test-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    @include respond-to('md') {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    p {
+      color: var(--text-secondary, #4b5563);
+    }
+  }
+
+  &__practice-text {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+  }
+
+  &__practice-title {
+    font-size: $font-size-400;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
   }
 
   &__section {
-    padding-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: $space-md;
   }
 
   &__section-title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--color-secondary, #475569);
-    text-align: center;
-    margin-bottom: 1rem;
-  }
-
-  &__list-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1rem;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__test-card {
     display: flex;
     align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1rem;
-    border-radius: 0.5rem;
-    box-shadow:
-      0 4px 6px -1px rgba(0, 0, 0, 0.1),
-      0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    background-color: var(--color-card, #ffffff);
-    color: var(--color-text, #1e293b);
-    text-align: center;
-    text-decoration: none;
-    word-break: break-word;
-    max-width: 20rem;
-    width: 100%;
-    border: 1px solid #e2e8f0;
-    cursor: pointer;
-    font-weight: 500;
-    box-sizing: border-box;
-    transition:
-      transform 0.2s ease,
-      background-color 0.2s ease,
-      box-shadow 0.2s ease;
+    gap: $space-sm;
+    font-size: $font-size-400;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
+  }
 
-    @media (min-width: 640px) {
-      max-width: 28rem;
+  &__count {
+    padding: 0 $space-sm;
+    border-radius: $radius-full;
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    color: var(--text-secondary, #4b5563);
+    font-size: $font-size-200;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-md;
+    padding: 0;
+    list-style: none;
+
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    &:hover {
-      transform: scale(1.03);
-      background-color: #f8fafc;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    @include respond-to('xl') {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  &__pagination {
+  &__empty {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-around;
-    margin-top: 1.25rem;
-    padding: 0.5rem 0;
-  }
-
-  &__page-btn {
-    padding: 0.5rem 1rem;
-    color: #ffffff;
-    background-color: #64748b;
-    border-radius: 0.5rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    border: none;
-    cursor: pointer;
-    font-weight: 500;
-    transition: background-color 0.2s ease;
-
-    &:hover {
-      background-color: #475569;
-    }
-  }
-
-  &__page-indicator {
-    font-size: 1rem;
-    font-weight: 600;
-    user-select: none;
-    color: #475569;
-  }
-
-  &__empty-message {
+    gap: $space-sm;
+    padding: $space-xl $space-md;
+    border: 1px dashed var(--border-input, #d1d5db);
+    border-radius: $radius-lg;
+    color: var(--text-secondary, #4b5563);
     text-align: center;
-    color: #6b7280;
-    margin-top: 1rem;
-    font-style: italic;
-  }
 
-  &__divider {
-    border: 0;
-    border-top: 1px solid #e2e8f0;
-    margin: 1.5rem 0;
-  }
-
-  &__practice-action-wrapper {
-    display: flex;
-    justify-content: center;
-    margin-top: 1.5rem;
-  }
-
-  &__btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1.5rem;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    border: 1px solid transparent;
-    transition: background-color 0.2s ease;
-
-    &--primary {
-      background-color: var(--color-primary, #3b82f6);
-      color: #ffffff;
-
-      &:hover {
-        background-color: var(--color-primary-hover, #2563eb);
-      }
+    .icon {
+      width: 2rem;
+      height: 2rem;
+      color: var(--text-muted, #6b7280);
     }
   }
 }

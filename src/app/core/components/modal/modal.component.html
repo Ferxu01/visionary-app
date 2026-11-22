@@ -1,4 +1,4 @@
-<dialog #confirmModal class="modal" (click)="onBackdropClick($event)">
+<dialog #confirmModal class="modal" (click)="onBackdropClick($event)" (cancel)="onNativeCancel()">
   <div class="modal__card" (click)="$event.stopPropagation()">
     <header class="modal__header">
       <div class="modal__header-wrapper">
@@ -9,7 +9,13 @@
           {{ headerTitle() }}
         </h3>
       </div>
-      <button type="button" class="modal__close" (click)="close()" title="Cerrar">
+      <button
+        type="button"
+        class="modal__close"
+        (click)="close()"
+        [title]="'CLOSE' | transloco"
+        [attr.aria-label]="'CLOSE' | transloco"
+      >
         <!-- class="groups__icon" -->
         <app-icon name="close" />
       </button>
@@ -21,10 +27,10 @@
 
     <footer class="modal__footer">
       <button type="button" class="groups__btn groups__btn--secondary" (click)="dismiss()">
-        {{ 'CANCEL' | transloco }}
+        {{ cancelLabel() | transloco }}
       </button>
       <button type="button" class="groups__btn groups__btn--primary" (click)="confirm()">
-        {{ 'CONFIRM' | transloco }}
+        {{ confirmLabel() | transloco }}
       </button>
     </footer>
   </div>

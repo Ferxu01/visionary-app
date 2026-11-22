@@ -1,218 +1,171 @@
-import { KeyValuePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '@core/components/icon/icon.component';
+import { ModalComponent } from '@core/components/modal/modal.component';
+import type { ConfirmsLeave } from '@core/guards/can-deactivate.guard';
+import { getTestDeadline, isTestExpired, type TestAssignment } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
+import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Test } from 'app/core/models/test.model';
+import { TestResultsComponent } from '../components/test-results/test-results.component';
 import {
-  TestResult,
-  TestResultsComponent,
-} from '../components/test-results/test-results.component';
-import { formatearPreguntas, ProcessedQuestion } from '../test-formatter.util';
-import { TestWorkflowState } from '../test-mode.model';
+  type TestRunnerProgress,
+  TestRunnerComponent,
+} from '../components/test-runner/test-runner.component';
+import { formatearPreguntas } from '../test-formatter.util';
+import type { TestScore, TestSubmission, TestWorkflowState } from '../test-mode.model';
+import {
+  clearTestProgress,
+  loadTestProgress,
+  saveTestProgress,
+  type TestProgress,
+} from '../test-progress.storage';
+import { buildResponsePayload, calculateTestScore } from '../test-scoring.util';
 
-export interface UserAnswer {
-  questionText: string;
-  selectedOptionKey: string;
-  selectedOptionText: string;
+interface CompletedAttempt {
+  progress: TestProgress;
+  submission: TestSubmission;
+  score: TestScore;
+  previousBestMark: number | null;
 }
 
+/** Examen de un test asignado: información previa, realización con cronómetro y resultados. */
 @Component({
   selector: 'app-test-exam',
   templateUrl: './test-exam.component.html',
-  imports: [RouterLink, KeyValuePipe, TranslocoPipe, TestResultsComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    TranslocoPipe,
+    IconComponent,
+    ModalComponent,
+    TestRunnerComponent,
+    TestResultsComponent,
+  ],
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class TestExamComponent {
+export class TestExamComponent implements ConfirmsLeave {
   private readonly testsService = inject(TestsService);
+  private readonly userService = inject(UserService);
 
-  protected readonly questionsPerSection = 2; // 10
-  readonly id = input<Test['id']>();
+  /** Id de la asignación (parámetro de ruta). */
+  readonly id = input.required<TestAssignment['id']>();
 
-  protected readonly examStatus = signal<TestWorkflowState>('WAITING');
-  protected readonly testResults = signal<TestResult | null>(null);
+  private readonly leaveModal = viewChild<ModalComponent>('leaveModal');
+  private resolveLeave: ((canLeave: boolean) => void) | null = null;
 
-  protected readonly questions = signal<ProcessedQuestion[]>([]);
-
-  protected readonly hasPagination = computed(
-    () => this.questions().length > this.questionsPerSection,
+  protected readonly assignment = computed(() => this.testsService.getAssignedTest(this.id()));
+  protected readonly test = computed(() => this.assignment()?.test ?? null);
+  protected readonly myAssignment = computed(
+    () => this.testsService.getMyAssignments().find(({ id }) => id === this.id()) ?? null,
   );
-
-  protected readonly testData = computed(() => {
-    const testId = this.id();
-    if (!testId) return null;
-    return this.testsService.getTest(testId);
+  private readonly rawQuestions = computed(() => {
+    const test = this.test();
+    return test ? this.testsService.getTestQuestions(test.id) : [];
   });
 
-  protected readonly totalSections = computed<number>(() =>
-    Math.ceil(this.questions().length / this.questionsPerSection),
-  );
-
-  // protected readonly currentQuestionIndex = signal(0);
-  protected readonly currentQuestionIndex = linkedSignal({
-    source: this.questions,
-    computation: () => 0,
+  protected readonly questionsCount = computed(() => this.rawQuestions().length);
+  protected readonly deadline = computed(() => {
+    const test = this.test();
+    return test ? getTestDeadline(test) : null;
   });
-
-  // protected readonly userAnswers = signal<(UserAnswer | null)[]>([]);
-  protected readonly userAnswers = linkedSignal({
-    source: this.questions,
-    computation: (newQuestions) => new Array(newQuestions.length).fill(null),
+  protected readonly isExpired = computed(() => {
+    const test = this.test();
+    return test ? isTestExpired(test) : false;
   });
+  protected readonly canStart = computed(() => !this.isExpired() && this.questionsCount() > 0);
 
-  protected readonly currentSectionIndex = computed(() =>
-    Math.floor(this.currentQuestionIndex() / this.questionsPerSection),
-  );
+  /** Clave del intento guardado: asignación + usuario. */
+  private readonly attemptKey = computed(() => `${this.id()}:${this.userService.currentUser().id}`);
 
-  protected readonly currentQuestion = computed<ProcessedQuestion | null>(
-    () => this.questions()[this.currentQuestionIndex()] ?? null,
-  );
+  protected readonly status = signal<TestWorkflowState>('WAITING');
+  protected readonly attempt = signal<TestProgress | null>(null);
+  protected readonly completed = signal<CompletedAttempt | null>(null);
+  /** Intento sin terminar de una sesión anterior (p. ej. tras recargar la página). */
+  protected readonly savedProgress = linkedSignal(() => loadTestProgress(this.attemptKey()));
 
-  protected readonly currentSectionQuestions = computed(() => {
-    const startIndex = this.currentSectionIndex() * this.questionsPerSection;
-    return this.questions().slice(startIndex, startIndex + this.questionsPerSection);
-  });
+  // --- Flujo ---
 
-  protected readonly answerEvaluation = computed(() => {
-    const currentAnswer = this.userAnswers()[this.currentQuestionIndex()];
-    const activeQuestion = this.currentQuestion();
+  protected startAttempt(): void {
+    if (!this.canStart()) return;
 
-    return {
-      isAnswered: !!currentAnswer,
-      selectedKey: currentAnswer?.selectedOptionKey ?? null,
-      correctKey: activeQuestion?.correctKey ?? null,
+    const progress: TestProgress = {
+      questions: formatearPreguntas(this.rawQuestions()),
+      answers: {},
+      flagged: [],
+      currentIndex: 0,
+      startedAt: Date.now(),
     };
-  });
+    saveTestProgress(this.attemptKey(), progress);
+    this.savedProgress.set(null);
+    this.attempt.set(progress);
+    this.completed.set(null);
+    this.status.set('IN_PROGRESS');
+  }
 
-  constructor() {
-    effect(() => {
-      const testId = this.id();
-      if (!testId) return;
-      this.loadExamQuestions(testId);
+  protected resumeAttempt(): void {
+    const progress = this.savedProgress();
+    if (!progress) return;
+    this.attempt.set(progress);
+    this.savedProgress.set(null);
+    this.status.set('IN_PROGRESS');
+  }
+
+  protected handleProgressChanged(progress: TestRunnerProgress): void {
+    const attempt = this.attempt();
+    if (!attempt) return;
+    saveTestProgress(this.attemptKey(), { ...attempt, ...progress });
+  }
+
+  protected handleSubmitted(submission: TestSubmission): void {
+    const attempt = this.attempt();
+    if (!attempt) return;
+
+    const score = calculateTestScore(attempt.questions, submission.answers);
+    const previousBestMark = this.myAssignment()?.bestMark ?? null;
+
+    this.testsService.sendTestResponses(this.id(), {
+      mark: score.mark,
+      wrongAnsweredQuestions: score.wrongAnsweredQuestions,
+      notAnsweredQuestions: score.notAnsweredQuestions,
+      respuestas: buildResponsePayload(attempt.questions, submission.answers),
     });
+
+    clearTestProgress(this.attemptKey());
+    this.completed.set({ progress: attempt, submission, score, previousBestMark });
+    this.attempt.set(null);
+    this.status.set('COMPLETED');
   }
 
-  private goToTestInfo(): void {
-    this.examStatus.set('WAITING');
+  // --- Salida ---
+
+  canLeave(): boolean | Promise<boolean> {
+    const modal = this.leaveModal();
+    if (this.status() !== 'IN_PROGRESS' || !modal) return true;
+
+    modal.open();
+    return new Promise((resolve) => (this.resolveLeave = resolve));
   }
 
-  protected beginTest(): void {
-    this.examStatus.set('IN_PROGRESS');
+  protected onLeaveConfirmed(): void {
+    clearTestProgress(this.attemptKey());
+    this.attempt.set(null);
+    this.status.set('WAITING');
+    this.settleLeave(true);
   }
 
-  protected finishTest(): void {
-    this.examStatus.set('COMPLETED');
+  protected onLeaveCancelled(): void {
+    this.settleLeave(false);
   }
 
-  protected retryTest(): void {
-    this.resetTest();
-    this.beginTest();
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    // El progreso queda guardado, pero se avisa por si el alumno cierra la pestaña.
+    if (this.status() === 'IN_PROGRESS') event.preventDefault();
   }
 
-  protected resetFullTest(): void {
-    this.resetTest();
-    this.goToTestInfo();
-  }
-
-  protected goToNextQuestion(): void {
-    this.currentQuestionIndex.update((idx) => idx + 1);
-  }
-
-  protected goToPreviousQuestion(): void {
-    this.currentQuestionIndex.update((idx) => idx - 1);
-  }
-
-  protected handleAnswerSelection(questionIndex: number, optionKey: string): void {
-    this.userAnswers.update((currentAnswers) => {
-      const clonedAnswers = [...currentAnswers];
-      const existingAnswer = clonedAnswers[questionIndex];
-
-      if (existingAnswer?.selectedOptionKey === optionKey) {
-        clonedAnswers[questionIndex] = null; // Toggle off
-        return clonedAnswers;
-      }
-
-      const currentQuestionData = this.questions()[questionIndex];
-      if (!currentQuestionData) return currentAnswers;
-
-      clonedAnswers[questionIndex] = {
-        questionText: currentQuestionData.stem,
-        selectedOptionKey: optionKey,
-        selectedOptionText: currentQuestionData.answers[optionKey] ?? '',
-      };
-
-      return clonedAnswers;
-    });
-  }
-
-  protected isQuestionSelected(index: number): boolean {
-    return this.currentQuestionIndex() === index;
-  }
-
-  protected isQuestionAnswered(index: number): boolean {
-    return this.userAnswers()[index] !== null;
-  }
-
-  protected navigateSection(direction: 1 | -1): void {
-    const targetSection = this.currentSectionIndex() + direction;
-    const isValidSection = targetSection >= 0 && targetSection < this.totalSections();
-    if (!isValidSection) return;
-
-    this.currentQuestionIndex.set(targetSection * this.questionsPerSection);
-  }
-
-  protected goToQuestion(index: number): void {
-    const isValidIndex = index >= 0 && index < this.questions().length;
-    if (!isValidIndex) return;
-
-    this.currentQuestionIndex.set(index);
-  }
-
-  protected handleTestResults(testResults: TestResult) {
-    this.testResults.set(testResults);
-    this.sendTestResponse();
-  }
-
-  // --- Private Helpers & Error Handling ---
-
-  private loadExamQuestions(testId: Test['id']): void {
-    const rawQuestions = this.testsService.getTestQuestions(testId);
-    const formattedQuestions = formatearPreguntas(rawQuestions);
-
-    this.questions.set(formattedQuestions);
-    // this.resetTest();
-  }
-
-  private sendTestResponse(): void {
-    const test = this.testData();
-    if (!test) return;
-
-    const testResults = this.testResults();
-    if (!testResults) return;
-
-    const answersPayload = this.buildAnswersPayload();
-    const { mark, wrongAnsweredQuestions, notAnsweredQuestions } = testResults;
-    this.testsService.sendTestResponses(test.id, {
-      mark,
-      wrongAnsweredQuestions,
-      notAnsweredQuestions,
-      respuestas: answersPayload,
-    });
-  }
-
-  private buildAnswersPayload() {
-    return this.userAnswers()
-      .map((answer, index) => {
-        if (!answer) return null;
-        return {
-          idPregunta: this.questions()[index].id,
-          ...answer,
-        };
-      })
-      .filter((item) => item !== null);
-  }
-
-  private resetTest(): void {
-    this.userAnswers.set(new Array(this.questions().length).fill(null));
-    this.currentQuestionIndex.set(0);
+  private settleLeave(canLeave: boolean): void {
+    this.resolveLeave?.(canLeave);
+    this.resolveLeave = null;
   }
 }

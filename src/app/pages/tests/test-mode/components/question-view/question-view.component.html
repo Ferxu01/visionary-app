@@ -1,0 +1,121 @@
+@let current = question();
+<article class="question-view" [attr.aria-labelledby]="stemId()">
+  <header class="question-view__header">
+    <!-- La posición (pregunta X de N) se muestra en la barra superior del test -->
+    <span class="question-view__type">{{ typeLabelKey() | transloco }}</span>
+
+    <button
+      type="button"
+      class="question-view__flag"
+      [class.question-view__flag--active]="flagged()"
+      [attr.aria-pressed]="flagged()"
+      (click)="flagToggled.emit()"
+    >
+      <app-icon name="warning" />
+      <span>{{ (flagged() ? 'UNFLAG_QUESTION' : 'FLAG_QUESTION') | transloco }}</span>
+    </button>
+  </header>
+
+  <h2 class="question-view__stem" [id]="stemId()">{{ current.stem }}</h2>
+
+  @if (current.kind === 'choice') {
+    @if (current.options.length) {
+      <div class="question-view__options" role="radiogroup" [attr.aria-labelledby]="stemId()">
+        @for (option of current.options; track option.key) {
+          @let state = optionState(option);
+          <label
+            class="answer-option"
+            [class.answer-option--selected]="selectedKey() === option.key"
+            [class.answer-option--correct]="state === 'correct'"
+            [class.answer-option--wrong]="state === 'wrong'"
+            [class.answer-option--locked]="isLocked()"
+          >
+            <input
+              type="radio"
+              class="answer-option__input"
+              [name]="'answer-' + current.id"
+              [value]="option.key"
+              [checked]="selectedKey() === option.key"
+              [disabled]="isLocked()"
+              (change)="onSelect(option.key)"
+            />
+            <span class="answer-option__key" aria-hidden="true">{{
+              option.key.toUpperCase()
+            }}</span>
+            <span class="answer-option__text">
+              {{ option.labelKey ? (option.labelKey | transloco) : option.text }}
+            </span>
+            @if (state) {
+              <app-icon
+                class="answer-option__icon"
+                [name]="state === 'correct' ? 'check' : 'close'"
+              />
+              <span class="visually-hidden">
+                {{ (state === 'correct' ? 'CORRECT_ANSWER' : 'YOUR_WRONG_ANSWER') | transloco }}
+              </span>
+            }
+          </label>
+        }
+      </div>
+    } @else {
+      <p class="question-view__unavailable" role="alert">
+        {{ 'QUESTION_UNAVAILABLE' | transloco }}
+      </p>
+    }
+  } @else {
+    <!-- Un visor por pregunta: entre dos preguntas 3D seguidas se recrea y carga su modelo -->
+    @for (modelQuestion of [current]; track modelQuestion.id) {
+      <app-model-part-picker
+        [modelType]="modelQuestion.modelType"
+        [showPartNames]="modelQuestion.showPartNames"
+        [selectedPart]="pendingPart() ?? selectedKey()"
+        [disabled]="isLocked()"
+        [describedBy]="stemId()"
+        (partSelected)="onPartSelected($event)"
+      />
+    }
+
+    @if (needsConfirmation() && !isLocked()) {
+      <button
+        type="button"
+        class="test-btn test-btn--primary question-view__confirm"
+        [disabled]="!pendingPart()"
+        (click)="confirmPart()"
+      >
+        <app-icon name="check" />
+        <span>{{ 'CHECK_ANSWER' | transloco }}</span>
+      </button>
+    }
+  }
+
+  @if (showFeedback() && selectedKey() !== null) {
+    <div
+      class="question-view__feedback"
+      [class.question-view__feedback--right]="isCorrect()"
+      [class.question-view__feedback--wrong]="!isCorrect()"
+      role="status"
+    >
+      <app-icon [name]="isCorrect() ? 'check' : 'close'" />
+      <p>
+        @if (isCorrect()) {
+          <strong>{{ 'FEEDBACK_RIGHT' | transloco }}</strong>
+        } @else {
+          <strong>{{ 'FEEDBACK_WRONG' | transloco }}</strong>
+          {{ 'THE_RIGHT_ANSWER_IS' | transloco }}
+          @let answer = correctAnswer();
+          <strong>
+            @if (answer.labelKey; as labelKey) {
+              {{ labelKey | transloco }}
+            } @else {
+              {{ answer.text }}
+            }
+          </strong>
+        }
+      </p>
+    </div>
+  } @else if (selectedKey() !== null) {
+    <button type="button" class="question-view__clear" (click)="answerCleared.emit()">
+      {{ 'CLEAR_ANSWER' | transloco }}
+    </button>
+  }
+</article>

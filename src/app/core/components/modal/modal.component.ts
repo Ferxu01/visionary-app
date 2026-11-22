@@ -10,6 +10,10 @@ import { IconComponent } from '../icon/icon.component';
 export class ModalComponent {
   headerTitle = input.required<string>();
   message = input('');
+  /** Clave de traducción del botón de confirmar. */
+  confirmLabel = input('CONFIRM');
+  /** Clave de traducción del botón de cancelar. */
+  cancelLabel = input('CANCEL');
 
   confirmed = output<void>();
   cancelled = output<void>();
@@ -33,6 +37,11 @@ export class ModalComponent {
   protected confirm(): void {
     this.confirmed.emit();
     this.dialogRef().nativeElement.close();
+  }
+
+  /** El navegador cierra el `<dialog>` con Escape: se trata como cancelar. */
+  protected onNativeCancel(): void {
+    this.cancelled.emit();
   }
 
   protected onBackdropClick(event: MouseEvent): void {

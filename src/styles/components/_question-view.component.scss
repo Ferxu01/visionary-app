@@ -1,0 +1,248 @@
+@use '../abstracts' as *;
+
+// Pregunta en curso: enunciado, opciones (o modelo 3D) y corrección
+.question-view {
+  display: flex;
+  flex-direction: column;
+  gap: $space-md;
+  padding: $space-md;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-lg;
+  background-color: var(--bg-surface, #ffffff);
+  box-shadow: $shadow-sm;
+
+  @include respond-to('md') {
+    padding: $space-lg;
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-sm;
+  }
+
+  &__type {
+    padding: 2px $space-sm;
+    border-radius: $radius-full;
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    color: var(--text-muted, #6b7280);
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+  }
+
+  &__flag {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-xs;
+    min-height: 2.25rem;
+    padding: $space-xs $space-sm;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-md;
+    background-color: transparent;
+    color: var(--text-secondary, #4b5563);
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+
+    .icon {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+    }
+
+    &:hover {
+      background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
+    }
+
+    &--active {
+      border-color: var(--color-warning, #a16207);
+      background-color: var(--bg-warning, #fef9c3);
+      color: var(--color-warning, #a16207);
+    }
+  }
+
+  &__stem {
+    font-size: $font-size-400;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-base;
+    color: var(--text-strong, #111827);
+  }
+
+  &__options {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+  }
+
+  &__unavailable {
+    padding: $space-md;
+    border-radius: $radius-md;
+    background-color: var(--bg-warning, #fef9c3);
+    color: var(--color-warning, #a16207);
+  }
+
+  &__feedback {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-sm;
+    padding: $space-md;
+    border-radius: $radius-md;
+    font-size: $font-size-300;
+    animation: fadeIn 0.2s ease;
+
+    .icon {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin: 0;
+    }
+
+    &--right {
+      background-color: var(--bg-success, #dcfce7);
+      color: var(--color-success, #15803d);
+    }
+
+    &--wrong {
+      background-color: var(--bg-danger, #fee2e2);
+      color: var(--color-danger, #b91c1c);
+    }
+  }
+
+  &__confirm {
+    align-self: stretch;
+
+    @include respond-to('sm') {
+      align-self: flex-start;
+    }
+  }
+
+  &__clear {
+    align-self: flex-start;
+    padding: $space-xs 0;
+    border: none;
+    background: none;
+    color: var(--text-secondary, #4b5563);
+    font-size: $font-size-200;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text-strong, #111827);
+    }
+  }
+}
+
+// Opción de respuesta: radio nativo (accesible) con aspecto de tarjeta
+.answer-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: $space-md;
+  min-height: 3.25rem;
+  padding: $space-sm $space-md;
+  border: 2px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-md;
+  background-color: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #1f2937);
+  font-size: $font-size-300;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover:not(&--locked) {
+    border-color: var(--border-input, #d1d5db);
+    background-color: var(--bg-surface-subtle, #f9fafb);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--color-primary, #2563eb);
+    outline-offset: 2px;
+  }
+
+  &__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__key {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--border-input, #d1d5db);
+    border-radius: $radius-full;
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    font-size: $font-size-200;
+    font-weight: $font-weight-bold;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+  }
+
+  &--selected {
+    border-color: var(--color-primary, #2563eb);
+    background-color: var(--bg-primary-soft, #eff6ff);
+  }
+
+  &--selected &__key {
+    border-color: var(--color-primary, #2563eb);
+    background-color: var(--color-primary, #2563eb);
+    color: var(--color-on-primary, #ffffff);
+  }
+
+  &--locked {
+    cursor: default;
+
+    // El reset atenúa los :disabled; aquí la opción debe seguir legible.
+    .answer-option__input:disabled {
+      opacity: 0;
+    }
+  }
+
+  &--correct {
+    border-color: var(--color-success, #15803d);
+    background-color: var(--bg-success, #dcfce7);
+    color: var(--text-strong, #111827);
+  }
+
+  &--correct &__key,
+  &--correct &__icon {
+    color: var(--color-success, #15803d);
+  }
+
+  &--correct &__key {
+    border-color: var(--color-success, #15803d);
+    background-color: transparent;
+  }
+
+  &--wrong {
+    border-color: var(--color-danger, #b91c1c);
+    background-color: var(--bg-danger, #fee2e2);
+    color: var(--text-strong, #111827);
+  }
+
+  &--wrong &__key,
+  &--wrong &__icon {
+    color: var(--color-danger, #b91c1c);
+  }
+
+  &--wrong &__key {
+    border-color: var(--color-danger, #b91c1c);
+    background-color: transparent;
+  }
+}

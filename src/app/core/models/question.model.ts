@@ -1,5 +1,6 @@
-import { Test } from './test.model';
-import { Teacher } from './user.model';
+import type { EyePart, ModelType } from '@core/three-engine/three-engine.model';
+import type { Test } from './test.model';
+import type { Teacher } from './user.model';
 
 export enum QuestionType {
   TRUE_FALSE = 0,
@@ -29,7 +30,15 @@ interface PreguntaOpcionMultiple extends BaseQuestion {
 
 interface PreguntaSeleccionModelo3D extends BaseQuestion {
   type: QuestionType.MODEL_SELECTION;
-  rightAnswer: string;
+  /** Parte del ojo que hay que seleccionar en el modelo 3D. */
+  rightAnswer: EyePart;
+  /** Corte del modelo 3D en el que se responde la pregunta. */
+  modelType: ModelType;
+  /**
+   * Muestra al alumno el nombre de las estructuras mientras responde. Desactivado
+   * cuando la pregunta consiste en identificar la estructura por su nombre.
+   */
+  showPartNames: boolean;
 }
 
 type PossibleQuestion = PreguntaVerdaderoFalso | PreguntaOpcionMultiple | PreguntaSeleccionModelo3D;

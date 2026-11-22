@@ -1,106 +1,108 @@
 <div class="test-mode">
   <header class="test-mode__header">
-    <app-icon name="edit" />
-    <h1 class="test-mode__title">
-      {{ 'TITLE' | transloco }}
-    </h1>
-  </header>
-
-  <div class="test-mode__body">
-    <div class="test-mode__section">
-      <!-- 📚 Sección: Mis Tests -->
-      <h2 class="test-mode__section-title">
-        {{ 'Mis Tests' | transloco }}
-      </h2>
-
-      <div class="test-mode__list-grid">
-        @for (
-          wrapper of assignedTests() | slice: assignedStartIdx() : assignedEndIdx();
-          track wrapper.test?.id
-        ) {
-          <a class="test-mode__test-card" [routerLink]="['exam', wrapper.test?.id]">
-            {{ wrapper.test?.title }}
-          </a>
-        } @empty {
-          <p class="test-mode__empty-message">
-            {{ 'No hay tests asignados' | transloco }}
-          </p>
-        }
-      </div>
-
-      @if (showMyTestsPagination()) {
-        <nav class="test-mode__pagination" aria-label="Paginación de mis tests">
-          @if (assignedTestsPage() > 0) {
-            <button type="button" class="test-mode__page-btn" (click)="changeAssignedPage(-1)">
-              {{ 'PREVIOUS' | transloco }}
-            </button>
-          }
-          <span class="test-mode__page-indicator">
-            {{ 'PAGE' | transloco }} {{ assignedTestsPage() + 1 }} {{ 'OF' | transloco }}
-            {{ totalAssignedPages() }}
-          </span>
-          @if (assignedTestsPage() < totalAssignedPages() - 1) {
-            <button type="button" class="test-mode__page-btn" (click)="changeAssignedPage(1)">
-              {{ 'NEXT' | transloco }}
-            </button>
-          }
-        </nav>
-      }
-
-      <hr class="test-mode__divider" />
-
-      <!-- ⏳ Sección: Tests Pendientes -->
-      <h2 class="test-mode__section-title">
-        {{ 'Tests pendientes' | transloco }}
-      </h2>
-
-      @if (pendingTests().length) {
-        <div class="test-mode__list-grid">
-          @for (
-            wrapper of pendingTests() | slice: pendingStartIdx() : pendingEndIdx();
-            track wrapper.test?.id
-          ) {
-            <a class="test-mode__test-card" [routerLink]="['exam', wrapper.test?.id]">
-              {{ wrapper.test?.title }}
-            </a>
-          }
-        </div>
-
-        @if (totalPendingPages() > 1) {
-          <nav class="test-mode__pagination" aria-label="Paginación de tests pendientes">
-            @if (pendingTestsPage() > 0) {
-              <button type="button" class="test-mode__page-btn" (click)="changePendingPage(-1)">
-                {{ 'PREVIOUS' | transloco }}
-              </button>
-            }
-            <span class="test-mode__page-indicator">
-              {{ 'PAGE' | transloco }} {{ pendingTestsPage() + 1 }} {{ 'OF' | transloco }}
-              {{ totalPendingPages() }}
-            </span>
-            @if (pendingTestsPage() < totalPendingPages() - 1) {
-              <button type="button" class="test-mode__page-btn" (click)="changePendingPage(1)">
-                {{ 'NEXT' | transloco }}
-              </button>
-            }
-          </nav>
-        }
-      } @else {
-        <p class="test-mode__empty-message">
-          {{ 'NO_PENDING_TESTS' | transloco }}
-        </p>
-      }
-
-      <hr class="test-mode__divider" />
-
-      <!-- ✏️ Sección: Práctica -->
-      <h2 class="test-mode__section-title">
-        {{ '¿Quieres practicar con algún test?' | transloco }}
-      </h2>
-      <div class="test-mode__practice-action-wrapper">
-        <a class="test-mode__btn test-mode__btn--primary" routerLink="practice">
-          {{ 'Quiero practicar' | transloco }}
-        </a>
+    <div class="test-mode__heading">
+      <app-icon class="test-mode__heading-icon" name="exam" />
+      <div>
+        <h1 class="test-mode__title">{{ 'DO_TEST' | transloco }}</h1>
+        <p class="test-mode__subtitle">{{ 'DO_TEST_SUBTITLE' | transloco }}</p>
       </div>
     </div>
-  </div>
+
+    <!-- Práctica -->
+    <section class="test-mode__practice" aria-labelledby="practice-title">
+      <div class="test-mode__practice-text">
+        <h2 id="practice-title" class="test-mode__practice-title">
+          {{ 'PRACTICE_MODE' | transloco }}
+        </h2>
+        <p>{{ 'PRACTICE_MODE_DESCRIPTION' | transloco }}</p>
+      </div>
+      <a class="test-btn test-btn--primary" routerLink="practice">
+        <app-icon name="bolt" />
+        <span>{{ 'START_PRACTICE' | transloco }}</span>
+      </a>
+    </section>
+  </header>
+
+  <!-- Pendientes -->
+  <section class="test-mode__section" aria-labelledby="pending-title">
+    <h2 id="pending-title" class="test-mode__section-title">
+      {{ 'PENDING_TESTS' | transloco }}
+      <span class="test-mode__count">{{ pendingCards().length }}</span>
+    </h2>
+
+    @if (pendingCards().length) {
+      @let page = pendingPage();
+      <ul class="test-mode__grid">
+        @for (
+          card of pendingCards() | slice: page.index * page.size : (page.index + 1) * page.size;
+          track card.id
+        ) {
+          <li><app-assignment-card [card]="card" /></li>
+        }
+      </ul>
+
+      @if (pendingCards().length > minPageSize) {
+        <app-paginator
+          [length]="pendingCards().length"
+          [pageIndex]="page.index"
+          [pageSize]="page.size"
+          (pageChanged)="onPendingPageChanged($event)"
+        />
+      }
+    } @else {
+      <div class="test-mode__empty">
+        <app-icon name="check" />
+        <p>{{ 'NO_PENDING_TESTS' | transloco }}</p>
+      </div>
+    }
+  </section>
+
+  <!-- Realizados -->
+  <section class="test-mode__section" aria-labelledby="completed-title">
+    <h2 id="completed-title" class="test-mode__section-title">
+      {{ 'COMPLETED_TESTS' | transloco }}
+      <span class="test-mode__count">{{ completedCards().length }}</span>
+    </h2>
+
+    @if (completedCards().length) {
+      @let page = completedPage();
+      <ul class="test-mode__grid">
+        @for (
+          card of completedCards() | slice: page.index * page.size : (page.index + 1) * page.size;
+          track card.id
+        ) {
+          <li><app-assignment-card [card]="card" /></li>
+        }
+      </ul>
+
+      @if (completedCards().length > minPageSize) {
+        <app-paginator
+          [length]="completedCards().length"
+          [pageIndex]="page.index"
+          [pageSize]="page.size"
+          (pageChanged)="onCompletedPageChanged($event)"
+        />
+      }
+    } @else {
+      <div class="test-mode__empty">
+        <app-icon name="test" />
+        <p>{{ 'NO_COMPLETED_TESTS' | transloco }}</p>
+      </div>
+    }
+  </section>
+
+  <!-- Fuera de plazo sin realizar -->
+  @if (closedCards().length) {
+    <section class="test-mode__section" aria-labelledby="closed-title">
+      <h2 id="closed-title" class="test-mode__section-title">
+        {{ 'CLOSED_TESTS' | transloco }}
+        <span class="test-mode__count">{{ closedCards().length }}</span>
+      </h2>
+      <ul class="test-mode__grid">
+        @for (card of closedCards(); track card.id) {
+          <li><app-assignment-card [card]="card" /></li>
+        }
+      </ul>
+    </section>
+  }
 </div>

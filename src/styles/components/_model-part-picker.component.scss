@@ -1,0 +1,266 @@
+@use '../abstracts' as *;
+
+// Visor 3D reducido para preguntas de selección de partes
+.part-picker {
+  display: flex;
+  flex-direction: column;
+  gap: $space-sm;
+
+  &__stage {
+    position: relative;
+    height: 18rem;
+    overflow: hidden;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-md;
+    // Fondo oscuro en ambos temas (como el visor principal): las piezas blancas
+    // (esclera, córnea) se perdían sobre un fondo claro.
+    background: radial-gradient(circle at center, #1c1a26 0%, #000000 100%);
+    touch-action: none; // Los gestos giran el modelo, no desplazan la página
+
+    @include respond-to('md') {
+      height: 24rem;
+    }
+  }
+
+  &__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+
+    &--over-part {
+      cursor: pointer;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  &--disabled &__canvas {
+    cursor: default;
+  }
+
+  &__loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $space-sm;
+    color: var(--text-secondary, #4b5563);
+    font-size: $font-size-200;
+    background-color: var(--bg-surface, #ffffff);
+  }
+
+  &__spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid var(--border-color, #e5e7eb);
+    border-top-color: var(--color-primary, #2563eb);
+    border-radius: $radius-full;
+    animation: part-picker-spin 0.8s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-duration: 2.4s;
+    }
+  }
+
+  &__toolbar {
+    position: absolute;
+    top: $space-sm;
+    right: $space-sm;
+    display: flex;
+    gap: $space-xs;
+  }
+
+  &__tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-xs;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding-inline: $space-sm;
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-md;
+    background-color: var(--bg-surface, #ffffff);
+    color: var(--text-secondary, #4b5563);
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--text-strong, #111827);
+      background-color: var(--bg-surface-muted, #f3f4f6);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &--active {
+      border-color: var(--color-primary, #2563eb);
+      background-color: var(--bg-primary-soft, #eff6ff);
+      color: var(--color-primary-text, #1d4ed8);
+
+      &:hover:not(:disabled) {
+        background-color: var(--bg-primary-soft, #eff6ff);
+        color: var(--color-primary-text, #1d4ed8);
+      }
+    }
+
+    .icon {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin: 0;
+    }
+  }
+
+  // Nombre de la pieza bajo el cursor (solo con ratón)
+  &__hover {
+    position: absolute;
+    z-index: 1;
+    padding: 0.125rem $space-sm;
+    border-radius: $radius-sm;
+    background-color: #ffffff; // Siempre sobre el fondo oscuro del visor
+    color: #111827;
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(0.75rem, 0.75rem);
+  }
+
+  // Piezas superpuestas en el punto pulsado
+  &__candidates {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    padding: $space-sm $space-md;
+    border-radius: $radius-md;
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    animation: fadeIn 0.15s ease;
+  }
+
+  &__candidates-title {
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__candidate-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-xs;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__candidate {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-xs;
+    min-height: 2.5rem;
+    padding: $space-xs $space-md;
+    border: 1px solid var(--border-input, #d1d5db);
+    border-radius: $radius-full;
+    background-color: var(--bg-surface, #ffffff);
+    color: var(--text-primary, #1f2937);
+    font-size: $font-size-200;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--color-primary, #2563eb);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--color-primary, #2563eb);
+      background-color: var(--bg-primary-soft, #eff6ff);
+      color: var(--color-primary-text, #1d4ed8);
+      font-weight: $font-weight-semibold;
+    }
+
+    .icon {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+    }
+
+    &--cycle {
+      align-self: flex-start;
+      font-weight: $font-weight-semibold;
+    }
+  }
+
+  &__candidate-count {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+  }
+
+  &__status {
+    font-size: $font-size-300;
+    color: var(--text-primary, #1f2937);
+
+    strong {
+      color: var(--color-primary-text, #1d4ed8);
+    }
+  }
+
+  &__status-icon {
+    width: 1rem;
+    height: 1rem;
+    margin: 0 $space-xs 0 0;
+    vertical-align: -0.125rem;
+    color: var(--color-success, #15803d);
+  }
+
+  &__help {
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__fallback {
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__fallback-summary {
+    cursor: pointer;
+    padding-block: $space-xs;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  &__fallback-label {
+    display: block;
+    margin-block: $space-sm $space-xs;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+  }
+
+  &__select {
+    width: 100%;
+    max-width: 20rem;
+    min-height: 2.75rem;
+    padding: $space-sm $space-md;
+    border: 1px solid var(--border-input, #d1d5db);
+    border-radius: $radius-md;
+    background-color: var(--bg-input, #ffffff);
+    color: var(--text-primary, #1f2937);
+    font-size: $font-size-200;
+  }
+}
+
+@keyframes part-picker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

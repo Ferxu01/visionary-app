@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
@@ -15,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   selector: 'app-tests',
   templateUrl: './tests.component.html',
   imports: [
+    DatePipe,
     RouterLink,
     HasFeatureFlagDirective,
     TranslocoPipe,

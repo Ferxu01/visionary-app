@@ -228,6 +228,28 @@ $transition-base: all 0.2s ease-in-out;
     margin-top: 0.25rem;
   }
 
+  &__hint {
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-sm;
+    min-height: 2.5rem;
+    font-size: $font-size-200;
+    color: var(--text-primary, #1f2937);
+    cursor: pointer;
+  }
+
+  &__checkbox {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-primary, #2563eb);
+    cursor: pointer;
+  }
+
   // ------------------------------------------------------------------------
   // Actions Section (Botones de Acción)
   // ------------------------------------------------------------------------

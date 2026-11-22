@@ -1,0 +1,260 @@
+<header class="test-runner__topbar">
+  <div class="test-runner__topbar-row">
+    <a class="test-btn test-btn--ghost test-runner__exit" routerLink="/tests/take">
+      <app-icon name="chevron-left" />
+      <span>{{ 'EXIT_TEST' | transloco }}</span>
+    </a>
+
+    <h1 class="test-runner__title">{{ title() }}</h1>
+
+    @if (remainingSeconds() !== null) {
+      <p
+        class="test-runner__timer"
+        [class.test-runner__timer--low]="isTimeLow()"
+        [attr.aria-label]="('TIME_LEFT' | transloco) + ': ' + formattedRemaining()"
+      >
+        <span class="test-runner__timer-label">{{ 'TIME_LEFT' | transloco }}</span>
+        <span class="test-runner__timer-value" aria-hidden="true">{{ formattedRemaining() }}</span>
+      </p>
+    }
+  </div>
+
+  <div class="test-runner__progress">
+    @if (view() === 'question') {
+      <span class="test-runner__position">
+        {{ 'QUESTION' | transloco }} {{ currentIndex() + 1 }} {{ 'OF' | transloco }} {{ total() }}
+      </span>
+    }
+    <div
+      class="test-runner__progress-bar"
+      role="progressbar"
+      [attr.aria-valuenow]="answeredCount()"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="total()"
+      [attr.aria-label]="'ANSWERED_QUESTIONS' | transloco"
+    >
+      <span class="test-runner__progress-fill" [style.width.%]="progressPercent()"></span>
+    </div>
+    <span class="test-runner__progress-text">
+      {{ answeredCount() }}/{{ total() }} {{ 'ANSWERED' | transloco }}
+    </span>
+  </div>
+
+  <p class="visually-hidden" aria-live="assertive">
+    @if (timeAnnouncementKey(); as announcementKey) {
+      {{ announcementKey | transloco }}
+    }
+  </p>
+</header>
+
+<div class="test-runner__layout">
+  <main class="test-runner__main">
+    @if (view() === 'question') {
+      @if (currentQuestion(); as question) {
+        <app-question-view
+          [question]="question"
+          [selectedKey]="answers()[question.id] ?? null"
+          [showFeedback]="isPractice()"
+          [flagged]="flagged().has(question.id)"
+          (answerSelected)="handleAnswerSelected(question.id, $event)"
+          (answerCleared)="handleAnswerCleared(question.id)"
+          (flagToggled)="handleFlagToggled(question.id)"
+        />
+      }
+
+      <nav class="test-runner__pager" [attr.aria-label]="'QUESTION_NAVIGATION' | transloco">
+        <button
+          type="button"
+          class="test-btn test-btn--secondary"
+          [disabled]="isFirst()"
+          (click)="goToPrevious()"
+        >
+          <app-icon name="chevron-left" />
+          <span>{{ 'PREVIOUS' | transloco }}</span>
+        </button>
+
+        @if (isLast()) {
+          <button type="button" class="test-btn test-btn--primary" (click)="openReview()">
+            <span>{{ 'REVIEW_AND_FINISH' | transloco }}</span>
+            <app-icon name="check" />
+          </button>
+        } @else {
+          <button type="button" class="test-btn test-btn--primary" (click)="goToNext()">
+            <span>{{ 'NEXT' | transloco }}</span>
+            <app-icon name="chevron-right" />
+          </button>
+        }
+      </nav>
+
+      <p class="test-runner__shortcuts">{{ 'TEST_SHORTCUTS_HINT' | transloco }}</p>
+    } @else {
+      <!-- Revisión previa a la entrega -->
+      <section class="test-review" aria-labelledby="test-review-title">
+        <h2 id="test-review-title" class="test-review__title">
+          {{ 'REVIEW_BEFORE_SUBMIT' | transloco }}
+        </h2>
+
+        <dl class="test-review__summary">
+          <div class="test-review__stat" [class.test-review__stat--warning]="unansweredCount()">
+            <dt>{{ 'UNANSWERED' | transloco }}</dt>
+            <dd>{{ unansweredCount() }}</dd>
+          </div>
+          <div class="test-review__stat">
+            <dt>{{ 'FLAGGED' | transloco }}</dt>
+            <dd>{{ flaggedCount() }}</dd>
+          </div>
+        </dl>
+
+        @if (unansweredCount()) {
+          <p class="test-review__warning" role="alert">
+            <app-icon name="warning" />
+            {{ 'UNANSWERED_WARNING' | transloco: { count: unansweredCount() } }}
+          </p>
+        }
+
+        <ol class="test-review__list">
+          @for (chip of chips(); track chip.id) {
+            <li>
+              <button type="button" class="test-review__item" (click)="goToQuestion(chip.index)">
+                <span class="test-review__number" [attr.data-state]="chip.state">
+                  {{ chip.index + 1 }}
+                </span>
+                <span class="test-review__stem">{{ chip.stem }}</span>
+                <span class="test-review__badges">
+                  @if (chip.isFlagged) {
+                    <span class="test-badge test-badge--warning">{{ 'FLAGGED' | transloco }}</span>
+                  }
+                  @if (chip.state === 'unanswered') {
+                    <span class="test-badge">{{ 'UNANSWERED' | transloco }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+
+        <div class="test-review__actions">
+          <button
+            type="button"
+            class="test-btn test-btn--secondary"
+            (click)="unansweredCount() ? goToFirstUnanswered() : goToQuestion(currentIndex())"
+          >
+            {{ (unansweredCount() ? 'GO_TO_UNANSWERED' : 'BACK_TO_QUESTIONS') | transloco }}
+          </button>
+          <button type="button" class="test-btn test-btn--primary" (click)="submit()">
+            {{ 'SUBMIT_TEST' | transloco }}
+          </button>
+        </div>
+      </section>
+    }
+  </main>
+
+  <aside class="test-runner__aside" [attr.aria-label]="'QUESTION_NAVIGATION' | transloco">
+    <button
+      type="button"
+      class="test-runner__navigator-toggle"
+      [attr.aria-expanded]="isNavigatorOpen()"
+      aria-controls="test-runner-navigator"
+      (click)="toggleNavigator()"
+    >
+      <span>{{ 'SHOW_ALL_QUESTIONS' | transloco }}</span>
+      <app-icon
+        class="test-runner__navigator-chevron"
+        [class.test-runner__navigator-chevron--open]="isNavigatorOpen()"
+        name="chevron"
+      />
+    </button>
+
+    <div
+      id="test-runner-navigator"
+      class="test-runner__navigator"
+      [class.test-runner__navigator--open]="isNavigatorOpen()"
+    >
+      <h2 class="test-runner__navigator-title">{{ 'QUESTIONS' | transloco }}</h2>
+
+      <ol class="test-runner__chips">
+        @for (chip of chips(); track chip.id) {
+          <li>
+            <button
+              type="button"
+              class="question-chip"
+              [attr.data-state]="chip.state"
+              [class.question-chip--current]="
+                view() === 'question' && chip.index === currentIndex()
+              "
+              [class.question-chip--flagged]="chip.isFlagged"
+              [attr.aria-current]="
+                view() === 'question' && chip.index === currentIndex() ? 'step' : null
+              "
+              [attr.aria-label]="
+                ('QUESTION' | transloco) +
+                ' ' +
+                (chip.index + 1) +
+                ': ' +
+                ('CHIP_STATE_' + chip.state.toUpperCase() | transloco) +
+                (chip.isFlagged ? ', ' + ('FLAGGED' | transloco) : '')
+              "
+              (click)="goToQuestion(chip.index)"
+            >
+              {{ chip.index + 1 }}
+            </button>
+          </li>
+        }
+      </ol>
+
+      <ul class="test-runner__legend">
+        @if (isPractice()) {
+          <li>
+            <span
+              aria-hidden="true"
+              class="question-chip question-chip--legend"
+              data-state="right"
+            ></span
+            >{{ 'CHIP_STATE_RIGHT' | transloco }}
+          </li>
+          <li>
+            <span
+              aria-hidden="true"
+              class="question-chip question-chip--legend"
+              data-state="wrong"
+            ></span
+            >{{ 'CHIP_STATE_WRONG' | transloco }}
+          </li>
+        } @else {
+          <li>
+            <span
+              aria-hidden="true"
+              class="question-chip question-chip--legend"
+              data-state="answered"
+            ></span
+            >{{ 'CHIP_STATE_ANSWERED' | transloco }}
+          </li>
+        }
+        <li>
+          <span
+            aria-hidden="true"
+            class="question-chip question-chip--legend"
+            data-state="unanswered"
+          ></span
+          >{{ 'CHIP_STATE_UNANSWERED' | transloco }}
+        </li>
+        <li>
+          <span
+            aria-hidden="true"
+            class="question-chip question-chip--legend question-chip--flagged"
+            data-state="unanswered"
+          ></span
+          >{{ 'FLAGGED' | transloco }}
+        </li>
+      </ul>
+
+      <button
+        type="button"
+        class="test-btn test-btn--primary test-btn--block"
+        (click)="openReview()"
+      >
+        {{ 'REVIEW_AND_FINISH' | transloco }}
+      </button>
+    </div>
+  </aside>
+</div>

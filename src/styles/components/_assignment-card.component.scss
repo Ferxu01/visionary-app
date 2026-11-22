@@ -1,0 +1,127 @@
+@use '../abstracts' as *;
+
+// Tarjeta de un test asignado (todo el bloque es el enlace)
+.test-card {
+  display: flex;
+  flex-direction: column;
+  gap: $space-sm;
+  height: 100%;
+  padding: $space-md;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-lg;
+  background-color: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #1f2937);
+  text-decoration: none;
+  box-shadow: $shadow-sm;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-primary, #2563eb);
+    box-shadow: $shadow-md;
+    transform: translateY(-1px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
+
+  &--expired {
+    background-color: var(--bg-surface-subtle, #f9fafb);
+
+    .test-card__title {
+      color: var(--text-secondary, #4b5563);
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-sm;
+  }
+
+  &__title {
+    font-size: $font-size-300;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
+  }
+
+  &__subtitle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-xs;
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: $space-sm;
+    padding-block: $space-sm;
+    border-block: 1px solid var(--border-color, #e5e7eb);
+  }
+
+  &__detail {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    dt {
+      font-size: $font-size-100;
+      color: var(--text-muted, #6b7280);
+    }
+
+    dd {
+      margin: 0;
+      font-size: $font-size-200;
+      font-weight: $font-weight-semibold;
+      color: var(--text-primary, #1f2937);
+    }
+
+    &--urgent dd {
+      color: var(--color-danger, #b91c1c);
+    }
+  }
+
+  &__hint {
+    display: block;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-sm;
+    margin-top: auto;
+  }
+
+  &__attempts {
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+  }
+
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    color: var(--color-primary-text, #1d4ed8);
+
+    .icon {
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0;
+    }
+  }
+}

@@ -30,6 +30,13 @@
 @use 'components/selector.component';
 @use 'components/keyboard-indicator.component';
 
+@use 'components/test-controls.component';
+@use 'components/model-part-picker.component';
+@use 'components/question-view.component';
+@use 'components/test-runner.component';
+@use 'components/test-results.component';
+@use 'components/assignment-card.component';
+
 // 4. Pages
 @use 'pages/groups.scss';
 @use 'pages/tests.scss';

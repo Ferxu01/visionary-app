@@ -1,0 +1,86 @@
+@let view = card();
+<a
+  class="test-card"
+  [class.test-card--expired]="view.isExpired"
+  [routerLink]="['exam', view.id]"
+  [attr.aria-describedby]="'test-card-status-' + view.id"
+>
+  <div class="test-card__header">
+    <h3 class="test-card__title">{{ view.title }}</h3>
+    <span
+      class="test-badge"
+      [id]="'test-card-status-' + view.id"
+      [class.test-badge--success]="view.status === 'passed'"
+      [class.test-badge--danger]="view.status === 'failed'"
+      [class.test-badge--muted]="view.status === 'expired'"
+    >
+      {{ statusLabelKey() | transloco }}
+    </span>
+  </div>
+
+  @if (view.groupName || view.section) {
+    <p class="test-card__subtitle">
+      @if (view.groupName) {
+        <span>{{ view.groupName }}</span>
+      }
+      @if (view.groupName && view.section) {
+        <span aria-hidden="true">·</span>
+      }
+      @if (view.section) {
+        <span>{{ view.section }}</span>
+      }
+    </p>
+  }
+
+  <dl class="test-card__details">
+    <div class="test-card__detail">
+      <dt>{{ 'QUESTIONS' | transloco }}</dt>
+      <dd>{{ view.questionsCount }}</dd>
+    </div>
+    <div class="test-card__detail">
+      <dt>{{ 'TIME_LIMIT' | transloco }}</dt>
+      <dd>
+        @if (view.timeLimitMinutes) {
+          {{ 'MINUTES_SHORT' | transloco: { minutes: view.timeLimitMinutes } }}
+        } @else {
+          {{ 'NO_TIME_LIMIT' | transloco }}
+        }
+      </dd>
+    </div>
+    <div class="test-card__detail" [class.test-card__detail--urgent]="isUrgent()">
+      <dt>{{ 'LIMIT_DATE' | transloco }}</dt>
+      <dd>
+        @if (view.deadline; as deadline) {
+          {{ deadline | date: 'dd/MM/yyyy' }}
+          @if (view.isExpired) {
+            <span class="test-card__hint">({{ 'DEADLINE_PASSED' | transloco }})</span>
+          } @else if (view.daysLeft !== null && isUrgent()) {
+            <span class="test-card__hint">
+              ({{
+                (view.daysLeft === 0 ? 'DUE_TODAY' : 'DAYS_LEFT')
+                  | transloco: { days: view.daysLeft }
+              }})
+            </span>
+          }
+        } @else {
+          {{ 'NO_LIMIT_DATE' | transloco }}
+        }
+      </dd>
+    </div>
+  </dl>
+
+  <div class="test-card__footer">
+    <p class="test-card__attempts">
+      @if (view.attempts) {
+        {{ 'ATTEMPTS_COUNT' | transloco: { count: view.attempts } }} ·
+        {{ 'BEST_MARK' | transloco }}: <strong>{{ view.bestMark }}</strong>
+      } @else {
+        {{ 'NO_ATTEMPTS' | transloco }}
+      }
+    </p>
+    <span class="test-card__action">
+      {{ actionLabelKey() | transloco }}
+      <app-icon name="chevron-right" />
+    </span>
+  </div>
+</a>

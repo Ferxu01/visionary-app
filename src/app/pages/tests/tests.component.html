@@ -79,7 +79,11 @@
       </ng-template>
 
       <ng-template #rowCellTemplate let-assignedTest>
-        {{ 'NO_LIMIT_DATE' | transloco }}
+        {{
+          assignedTest.test.date
+            ? (assignedTest.test.date | date: 'dd/MM/yyyy')
+            : ('NO_LIMIT_DATE' | transloco)
+        }}
       </ng-template>
 
       <ng-template #rowCellTemplate let-assignedTest>
