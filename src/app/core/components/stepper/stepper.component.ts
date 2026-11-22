@@ -39,6 +39,12 @@ export class StepperComponent {
     this.goToStep(this.currentStep() - 1);
   }
 
+  /** Solo se puede volver a pasos ya completados desde la cabecera. */
+  protected onStepClick(index: number): void {
+    if (index >= this.currentStep()) return;
+    this.goToStep(index);
+  }
+
   private goToStep(index: number): void {
     const isOutOfBounds = index < 0 || index >= this.steps().length;
     if (isOutOfBounds) return;

@@ -6,13 +6,21 @@ export interface HasUnsavedChanges {
   unsavedChangesModal: Signal<ModalComponent | undefined>;
   hasUnsavedChanges(): boolean;
   allowNavigation: boolean;
+  /** Destino de la navegación bloqueada, para retomarla si el usuario confirma la salida. */
+  blockedNavigationUrl?: string;
 }
 
-export const canDeactivateFormGuard: CanDeactivateFn<HasUnsavedChanges> = (component) => {
+export const canDeactivateFormGuard: CanDeactivateFn<HasUnsavedChanges> = (
+  component,
+  _currentRoute,
+  _currentState,
+  nextState,
+) => {
   if (!component.hasUnsavedChanges() || component.allowNavigation) {
     return true;
   }
 
+  component.blockedNavigationUrl = nextState.url;
   const modal = component.unsavedChangesModal();
   if (modal) {
     modal?.open();

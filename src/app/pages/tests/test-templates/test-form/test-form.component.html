@@ -1,609 +1,732 @@
 <div class="test-form">
   <header class="test-form__header">
-    <div class="test-form__header-main">
-      <nav class="groups__breadcrumb">
-        <app-link link=".." [title]="'BACK' | transloco" />
-      </nav>
-      <h1 class="test-form__title">
-        {{ (isEditingTest() ? 'EDIT_TEST_TEMPLATE' : 'CREATE_TEST_TEMPLATE') | transloco }}
-      </h1>
-    </div>
+    <nav class="test-form__breadcrumb">
+      <app-link link=".." [title]="'BACK' | transloco" />
+    </nav>
+    <h1 class="test-form__title">
+      {{ (isEditingTest ? 'EDIT_TEST_TEMPLATE' : 'CREATE_TEST_TEMPLATE') | transloco }}
+    </h1>
   </header>
 
-  <main class="groups__main">
+  <main class="test-form__main">
     <app-stepper #stepper [stepsConfig]="formSteps">
+      <!-- ─── Paso 1: información ─── -->
       <ng-template #stepItem>
-        <div class="test-form__step-content">
-          <form [formGroup]="testInfoForm" (ngSubmit)="stepper.next()" class="test-form__form">
-            <h3 class="test-form__step-title">{{ 'NEW_TEST_INFO' | transloco }}</h3>
+        <form [formGroup]="testInfoForm" (ngSubmit)="stepper.next()" class="test-form__form">
+          <h2 class="test-form__step-title">
+            {{ (isEditingTest ? 'TEST_INFO' : 'NEW_TEST_INFO') | transloco }}
+          </h2>
 
-            <div class="test-form__grid">
-              <div class="test-form__field-group">
-                <label for="title" class="test-form__label">{{ 'TITLE' | transloco }}</label>
-                <input
-                  id="title"
-                  type="text"
-                  class="test-form__input"
-                  formControlName="title"
-                  [placeholder]="'TITLE_INPUT_PLACEHOLDER' | transloco"
-                />
-                @if (
-                  testInfoForm.get('title')?.touched &&
-                  testInfoForm.get('title')?.hasError('required')
-                ) {
-                  <span class="test-form__error-message">
-                    {{ 'REQUIRED_TITLE_MESSAGE' | transloco }}
-                  </span>
-                }
-              </div>
-
-              <div class="test-form__field-group">
-                <label for="section" class="test-form__label">{{ 'SECTION' | transloco }}</label>
-                <input
-                  id="section"
-                  type="text"
-                  class="test-form__input"
-                  formControlName="section"
-                />
-              </div>
-            </div>
-
-            <div class="test-form__grid">
-              <div class="test-form__field-group">
-                <label for="numQuestions" class="test-form__label">
-                  {{ 'QUESTIONS_QUANTITY' | transloco }}
-                </label>
-                <input
-                  id="numQuestions"
-                  inputmode="numeric"
-                  type="number"
-                  min="0"
-                  class="test-form__input"
-                  formControlName="numQuestions"
-                />
-              </div>
-
-              <div class="test-form__field-group">
-                <label for="date" class="test-form__label">{{ 'LIMIT_DATE' | transloco }}</label>
-                <input
-                  id="date"
-                  type="date"
-                  class="test-form__input"
-                  formControlName="date"
-                  (change)="(null)"
-                />
-                @if (
-                  testInfoForm.get('date')?.touched &&
-                  testInfoForm.get('date')?.hasError('fechaInvalida')
-                ) {
-                  <span class="test-form__error-message">
-                    {{ 'DATE_MUST_BE_LATER_THAN_TODAY' | transloco }}
-                  </span>
-                }
-              </div>
-            </div>
-
-            <div class="test-form__grid">
-              <div class="test-form__field-group">
-                <label for="timeLimitMinutes" class="test-form__label">
-                  {{ 'TIME_LIMIT_MINUTES' | transloco }}
-                </label>
-                <input
-                  id="timeLimitMinutes"
-                  inputmode="numeric"
-                  type="number"
-                  min="1"
-                  class="test-form__input"
-                  formControlName="timeLimitMinutes"
-                  [placeholder]="'NO_TIME_LIMIT' | transloco"
-                  aria-describedby="timeLimitMinutes-hint"
-                />
-                <span id="timeLimitMinutes-hint" class="test-form__hint">
-                  {{ 'TIME_LIMIT_HINT' | transloco }}
+          <div class="test-form__grid">
+            <div class="test-form__field">
+              <label for="title" class="test-form__label test-form__label--required">
+                {{ 'TITLE' | transloco }}
+              </label>
+              <input
+                id="title"
+                type="text"
+                class="test-form__input"
+                formControlName="title"
+                autocomplete="off"
+                [placeholder]="'TITLE_INPUT_PLACEHOLDER' | transloco"
+                [attr.aria-invalid]="
+                  testInfoForm.controls.title.touched && testInfoForm.controls.title.invalid
+                "
+              />
+              @if (testInfoForm.controls.title.touched && testInfoForm.controls.title.invalid) {
+                <span class="test-form__error" role="alert">
+                  {{ 'REQUIRED_TITLE_MESSAGE' | transloco }}
                 </span>
-                @if (testInfoForm.get('timeLimitMinutes')?.hasError('min')) {
-                  <span class="test-form__error-message" role="alert">
-                    {{ 'TIME_LIMIT_MIN_ERROR' | transloco }}
-                  </span>
+              }
+            </div>
+
+            <div class="test-form__field">
+              <label for="section" class="test-form__label">{{ 'SECTION' | transloco }}</label>
+              <input
+                id="section"
+                type="text"
+                class="test-form__input"
+                formControlName="section"
+                list="section-suggestions"
+                autocomplete="off"
+                aria-describedby="section-hint"
+              />
+              <datalist id="section-suggestions">
+                @for (section of sectionSuggestions; track section) {
+                  <option [value]="section"></option>
                 }
-              </div>
-
-              <div class="test-form__field-group">
-                <span class="test-form__label">{{ 'ANSWERS_REVIEW' | transloco }}</span>
-                <label class="test-form__checkbox-label" for="showCorrectAnswers">
-                  <input
-                    id="showCorrectAnswers"
-                    type="checkbox"
-                    class="test-form__checkbox"
-                    formControlName="showCorrectAnswers"
-                  />
-                  {{ 'SHOW_CORRECT_ANSWERS_TO_STUDENTS' | transloco }}
-                </label>
-              </div>
+              </datalist>
+              <span id="section-hint" class="test-form__hint">
+                {{ 'SECTION_HINT' | transloco }}
+              </span>
             </div>
 
-            <div class="test-form__actions test-form__actions--right">
-              <button
-                [disabled]="testInfoForm.invalid"
-                type="submit"
-                class="test-form__btn test-form__btn--primary"
-              >
-                {{ 'NEXT' | transloco }}
-              </button>
+            <div class="test-form__field">
+              <label for="date" class="test-form__label">{{ 'LIMIT_DATE' | transloco }}</label>
+              <input
+                id="date"
+                type="date"
+                class="test-form__input"
+                formControlName="date"
+                [min]="minDate"
+                aria-describedby="date-hint"
+                [attr.aria-invalid]="testInfoForm.controls.date.invalid"
+              />
+              <span id="date-hint" class="test-form__hint">
+                {{ 'LIMIT_DATE_HINT' | transloco }}
+              </span>
+              @if (testInfoForm.controls.date.hasError('pastDate')) {
+                <span class="test-form__error" role="alert">
+                  {{ 'DATE_MUST_BE_LATER_THAN_TODAY' | transloco }}
+                </span>
+              }
             </div>
-          </form>
-        </div>
+
+            <div class="test-form__field">
+              <label for="timeLimitMinutes" class="test-form__label">
+                {{ 'TIME_LIMIT_MINUTES' | transloco }}
+              </label>
+              <input
+                id="timeLimitMinutes"
+                inputmode="numeric"
+                type="number"
+                min="1"
+                class="test-form__input"
+                formControlName="timeLimitMinutes"
+                [placeholder]="'NO_TIME_LIMIT' | transloco"
+                aria-describedby="timeLimitMinutes-hint"
+                [attr.aria-invalid]="testInfoForm.controls.timeLimitMinutes.invalid"
+              />
+              <span id="timeLimitMinutes-hint" class="test-form__hint">
+                {{ 'TIME_LIMIT_HINT' | transloco }}
+              </span>
+              @if (testInfoForm.controls.timeLimitMinutes.hasError('min')) {
+                <span class="test-form__error" role="alert">
+                  {{ 'TIME_LIMIT_MIN_ERROR' | transloco }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <fieldset class="test-form__fieldset">
+            <legend class="test-form__label">{{ 'ANSWERS_REVIEW' | transloco }}</legend>
+            <label class="test-form__checkbox-label" for="showCorrectAnswers">
+              <input
+                id="showCorrectAnswers"
+                type="checkbox"
+                class="test-form__checkbox"
+                formControlName="showCorrectAnswers"
+              />
+              {{ 'SHOW_CORRECT_ANSWERS_TO_STUDENTS' | transloco }}
+            </label>
+          </fieldset>
+
+          <div class="test-form__actions test-form__actions--end">
+            <button
+              type="submit"
+              class="test-form__btn test-form__btn--primary"
+              [disabled]="testInfoForm.invalid"
+            >
+              {{ 'NEXT' | transloco }}
+              <app-icon class="test-form__btn-icon" name="chevron-right" />
+            </button>
+          </div>
+        </form>
       </ng-template>
 
+      <!-- ─── Paso 2: preguntas ─── -->
       <ng-template #stepItem>
-        <div class="test-form__questions">
-          @if (showQuestionForm()) {
-            <!-- ========================================== -->
-            <!-- 1. FORMULARIO PARA AÑADIR/EDITAR LA PREGUNTA -->
-            <!-- ========================================== -->
-            <div class="test-form__question-form">
-              <form [formGroup]="questionForm" (ngSubmit)="handleQuestionSubmit()">
-                <h3 class="test-form__step-title">
-                  {{ (isEditingQuestion() ? 'EDIT_QUESTION' : 'NEW_QUESTION') | transloco }}
-                </h3>
+        <div class="test-form__step">
+          <div class="test-form__step-header">
+            <h2 class="test-form__step-title">
+              {{ 'QUESTIONS' | transloco }}
+              <span class="test-form__badge">{{ testQuestions().length }}</span>
+            </h2>
+            @if (!showQuestionForm() && testQuestions().length) {
+              <button
+                type="button"
+                class="test-form__btn test-form__btn--primary"
+                (click)="onAddQuestion()"
+              >
+                <app-icon class="test-form__btn-icon" name="plus" />
+                {{ 'ADD_QUESTION' | transloco }}
+              </button>
+            }
+          </div>
 
-                <div class="test-form__field-group">
-                  <label for="stem" class="test-form__label">
-                    {{ 'QUESTION_STEM' | transloco }}
+          @if (showQuestionForm()) {
+            <form
+              class="test-form__question-form"
+              [formGroup]="questionForm"
+              (ngSubmit)="onSubmitQuestion()"
+            >
+              <h3 class="test-form__subtitle">
+                {{ (isEditingQuestion() ? 'EDIT_QUESTION' : 'NEW_QUESTION') | transloco }}
+              </h3>
+
+              <div class="test-form__field">
+                <label for="stem" class="test-form__label test-form__label--required">
+                  {{ 'QUESTION_STEM' | transloco }}
+                </label>
+                <textarea
+                  id="stem"
+                  rows="3"
+                  class="test-form__input test-form__input--textarea"
+                  formControlName="stem"
+                  [placeholder]="'QUESTION_STEM_PLACEHOLDER' | transloco"
+                  [attr.aria-invalid]="
+                    questionForm.controls.stem.touched && questionForm.controls.stem.invalid
+                  "
+                ></textarea>
+                @if (questionForm.controls.stem.touched && questionForm.controls.stem.invalid) {
+                  <span class="test-form__error" role="alert">
+                    {{ 'STEM_REQUIRED_MESSAGE' | transloco }}
+                  </span>
+                }
+              </div>
+
+              <fieldset class="test-form__fieldset">
+                <legend class="test-form__label">{{ 'QUESTION_TYPE' | transloco }}</legend>
+                <div class="test-form__choice-group">
+                  <label class="test-form__choice">
+                    <input
+                      type="radio"
+                      class="test-form__radio"
+                      formControlName="type"
+                      [value]="questionType.TRUE_FALSE"
+                    />
+                    {{ 'TRUE_FALSE' | transloco }}
                   </label>
-                  <input
-                    type="text"
-                    id="stem"
-                    class="test-form__input"
-                    formControlName="stem"
-                    [placeholder]="'QUESTION_STEM_PLACEHOLDER' | transloco"
-                  />
+                  <label class="test-form__choice">
+                    <input
+                      type="radio"
+                      class="test-form__radio"
+                      formControlName="type"
+                      [value]="questionType.MULTIPLE_OPTION"
+                    />
+                    {{ 'MULTIPLE_OPTION' | transloco }}
+                  </label>
+                  <label class="test-form__choice">
+                    <input
+                      type="radio"
+                      class="test-form__radio"
+                      formControlName="type"
+                      [value]="questionType.MODEL_SELECTION"
+                    />
+                    {{ 'PART_SELECTION' | transloco }}
+                  </label>
+                </div>
+              </fieldset>
+
+              @switch (questionForm.controls.type.value) {
+                @case (questionType.TRUE_FALSE) {
+                  <fieldset class="test-form__fieldset">
+                    <legend class="test-form__label test-form__label--required">
+                      {{ 'RIGHT_ANSWER' | transloco }}
+                    </legend>
+                    <div class="test-form__choice-group">
+                      <label class="test-form__choice">
+                        <input
+                          type="radio"
+                          class="test-form__radio"
+                          formControlName="rightAnswer"
+                          value="Verdadero"
+                        />
+                        {{ 'TRUE' | transloco }}
+                      </label>
+                      <label class="test-form__choice">
+                        <input
+                          type="radio"
+                          class="test-form__radio"
+                          formControlName="rightAnswer"
+                          value="Falso"
+                        />
+                        {{ 'FALSE' | transloco }}
+                      </label>
+                    </div>
+                    @if (
+                      questionForm.controls.rightAnswer.touched &&
+                      questionForm.controls.rightAnswer.invalid
+                    ) {
+                      <span class="test-form__error" role="alert">
+                        {{ 'RIGHT_ANSWER_REQUIRED_MESSAGE' | transloco }}
+                      </span>
+                    }
+                  </fieldset>
+                }
+
+                @case (questionType.MULTIPLE_OPTION) {
+                  <div class="test-form__field">
+                    <label for="rightAnswer" class="test-form__label test-form__label--required">
+                      {{ 'RIGHT_ANSWER' | transloco }}
+                    </label>
+                    <input
+                      id="rightAnswer"
+                      type="text"
+                      class="test-form__input test-form__input--success"
+                      formControlName="rightAnswer"
+                      autocomplete="off"
+                      [placeholder]="'RIGHT_ANSWER_PLACEHOLDER' | transloco"
+                    />
+                  </div>
+                  <div class="test-form__grid test-form__grid--3">
+                    <div class="test-form__field">
+                      <label for="wrongAnswer1" class="test-form__label test-form__label--required">
+                        {{ 'WRONG_ANSWER_1' | transloco }}
+                      </label>
+                      <input
+                        id="wrongAnswer1"
+                        type="text"
+                        class="test-form__input"
+                        formControlName="wrongAnswer1"
+                        autocomplete="off"
+                      />
+                    </div>
+                    <div class="test-form__field">
+                      <label for="wrongAnswer2" class="test-form__label test-form__label--required">
+                        {{ 'WRONG_ANSWER_2' | transloco }}
+                      </label>
+                      <input
+                        id="wrongAnswer2"
+                        type="text"
+                        class="test-form__input"
+                        formControlName="wrongAnswer2"
+                        autocomplete="off"
+                      />
+                    </div>
+                    <div class="test-form__field">
+                      <label for="wrongAnswer3" class="test-form__label test-form__label--required">
+                        {{ 'WRONG_ANSWER_3' | transloco }}
+                      </label>
+                      <input
+                        id="wrongAnswer3"
+                        type="text"
+                        class="test-form__input"
+                        formControlName="wrongAnswer3"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
                   @if (
-                    questionForm.get('stem')?.touched &&
-                    questionForm.get('stem')?.hasError('required')
+                    (questionForm.controls.rightAnswer.touched &&
+                      questionForm.controls.rightAnswer.invalid) ||
+                    (questionForm.controls.wrongAnswer1.touched &&
+                      questionForm.controls.wrongAnswer1.invalid) ||
+                    (questionForm.controls.wrongAnswer2.touched &&
+                      questionForm.controls.wrongAnswer2.invalid) ||
+                    (questionForm.controls.wrongAnswer3.touched &&
+                      questionForm.controls.wrongAnswer3.invalid)
                   ) {
-                    <span class="test-form__error-message">
-                      {{ 'STEM_INPUT_PLACEHOLDER' | transloco }}
+                    <span class="test-form__error" role="alert">
+                      {{ 'ANSWERS_REQUIRED_MESSAGE' | transloco }}
                     </span>
                   }
-                </div>
-                <div class="test-form__field-group">
-                  <span class="test-form__label">{{ 'QUESTION_TYPE' | transloco }}</span>
-                  <div class="test-form__radio-group">
-                    <label class="test-form__radio-label">
-                      <input
-                        type="radio"
-                        formControlName="type"
-                        [value]="0"
-                        class="test-form__radio"
-                        checked
-                      />
-                      {{ 'TRUE_FALSE' | transloco }}
-                    </label>
-                    <label class="test-form__radio-label">
-                      <input
-                        type="radio"
-                        formControlName="type"
-                        [value]="1"
-                        class="test-form__radio"
-                      />
-                      {{ 'MULTIPLE_OPTION' | transloco }}
-                    </label>
-                    <label class="test-form__radio-label">
-                      <input
-                        type="radio"
-                        formControlName="type"
-                        [value]="2"
-                        class="test-form__radio"
-                      />
-                      {{ 'PART_SELECTION' | transloco }}
-                    </label>
-                  </div>
-                </div>
-
-                <div class="test-form__conditional-section">
-                  @switch (questionForm.get('type')?.value) {
-                    <!-- CASO 0: Verdadero / Falso -->
-                    @case (questionType.TRUE_FALSE) {
-                      <div class="test-form__group">
-                        <span class="test-form__label">{{ 'RIGHT_ANSWER' | transloco }}</span>
-                        <div class="test-form__radio-group">
-                          <label class="test-form__radio-label">
-                            <input
-                              type="radio"
-                              formControlName="rightAnswer"
-                              value="Verdadero"
-                              class="test-form__radio"
-                            />
-                            {{ 'TRUE' | transloco }}
-                          </label>
-                          <label class="test-form__radio-label">
-                            <input
-                              type="radio"
-                              formControlName="rightAnswer"
-                              value="Falso"
-                              class="test-form__radio"
-                            />
-                            {{ 'FALSE' | transloco }}
-                          </label>
-                        </div>
-                      </div>
-                    }
-
-                    <!-- CASO 1: Opción Múltiple -->
-                    @case (questionType.MULTIPLE_OPTION) {
-                      <div class="test-form__group">
-                        <label for="rightAnswer" class="test-form__label">
-                          {{ 'RIGHT_ANSWER' | transloco }}
-                        </label>
-                        <input
-                          type="text"
-                          id="rightAnswer"
-                          class="test-form__input"
-                          formControlName="rightAnswer"
-                          placeholder="La única alternativa verdadera"
-                        />
-                      </div>
-                      <div class="test-form__grid">
-                        <div class="test-form__group">
-                          <label for="wrongAnswer1" class="test-form__label">
-                            {{ 'WRONG_ANSWER_1' | transloco }}
-                          </label>
-                          <input
-                            type="text"
-                            id="wrongAnswer1"
-                            formControlName="wrongAnswer1"
-                            class="test-form__input"
-                          />
-                        </div>
-                        <div class="test-form__group">
-                          <label for="wrongAnswer2" class="test-form__label">
-                            {{ 'WRONG_ANSWER_2' | transloco }}
-                          </label>
-                          <input
-                            type="text"
-                            id="wrongAnswer2"
-                            formControlName="wrongAnswer2"
-                            class="test-form__input"
-                          />
-                        </div>
-                        <div class="test-form__group">
-                          <label for="wrongAnswer3" class="test-form__label">
-                            {{ 'WRONG_ANSWER_3' | transloco }}
-                          </label>
-                          <input
-                            type="text"
-                            id="wrongAnswer3"
-                            formControlName="wrongAnswer3"
-                            class="test-form__input"
-                          />
-                        </div>
-                      </div>
-                    }
-
-                    <!-- CASO 2: Selección de Partes -->
-                    @case (questionType.MODEL_SELECTION) {
-                      <div class="test-form__grid">
-                        <div class="test-form__group">
-                          <label for="modelType" class="test-form__label">
-                            {{ 'CUT' | transloco }}
-                          </label>
-                          <select
-                            id="modelType"
-                            class="test-form__select"
-                            formControlName="modelType"
-                          >
-                            @for (modelType of modelTypes; track modelType) {
-                              <option [value]="modelType">
-                                {{ modelTypeLabelKeys[modelType] | transloco }}
-                              </option>
-                            }
-                          </select>
-                        </div>
-                        <div class="test-form__group">
-                          <label for="rightEyePart" class="test-form__label">
-                            {{ 'RIGHT_EYE_STRUCTURE' | transloco }}
-                          </label>
-                          <select
-                            id="rightEyePart"
-                            class="test-form__select"
-                            formControlName="rightAnswer"
-                          >
-                            <option value="" disabled>{{ 'CHOOSE_STRUCTURE' | transloco }}</option>
-                            @for (part of selectableParts(); track part) {
-                              <option [value]="part">
-                                {{ eyePartLabelKey(part) | transloco }}
-                              </option>
-                            }
-                          </select>
-                        </div>
-                      </div>
-                      <p class="test-form__hint">{{ 'MODEL_QUESTION_HINT' | transloco }}</p>
-                      <label class="test-form__checkbox-label" for="showPartNames">
-                        <input
-                          id="showPartNames"
-                          type="checkbox"
-                          class="test-form__checkbox"
-                          formControlName="showPartNames"
-                        />
-                        {{ 'SHOW_PART_NAMES' | transloco }}
-                      </label>
-                      <p class="test-form__hint">{{ 'SHOW_PART_NAMES_HINT' | transloco }}</p>
-                    }
+                  @if (questionForm.hasError('duplicatedAnswers')) {
+                    <span class="test-form__error" role="alert">
+                      {{ 'DUPLICATED_ANSWERS_MESSAGE' | transloco }}
+                    </span>
                   }
-                </div>
-                <div class="test-form__actions">
-                  <button
-                    type="button"
-                    class="test-form__btn test-form__btn--secondary"
-                    (click)="closeQuestionForm()"
-                  >
-                    {{ 'CANCEL' | transloco }}
-                  </button>
-                  <button
-                    [disabled]="questionForm.invalid || !isQuestionAnswerValid()"
-                    type="submit"
-                    class="test-form__btn test-form__btn--primary"
-                  >
-                    {{ (isEditingQuestion() ? 'EDIT' : 'ADD') | transloco }}
-                  </button>
-                </div>
-              </form>
-            </div>
-          } @else {
-            <div class="test-form__questions-list">
-              @for (question of testQuestions(); track question.id) {
-                <article class="question-card">
-                  <div class="question-card__header">
-                    <h3 class="question-card__title">
-                      {{ 'QUESTION' | transloco }}
-                      {{ $index + 1 }}
-                      <span class="question-card__asterisk">*</span>
-                    </h3>
+                }
 
-                    <div class="">
-                      <button
-                        type="button"
-                        class="table__btn-action table__btn-action--edit"
-                        [title]="'EDIT_QUESTION' | transloco"
-                        (click)="openEditQuestionForm(question.id)"
+                @case (questionType.MODEL_SELECTION) {
+                  <div class="test-form__grid">
+                    <div class="test-form__field">
+                      <label for="modelType" class="test-form__label">
+                        {{ 'CUT' | transloco }}
+                      </label>
+                      <select id="modelType" class="test-form__input" formControlName="modelType">
+                        @for (modelType of modelTypes; track modelType) {
+                          <option [value]="modelType">
+                            {{ modelTypeLabelKeys[modelType] | transloco }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <div class="test-form__field">
+                      <label for="rightEyePart" class="test-form__label test-form__label--required">
+                        {{ 'RIGHT_EYE_STRUCTURE' | transloco }}
+                      </label>
+                      <select
+                        id="rightEyePart"
+                        class="test-form__input"
+                        formControlName="rightAnswer"
                       >
-                        <app-icon class="groups__icon" name="edit" />
-                      </button>
-
-                      <button
-                        type="button"
-                        class="table__btn-action table__btn-action--danger"
-                        [title]="'DELETE_QUESTION' | transloco"
-                        (click)="removeQuestion(question.id)"
-                      >
-                        <app-icon class="groups__icon icon--danger" name="trash" />
-                      </button>
+                        <option value="" disabled>{{ 'CHOOSE_STRUCTURE' | transloco }}</option>
+                        @for (part of selectableParts(); track part) {
+                          <option [value]="part">{{ eyePartLabelKey(part) | transloco }}</option>
+                        }
+                      </select>
+                      @if (questionForm.controls.rightAnswer.touched && !isQuestionAnswerValid()) {
+                        <span class="test-form__error" role="alert">
+                          {{ 'RIGHT_ANSWER_REQUIRED_MESSAGE' | transloco }}
+                        </span>
+                      }
                     </div>
                   </div>
+                  <p class="test-form__hint">{{ 'MODEL_QUESTION_HINT' | transloco }}</p>
+                  <div class="test-form__field">
+                    <label class="test-form__checkbox-label" for="showPartNames">
+                      <input
+                        id="showPartNames"
+                        type="checkbox"
+                        class="test-form__checkbox"
+                        formControlName="showPartNames"
+                        aria-describedby="showPartNames-hint"
+                      />
+                      {{ 'SHOW_PART_NAMES' | transloco }}
+                    </label>
+                    <p id="showPartNames-hint" class="test-form__hint">
+                      {{ 'SHOW_PART_NAMES_HINT' | transloco }}
+                    </p>
+                  </div>
+                }
+              }
 
-                  <div class="question-card__body">
-                    <div class="question-card__content">
-                      <p class="question-card__text">
-                        {{ 'QUESTION' | transloco }}:
-                        <span class="question-card__subtext question-card__subtext--block">
-                          {{ question.stem }}
-                        </span>
-                      </p>
-
+              <div class="test-form__actions test-form__actions--end">
+                <button
+                  type="button"
+                  class="test-form__btn test-form__btn--secondary"
+                  (click)="onCancelQuestion()"
+                >
+                  {{ 'CANCEL' | transloco }}
+                </button>
+                <button
+                  type="submit"
+                  class="test-form__btn test-form__btn--primary"
+                  [disabled]="!canSubmitQuestion()"
+                >
+                  {{ (isEditingQuestion() ? 'SAVE_CHANGES' : 'ADD_QUESTION') | transloco }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <ol class="test-form__question-list">
+              @for (
+                question of testQuestions();
+                track question.id;
+                let index = $index, first = $first, last = $last
+              ) {
+                <li class="question-card">
+                  <header class="question-card__header">
+                    <span class="question-card__number">{{ index + 1 }}</span>
+                    <span
+                      class="question-card__type"
+                      [class.question-card__type--model]="
+                        question.type === questionType.MODEL_SELECTION
+                      "
+                    >
                       @switch (question.type) {
                         @case (questionType.TRUE_FALSE) {
-                          <p class="question-card__text">
-                            {{ 'TYPE' | transloco }}:
-                            <span class="question-card__subtext">
-                              {{ 'TRUE_FALSE_ABBREVIATION' | transloco }}
-                            </span>
-                          </p>
+                          {{ 'TRUE_FALSE' | transloco }}
                         }
-
                         @case (questionType.MULTIPLE_OPTION) {
-                          <p class="question-card__text">
-                            {{ 'TYPE' | transloco }}:
-                            <span class="question-card__subtext">
-                              {{ 'MULTIPLE_OPTION' | transloco }}
-                            </span>
-                          </p>
+                          {{ 'MULTIPLE_OPTION' | transloco }}
                         }
-
                         @case (questionType.MODEL_SELECTION) {
-                          <p class="question-card__text">
-                            {{ 'TYPE' | transloco }}:
-                            <span class="question-card__subtext">
-                              {{ 'PART_SELECTION' | transloco }}
-                              <!-- '3D_SELECTION' | transloco -->
-                            </span>
-                          </p>
+                          {{ '3D_SELECTION' | transloco }}
                         }
                       }
+                    </span>
 
-                      <p class="question-card__text">
-                        {{ 'RIGHT_ANSWER' | transloco }}:
-                        <span
-                          class="question-card__subtext question-card__subtext--block question-card__subtext--success"
-                        >
-                          @if (question.type === questionType.MODEL_SELECTION) {
-                            {{ eyePartLabelKey(question.rightAnswer) | transloco }}
-                            ({{ modelTypeLabelKeys[question.modelType] | transloco }})
-                          } @else {
-                            {{ question.rightAnswer }}
-                          }
-                        </span>
-                      </p>
-
-                      @if (question.type === 1) {
-                        <div class="question-card__group">
-                          <p class="question-card__text">
-                            {{ 'WRONG' | transloco }} 1:
-                            <span class="question-card__subtext question-card__subtext--block">
-                              {{ question.wrongAnswer1 }}
-                            </span>
-                          </p>
-                          <p class="question-card__text">
-                            {{ 'WRONG' | transloco }} 2:
-                            <span class="question-card__subtext question-card__subtext--block">
-                              {{ question.wrongAnswer2 }}
-                            </span>
-                          </p>
-                          <p class="question-card__text">
-                            {{ 'WRONG' | transloco }} 3:
-                            <span class="question-card__subtext question-card__subtext--block">
-                              {{ question.wrongAnswer3 }}
-                            </span>
-                          </p>
-                        </div>
-                      }
-                    </div>
-
-                    <div class="question-card__footer">
-                      <!-- <button
+                    <div class="question-card__actions">
+                      <button
                         type="button"
-                        class="question-card__delete-btn"
-                        [title]="'Eliminar' | transloco"
-                        (click)="(null)"
+                        class="question-card__action"
+                        [disabled]="first"
+                        [title]="'MOVE_QUESTION_UP' | transloco"
+                        [attr.aria-label]="'MOVE_QUESTION_UP' | transloco"
+                        (click)="onMoveQuestion(index, -1)"
                       >
-                        <svg
-                          class="groups__icon"
-                          xmlns="http://w3.org"
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                          <circle cx="9" cy="7" r="4" />
-                          <line x1="16" y1="11" x2="22" y2="11" />
-                        </svg>
-                      </button> -->
+                        <app-icon
+                          class="question-card__icon question-card__icon--up"
+                          name="chevron-left"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        class="question-card__action"
+                        [disabled]="last"
+                        [title]="'MOVE_QUESTION_DOWN' | transloco"
+                        [attr.aria-label]="'MOVE_QUESTION_DOWN' | transloco"
+                        (click)="onMoveQuestion(index, 1)"
+                      >
+                        <app-icon
+                          class="question-card__icon question-card__icon--down"
+                          name="chevron-left"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        class="question-card__action"
+                        [title]="'DUPLICATE_QUESTION' | transloco"
+                        [attr.aria-label]="'DUPLICATE_QUESTION' | transloco"
+                        (click)="onDuplicateQuestion(question.id)"
+                      >
+                        <app-icon class="question-card__icon" name="copy" />
+                      </button>
+                      <button
+                        type="button"
+                        class="question-card__action"
+                        [title]="'EDIT_QUESTION' | transloco"
+                        [attr.aria-label]="'EDIT_QUESTION' | transloco"
+                        (click)="onEditQuestion(question.id)"
+                      >
+                        <app-icon class="question-card__icon" name="edit" />
+                      </button>
+                      <button
+                        type="button"
+                        class="question-card__action question-card__action--danger"
+                        [title]="'DELETE_QUESTION' | transloco"
+                        [attr.aria-label]="'DELETE_QUESTION' | transloco"
+                        (click)="onRequestDeleteQuestion(question.id)"
+                      >
+                        <app-icon class="question-card__icon" name="trash" />
+                      </button>
                     </div>
-                  </div>
-                </article>
-              } @empty {
-                <div class="test-form__empty-state">
-                  <app-icon class="test-form__empty-icon" name="test" />
-                  <p class="test-form__empty-text">
-                    {{ 'NO_QUESTIONS_YET' | transloco }}
-                  </p>
+                  </header>
 
-                  <div class="test-form__empty-action">
-                    <button
-                      type="button"
-                      class="test-form__btn test-form__btn--primary"
-                      (click)="showQuestionForm.set(true)"
-                    >
-                      {{ 'ADD_QUESTION' | transloco }}
-                    </button>
-                  </div>
-                </div>
-              }
-              @if (testQuestions().length) {
-                <div class="test-form__empty-action">
+                  <p class="question-card__stem">{{ question.stem }}</p>
+
+                  <ul class="question-card__answers">
+                    <li class="question-card__answer question-card__answer--right">
+                      <app-icon class="question-card__answer-icon" name="check" />
+                      <span class="visually-hidden">{{ 'RIGHT_ANSWER' | transloco }}:</span>
+                      @switch (question.type) {
+                        @case (questionType.TRUE_FALSE) {
+                          {{ trueFalseLabelKey(question.rightAnswer) | transloco }}
+                        }
+                        @case (questionType.MODEL_SELECTION) {
+                          {{ eyePartLabelKey(question.rightAnswer) | transloco }}
+                          <span class="question-card__meta">
+                            ({{ modelTypeLabelKeys[question.modelType] | transloco }})
+                          </span>
+                        }
+                        @default {
+                          {{ question.rightAnswer }}
+                        }
+                      }
+                    </li>
+                    @if (question.type === questionType.MULTIPLE_OPTION) {
+                      @for (
+                        wrongAnswer of [
+                          question.wrongAnswer1,
+                          question.wrongAnswer2,
+                          question.wrongAnswer3,
+                        ];
+                        track wrongAnswer
+                      ) {
+                        <li class="question-card__answer">
+                          <app-icon class="question-card__answer-icon" name="close" />
+                          <span class="visually-hidden">{{ 'WRONG' | transloco }}:</span>
+                          {{ wrongAnswer }}
+                        </li>
+                      }
+                    }
+                  </ul>
+                </li>
+              } @empty {
+                <li class="test-form__empty">
+                  <app-icon class="test-form__empty-icon" name="test" />
+                  <p class="test-form__empty-text">{{ 'NO_QUESTIONS_YET' | transloco }}</p>
                   <button
                     type="button"
                     class="test-form__btn test-form__btn--primary"
-                    (click)="showQuestionForm.set(true)"
+                    (click)="onAddQuestion()"
                   >
+                    <app-icon class="test-form__btn-icon" name="plus" />
                     {{ 'ADD_QUESTION' | transloco }}
                   </button>
-                </div>
+                </li>
               }
-            </div>
+            </ol>
           }
 
           <div class="test-form__actions">
             <button
               type="button"
-              class="test-form__btn test-form__btn--primary"
+              class="test-form__btn test-form__btn--secondary"
               (click)="stepper.previous()"
             >
+              <app-icon class="test-form__btn-icon" name="chevron-left" />
               {{ 'BACK' | transloco }}
             </button>
 
-            <button
-              type="button"
-              class="test-form__btn test-form__btn--primary test-form__actions--right"
-              (click)="stepper.next()"
-            >
-              {{ 'NEXT' | transloco }}
-            </button>
+            <div class="test-form__actions-end">
+              @if (!canLeaveQuestionsStep()) {
+                <span id="questions-step-hint" class="test-form__hint" aria-live="polite">
+                  {{
+                    (showQuestionForm() ? 'QUESTIONS_STEP_CLOSE_FORM' : 'QUESTIONS_STEP_ADD_ONE')
+                      | transloco
+                  }}
+                </span>
+              }
+              <button
+                type="button"
+                class="test-form__btn test-form__btn--primary"
+                [disabled]="!canLeaveQuestionsStep()"
+                [attr.aria-describedby]="canLeaveQuestionsStep() ? null : 'questions-step-hint'"
+                (click)="stepper.next()"
+              >
+                {{ 'NEXT' | transloco }}
+                <app-icon class="test-form__btn-icon" name="chevron-right" />
+              </button>
+            </div>
           </div>
         </div>
       </ng-template>
 
+      <!-- ─── Paso 3: asignación y resumen ─── -->
       <ng-template #stepItem>
-        <div class="test-form__step-content">
-          <h3 class="test-form__step-title">{{ 'ASSIGN_TEST_TO_GROUPS' | transloco }}</h3>
+        <div class="test-form__step">
+          <div class="test-form__assign-layout">
+            <div class="test-form__assign-main">
+              <div class="test-form__step-header">
+                <h2 class="test-form__step-title">{{ 'ASSIGN_TEST_TO_GROUPS' | transloco }}</h2>
+                <span class="test-form__hint" aria-live="polite">
+                  {{
+                    'SELECTED_GROUPS_COUNT'
+                      | transloco: { count: groupIds().length, total: groupsData().page.total }
+                  }}
+                </span>
+              </div>
 
-          <div class="test-form__groups-wrapper">
-            <app-table [data]="groupsData()">
-              <ng-template #headerTemplate>
-                <th>{{ 'GROUP_NAME' | transloco }}</th>
-                <th>{{ 'SUBJECT' | transloco }}</th>
-                <th>{{ 'STUDENTS_QUANTITY' | transloco }}</th>
-                <th>{{ 'ACTIONS' | transloco }}</th>
-              </ng-template>
+              <app-table [data]="groupsData()">
+                <ng-template #headerTemplate>
+                  <th class="test-form__check-cell">
+                    <input
+                      type="checkbox"
+                      class="test-form__checkbox"
+                      [checked]="areAllGroupsSelected()"
+                      [indeterminate]="groupIds().length > 0 && !areAllGroupsSelected()"
+                      [attr.aria-label]="'SELECT_ALL_GROUPS' | transloco"
+                      (change)="onToggleAllGroups()"
+                    />
+                  </th>
+                  <th>{{ 'GROUP_NAME' | transloco }}</th>
+                  <th>{{ 'SUBJECT' | transloco }}</th>
+                  <th>{{ 'STUDENTS_QUANTITY' | transloco }}</th>
+                </ng-template>
 
-              <ng-template #rowCellTemplate let-group>
-                {{ group.name }}
-              </ng-template>
+                <ng-template #rowCellTemplate let-group>
+                  <input
+                    type="checkbox"
+                    class="test-form__checkbox"
+                    [id]="'group-' + group.id"
+                    [checked]="isGroupAssigned(group.id)"
+                    (change)="onToggleGroup(group.id)"
+                  />
+                </ng-template>
+                <ng-template #rowCellTemplate let-group>
+                  <label class="test-form__group-name" [for]="'group-' + group.id">
+                    {{ group.name }}
+                  </label>
+                </ng-template>
+                <ng-template #rowCellTemplate let-group>
+                  {{ group.subject }}
+                </ng-template>
+                <ng-template #rowCellTemplate let-group>
+                  {{ group.students.length }}
+                </ng-template>
+              </app-table>
 
-              <ng-template #rowCellTemplate let-group>
-                {{ group.subject }}
-              </ng-template>
+              @if (resultsLostByUnassigning() > 0) {
+                <p class="test-form__notice test-form__notice--danger" role="alert">
+                  <app-icon class="test-form__notice-icon" name="warning" />
+                  {{
+                    'UNASSIGN_RESULTS_WARNING' | transloco: { count: resultsLostByUnassigning() }
+                  }}
+                </p>
+              } @else if (groupIds().length === 0) {
+                <p class="test-form__notice test-form__notice--warning" role="status">
+                  <app-icon class="test-form__notice-icon" name="info" />
+                  {{ 'NO_GROUPS_SELECTED_WARNING' | transloco }}
+                </p>
+              }
+            </div>
 
-              <ng-template #rowCellTemplate let-group>
-                {{ group.students.length }}
-              </ng-template>
-
-              <ng-template #rowCellTemplate let-group>
-                <div class="table__actions-cell">
-                  <button
-                    type="button"
-                    class="table__btn-action table__btn-action--edit"
-                    [title]="
-                      (isGroupAssigned(group.id)
-                        ? 'UNASSIGN_TEST_FROM_GROUP'
-                        : 'ASSIGN_TEST_TO_GROUP'
-                      ) | transloco
-                    "
-                    (click)="toggleAssignGroup(group.id)"
-                  >
-                    @if (isGroupAssigned(group.id)) {
-                      <!-- Icono desasignar -->
-                      <app-icon class="groups__icon" name="user-remove" />
-                    } @else {
-                      <!-- Icono asignar -->
-                      <app-icon class="groups__icon" name="user-add" />
-                    }
-                  </button>
+            <aside class="test-form__summary" aria-labelledby="summary-title">
+              <h3 id="summary-title" class="test-form__subtitle">{{ 'SUMMARY' | transloco }}</h3>
+              <dl class="test-form__summary-list">
+                <div class="test-form__summary-item">
+                  <dt>{{ 'TITLE' | transloco }}</dt>
+                  <dd>{{ testInfoForm.controls.title.value }}</dd>
                 </div>
-              </ng-template>
-            </app-table>
+                <div class="test-form__summary-item">
+                  <dt>{{ 'SECTION' | transloco }}</dt>
+                  <dd>{{ testInfoForm.controls.section.value || '—' }}</dd>
+                </div>
+                <div class="test-form__summary-item">
+                  <dt>{{ 'LIMIT_DATE' | transloco }}</dt>
+                  <dd>
+                    {{
+                      testInfoForm.controls.date.value
+                        ? (testInfoForm.controls.date.value | date: 'dd/MM/yyyy')
+                        : ('NO_LIMIT_DATE' | transloco)
+                    }}
+                  </dd>
+                </div>
+                <div class="test-form__summary-item">
+                  <dt>{{ 'TIME_LIMIT' | transloco }}</dt>
+                  <dd>
+                    {{
+                      testInfoForm.controls.timeLimitMinutes.value
+                        ? ('MINUTES_SHORT'
+                          | transloco: { minutes: testInfoForm.controls.timeLimitMinutes.value })
+                        : ('NO_TIME_LIMIT' | transloco)
+                    }}
+                  </dd>
+                </div>
+                <div class="test-form__summary-item">
+                  <dt>{{ 'QUESTIONS' | transloco }}</dt>
+                  <dd>
+                    {{ testQuestions().length }}
+                    <span class="test-form__summary-detail">
+                      ({{ 'TRUE_FALSE_ABBREVIATION' | transloco }}:
+                      {{ questionCountsByType()[questionType.TRUE_FALSE] }} ·
+                      {{ 'MULTIPLE_OPTION' | transloco }}:
+                      {{ questionCountsByType()[questionType.MULTIPLE_OPTION] }} ·
+                      {{ '3D_SELECTION' | transloco }}:
+                      {{ questionCountsByType()[questionType.MODEL_SELECTION] }})
+                    </span>
+                  </dd>
+                </div>
+                <div class="test-form__summary-item">
+                  <dt>{{ 'ANSWERS_REVIEW' | transloco }}</dt>
+                  <dd>
+                    {{
+                      (testInfoForm.controls.showCorrectAnswers.value
+                        ? 'CORRECT_ANSWERS_VISIBLE'
+                        : 'CORRECT_ANSWERS_HIDDEN'
+                      ) | transloco
+                    }}
+                  </dd>
+                </div>
+                <div class="test-form__summary-item">
+                  <dt>{{ 'GROUPS' | transloco }}</dt>
+                  <dd>{{ groupIds().length }}</dd>
+                </div>
+              </dl>
+            </aside>
           </div>
 
           <div class="test-form__actions">
             <button
               type="button"
-              class="test-form__btn test-form__btn--primary"
+              class="test-form__btn test-form__btn--secondary"
               (click)="stepper.previous()"
             >
+              <app-icon class="test-form__btn-icon" name="chevron-left" />
               {{ 'BACK' | transloco }}
             </button>
 
             <button
               type="button"
               class="test-form__btn test-form__btn--primary"
-              (click)="finalizeTestTemplate()"
+              [disabled]="!canFinalize()"
+              (click)="onFinalize()"
             >
-              {{ 'FINALIZE' | transloco }}
+              <app-icon class="test-form__btn-icon" name="check" />
+              {{ (isEditingTest ? 'SAVE_CHANGES' : 'CREATE_TEST_TEMPLATE_SHORT') | transloco }}
             </button>
           </div>
         </div>
@@ -616,6 +739,14 @@
       [message]="'UNSAVED_CHANGES_MESSAGE' | transloco"
       (confirmed)="onConfirmLeave()"
       (cancelled)="onCancelLeave()"
+    />
+
+    <app-modal
+      #deleteQuestionModal
+      [headerTitle]="'DELETE_QUESTION' | transloco"
+      [message]="'DELETE_QUESTION_CONFIRMATION_MESSAGE' | transloco"
+      (confirmed)="onConfirmDeleteQuestion()"
+      (cancelled)="onCancelDeleteQuestion()"
     />
   </main>
 </div>

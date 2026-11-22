@@ -1,236 +1,268 @@
 @use '../abstracts' as *;
 
-$primary-color: #2563eb;
-$primary-hover: #1d4ed8;
-$text-main: #0f172a;
-$text-muted: #64748b;
-$error-color: #ef4444;
-$border-color: #e2e8f0;
-$bg-card: #ffffff;
-$bg-gray-light: #f8fafc;
-$bg-gray-dark: #1e293b;
-$radius-xl: 0.75rem;
-$radius-2xl: 1rem;
-$transition-base: all 0.2s ease-in-out;
+$test-form-transition:
+  background-color 0.2s ease,
+  border-color 0.2s ease,
+  box-shadow 0.2s ease,
+  color 0.2s ease;
+
+// Anillo de foco/selección con el color primario del tema.
+@mixin test-form-focus-ring {
+  outline: none;
+  border-color: var(--color-primary, #2563eb);
+  box-shadow: 0 0 0 3px var(--bg-active, rgba(37, 99, 235, 0.15));
+}
 
 .test-form {
   display: flex;
   flex-direction: column;
+  gap: $space-lg;
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
 
   &__header {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid $border-color;
-    padding-bottom: 0.5rem;
-
-    &-main {
-      min-width: 0;
-      flex: 1 1 auto;
-    }
+    flex-direction: column;
+    gap: $space-sm;
+    padding-bottom: $space-sm;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
   }
 
-  &__breadcrumbs {
+  &__breadcrumb {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    font-weight: 500;
   }
 
   &__title {
-    margin-top: 0.5rem;
-    font-size: 1.875rem; // 30px
-    line-height: 2.25rem;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: $text-main;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include text-truncate;
+    font-size: $font-size-600;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    color: var(--text-strong, #111827);
   }
 
-  &__body {
-    flex: 1 1 auto;
-    padding: 1.5rem;
+  &__main {
+    flex: 1;
   }
 
-  &__step-content {
-    padding: 0.5rem;
+  // ─── Estructura de los pasos ────────────────────────────
 
-    &--spaced {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
+  &__form,
+  &__step {
+    display: flex;
+    flex-direction: column;
+    gap: $space-lg;
+  }
+
+  &__step-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-sm $space-md;
   }
 
   &__step-title {
-    font-size: 1.25rem; // 20px
-    font-weight: 700;
-    color: $text-main;
-    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: $space-sm;
+    font-size: $font-size-400;
+    font-weight: $font-weight-bold;
+    color: var(--text-strong, #111827);
   }
 
-  &__form {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+  &__subtitle {
+    font-size: $font-size-300;
+    font-weight: $font-weight-semibold;
+    color: var(--text-strong, #111827);
+  }
+
+  &__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    padding: 0 $space-sm;
+    border-radius: $radius-full;
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    background-color: var(--bg-primary-soft, #eff6ff);
+    color: var(--color-primary-text, #1d4ed8);
   }
 
   &__grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: $space-md;
 
-    @media (min-width: 768px) {
-      grid-template-columns: repeat(2, 1fr);
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      &--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
   }
 
-  &__conditional-section {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding-top: 0.5rem;
-  }
+  // ─── Campos ─────────────────────────────────────────────
 
   &__field {
-    width: 100%;
-
-    &-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.375rem;
-      // width: 100%;
-    }
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    min-width: 0;
   }
 
-  // &__field-group {
-  //   display: flex;
-  //   flex-direction: column;
-  //   gap: 0.375rem;
-  //   width: 100%;
-  // }
+  &__fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    min-width: 0;
+    padding: 0;
+    border: none;
+  }
 
   &__label {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: $text-main;
+    padding: 0;
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+    color: var(--text-primary, #1f2937);
+
+    &--required::after {
+      content: ' *';
+      color: var(--color-danger, #b91c1c);
+    }
   }
 
   &__input {
     width: 100%;
-    padding: 0.625rem 0.875rem;
-    font-size: 0.875rem;
-    border: 1px solid $border-color;
-    border-radius: $radius-xl;
-    background-color: $bg-card;
-    color: $text-main;
-    transition: $transition-base;
+    min-height: 2.5rem;
+    padding: $space-sm $space-md;
+    font: inherit;
+    font-size: $font-size-200;
+    color: var(--text-primary, #1f2937);
+    background-color: var(--bg-input, #ffffff);
+    border: 1px solid var(--border-input, #d1d5db);
+    border-radius: $radius-md;
+    transition: $test-form-transition;
 
-    &:focus {
-      outline: none;
-      border-color: $primary-color;
-      box-shadow: 0 0 0 3px rgba($primary-color, 0.15);
+    &::placeholder {
+      color: var(--text-subtle, #9ca3af);
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--text-subtle, #9ca3af);
+    }
+
+    &:focus,
+    &:focus-visible {
+      @include test-form-focus-ring;
+    }
+
+    &[aria-invalid='true'],
+    &.ng-touched.ng-invalid {
+      border-color: var(--color-danger, #b91c1c);
+    }
+
+    &--textarea {
+      min-height: 5rem;
+      resize: vertical;
+      line-height: $line-height-base;
+    }
+
+    &--success {
+      border-left: 4px solid var(--color-success, #15803d);
     }
   }
 
-  // ==========================================================================
-  // Nuevo Diseño para los Controles Radio (.test-form__radio-*)
-  // ==========================================================================
+  &__hint {
+    font-size: $font-size-100;
+    color: var(--text-muted, #6b7280);
+  }
+
+  &__error {
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    color: var(--color-danger, #b91c1c);
+  }
+
+  // Opciones tipo tarjeta (tipo de pregunta, verdadero/falso)
+  &__choice-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-sm;
+  }
+
+  &__choice {
+    display: flex;
+    align-items: center;
+    gap: $space-sm;
+    padding: $space-sm $space-md;
+    min-height: 2.75rem;
+    font-size: $font-size-200;
+    font-weight: $font-weight-medium;
+    color: var(--text-primary, #1f2937);
+    background-color: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-md;
+    cursor: pointer;
+    user-select: none;
+    transition: $test-form-transition;
+
+    &:hover {
+      border-color: var(--color-primary, #2563eb);
+      background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
+    }
+
+    &:has(.test-form__radio:checked) {
+      border-color: var(--color-primary, #2563eb);
+      background-color: var(--bg-primary-soft, #eff6ff);
+      color: var(--color-primary-text, #1d4ed8);
+      font-weight: $font-weight-semibold;
+    }
+
+    &:has(.test-form__radio:focus-visible) {
+      @include test-form-focus-ring;
+    }
+  }
+
   &__radio {
     appearance: none;
-    -webkit-appearance: none;
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 2px solid $border-color;
-    border-radius: 50%;
-    outline: none;
-    background-color: $bg-card;
-    cursor: pointer;
     display: grid;
     place-content: center;
-    transition: $transition-base;
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
     margin: 0;
+    border: 2px solid var(--border-input, #d1d5db);
+    border-radius: $radius-full;
+    background-color: var(--bg-input, #ffffff);
+    cursor: pointer;
+    transition: $test-form-transition;
 
-    // El punto interior del radio que aparece al seleccionarse
     &::before {
       content: '';
       width: 0.5rem;
       height: 0.5rem;
-      border-radius: 50%;
+      border-radius: $radius-full;
+      background-color: var(--color-on-primary, #ffffff);
       transform: scale(0);
-      transition: 0.2s transform ease-in-out;
-      background-color: #ffffff;
+      transition: transform 0.2s ease-in-out;
     }
 
     &:checked {
-      background-color: $primary-color;
-      border-color: $primary-color;
+      background-color: var(--color-primary, #2563eb);
+      border-color: var(--color-primary, #2563eb);
 
       &::before {
         transform: scale(1);
       }
     }
 
+    // El anillo de foco lo dibuja la tarjeta contenedora.
     &:focus-visible {
-      box-shadow: 0 0 0 3px rgba($primary-color, 0.2);
+      outline: none;
     }
-
-    &-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-top: 0.25rem;
-    }
-
-    &-label {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 0.625rem;
-      padding: 0.75rem 1rem;
-      background-color: $bg-card;
-      border: 1px solid $border-color;
-      border-radius: $radius-xl;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: $text-main;
-      cursor: pointer;
-      transition: $transition-base;
-      user-select: none;
-
-      // Efecto hover sutil para la tarjeta/etiqueta
-      &:hover {
-        border-color: rgba($primary-color, 0.4);
-        background-color: $bg-gray-light;
-      }
-
-      // Estilo cuando el input radio interno está seleccionado (requiere :has() soportado en navegadores modernos)
-      &:has(.test-form__radio:checked) {
-        background-color: rgba($primary-color, 0.04);
-        border-color: $primary-color;
-        color: $primary-color;
-        font-weight: 600;
-        box-shadow: 0 0 0 1px $primary-color;
-      }
-    }
-  }
-
-  &__error-message {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: $error-color;
-    margin-top: 0.25rem;
-  }
-
-  &__hint {
-    font-size: $font-size-100;
-    color: var(--text-muted, #6b7280);
   }
 
   &__checkbox-label {
@@ -244,272 +276,380 @@ $transition-base: all 0.2s ease-in-out;
   }
 
   &__checkbox {
+    flex-shrink: 0;
     width: 1.125rem;
     height: 1.125rem;
     accent-color: var(--color-primary, #2563eb);
     cursor: pointer;
   }
 
-  // ------------------------------------------------------------------------
-  // Actions Section (Botones de Acción)
-  // ------------------------------------------------------------------------
+  // ─── Botones y acciones ─────────────────────────────────
+
   &__actions {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
-    margin-top: 1.5rem; // mt-6
-    // padding-top: 0.5rem;
+    justify-content: space-between;
+    gap: $space-sm;
+    padding-top: $space-md;
+    border-top: 1px solid var(--border-color, #e5e7eb);
 
-    &--right {
+    &--end {
       justify-content: flex-end;
     }
+  }
+
+  &__actions-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: $space-sm $space-md;
+    margin-left: auto;
   }
 
   &__btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.625rem 1.25rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    border-radius: $radius-xl;
-    cursor: pointer;
-    transition: $transition-base;
+    gap: $space-xs;
+    min-height: 2.5rem;
+    padding: $space-sm $space-md;
+    font: inherit;
+    font-size: $font-size-200;
+    font-weight: $font-weight-medium;
     border: 1px solid transparent;
-
-    &:disabled {
-      opacity: 0.5;
-      pointer-events: none;
-    }
+    border-radius: $radius-md;
+    cursor: pointer;
+    transition: $test-form-transition;
 
     &--primary {
-      background-color: $primary-color;
-      color: #ffffff;
+      background-color: var(--color-primary, #2563eb);
+      color: var(--color-on-primary, #ffffff);
 
       &:hover:not(:disabled) {
-        background-color: $primary-hover;
+        background-color: var(--color-primary-hover, #1d4ed8);
       }
     }
 
     &--secondary {
-      background-color: #ffffff;
-      color: $text-main;
-      border-color: $border-color;
+      background-color: var(--bg-surface, #ffffff);
+      color: var(--text-primary, #1f2937);
+      border-color: var(--border-input, #d1d5db);
 
       &:hover:not(:disabled) {
-        background-color: $bg-gray-light;
+        background-color: var(--bg-hover, rgba(0, 0, 0, 0.05));
       }
     }
   }
 
-  // ------------------------------------------------------------------------
-  // Sección de Preguntas (Paso 2)
-  // ------------------------------------------------------------------------
-  &__questions {
-    font-size: 0.875rem; // prose-sm
-    max-width: none;
-    margin-top: 0.5rem;
+  &__btn-icon {
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
-  &__questions-list {
+  // ─── Paso 2: preguntas ──────────────────────────────────
+
+  &__question-form {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    gap: $space-md;
+    padding: $space-lg;
+    background-color: var(--bg-surface-subtle, #f9fafb);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-lg;
+    animation: fadeIn 0.2s ease-out;
   }
 
-  &__add-question {
-    margin-bottom: 1rem;
+  // Rejilla de tarjetas: tantas columnas como quepan con un ancho mínimo legible
+  // y como máximo 3, para que los enunciados largos no queden demasiado estrechos.
+  &__question-list {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(20rem, calc((100% - 2 * #{$space-md}) / 3))), 1fr)
+    );
+    align-items: stretch;
+    gap: $space-md;
+    padding: 0;
+    list-style: none;
   }
 
-  &__empty-state {
+  &__empty {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 2rem;
-    border: 2px dashed $border-color;
-    border-radius: $radius-2xl;
-    background-color: $bg-card;
+    gap: $space-md;
+    padding: $space-xl $space-md;
+    border: 2px dashed var(--border-color, #e5e7eb);
+    border-radius: $radius-lg;
+    text-align: center;
   }
 
   &__empty-icon {
     width: 3rem;
     height: 3rem;
-    color: $text-muted;
+    color: var(--text-subtle, #9ca3af);
   }
 
   &__empty-text {
-    margin-top: 1rem;
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: $text-muted;
-    text-align: center;
+    font-size: $font-size-300;
+    font-weight: $font-weight-semibold;
+    color: var(--text-muted, #6b7280);
   }
 
-  &__empty-action {
-    margin-top: 0.5rem;
+  // ─── Paso 3: grupos y resumen ───────────────────────────
+
+  &__check-cell {
+    width: 3rem;
   }
 
-  &__question-form-wrapper {
-    margin-top: 1rem;
-    padding: 1.5rem;
-    background-color: $bg-card;
-    border-radius: $radius-2xl;
-    border: 1px solid $border-color;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  &__group-name {
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+  }
+
+  &__notice {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-sm;
+    padding: $space-sm $space-md;
+    border-radius: $radius-md;
+    font-size: $font-size-200;
+
+    &--warning {
+      background-color: var(--bg-warning, #fef9c3);
+      color: var(--color-warning, #a16207);
+    }
+
+    &--danger {
+      background-color: var(--bg-danger, #fee2e2);
+      color: var(--color-danger, #b91c1c);
+    }
+  }
+
+  &__notice-icon {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  // Tabla de grupos a la izquierda y resumen a la derecha en pantallas anchas.
+  &__assign-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-lg;
+    align-items: start;
+
+    @include respond-to('lg') {
+      grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    }
+  }
+
+  &__assign-main {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-    animation: fadeIn 0.3s ease-out forwards;
+    gap: $space-lg;
+    min-width: 0;
   }
 
-  // ------------------------------------------------------------------------
-  // Sección de Grupos y Alertas (Paso 3)
-  // ------------------------------------------------------------------------
-  // &__alert-error {
-  //   color: $error-color;
-  //   font-size: 0.75rem;
-  //   font-weight: 600;
-  //   margin-top: 0.5rem;
-  // }
+  &__summary {
+    display: flex;
+    flex-direction: column;
+    gap: $space-md;
+    padding: $space-lg;
+    background-color: var(--bg-surface-subtle, #f9fafb);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: $radius-lg;
 
-  &__groups-wrapper {
-    padding: 1rem;
-    background-color: $bg-gray-light;
-    border-radius: $radius-xl;
-    border: 1px solid $border-color;
-    margin-bottom: 1rem;
+    @include respond-to('lg') {
+      position: sticky;
+      top: $space-md;
+    }
+  }
+
+  &__summary-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: $space-md;
+
+    // En móvil/tablet el resumen ocupa todo el ancho: se reparte en columnas.
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    // En la columna lateral, una sola columna.
+    @include respond-to('lg') {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__summary-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    dt {
+      font-size: $font-size-100;
+      font-weight: $font-weight-semibold;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted, #6b7280);
+    }
+
+    dd {
+      margin: 0;
+      font-size: $font-size-200;
+      color: var(--text-strong, #111827);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__summary-detail {
+    color: var(--text-muted, #6b7280);
   }
 }
 
+// Tarjeta de una pregunta en la lista del paso 2.
 .question-card {
   display: flex;
   flex-direction: column;
-  max-width: 20rem; // 320px (max-w-80)
-  width: 100%;
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb; // border-gray-200
-  box-shadow:
-    0 10px 15px -3px rgba(0, 0, 0, 0.1),
-    0 4px 6px -4px rgba(0, 0, 0, 0.1); // shadow-lg
-  border-radius: 0.75rem; // rounded-xl
-  overflow: hidden;
-  transition: all 200ms ease-in-out;
+  gap: $space-sm;
+  min-width: 0;
+  padding: $space-md;
+  background-color: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  transition: $test-form-transition;
 
-  [data-theme='dark'] & {
-    background-color: #111827;
-    border-color: #1f2937;
+  &:hover {
+    border-color: var(--border-input, #d1d5db);
   }
 
   &__header {
-    background-color: var(--primary, #3b82f6); // Asumiendo que --primary está definida globalmente
-    color: #ffffff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-sm;
+  }
+
+  &__number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: $radius-full;
+    font-size: $font-size-100;
+    font-weight: $font-weight-bold;
+    background-color: var(--color-primary, #2563eb);
+    color: var(--color-on-primary, #ffffff);
+  }
+
+  &__type {
+    padding: 2px $space-sm;
+    border-radius: $radius-full;
+    font-size: $font-size-100;
+    font-weight: $font-weight-semibold;
+    background-color: var(--bg-surface-muted, #f3f4f6);
+    color: var(--text-secondary, #4b5563);
+
+    &--model {
+      background-color: var(--bg-primary-soft, #eff6ff);
+      color: var(--color-primary-text, #1d4ed8);
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: $space-xs;
+    margin-left: auto;
+  }
+
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: $radius-sm;
+    background: none;
+    color: var(--text-secondary, #4b5563);
+    cursor: pointer;
+    transition: $test-form-transition;
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-action-edit, #eff6ff);
+      color: var(--color-primary-text, #1d4ed8);
+    }
+
+    &--danger:hover:not(:disabled) {
+      background-color: var(--bg-action-danger, #ffeeec);
+      color: var(--color-danger, #b91c1c);
+    }
+  }
+
+  &__icon {
+    width: 1.125rem;
+    height: 1.125rem;
+
+    &--up {
+      transform: rotate(90deg);
+    }
+
+    &--down {
+      transform: rotate(-90deg);
+    }
+  }
+
+  &__stem {
+    font-size: $font-size-300;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-base;
+    color: var(--text-strong, #111827);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__answers {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: $space-xs $space-md;
+    padding: 0;
+    list-style: none;
+
+    @include respond-to('md') {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__answer {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding-left: 1rem;
-    padding-right: 1rem;
-    height: 2.75rem; // h-11 (44px)
+    gap: $space-xs;
+    min-width: 0;
+    font-size: $font-size-200;
+    color: var(--text-secondary, #4b5563);
+    overflow-wrap: anywhere;
+
+    &--right {
+      font-weight: $font-weight-semibold;
+      color: var(--color-success, #15803d);
+    }
+  }
+
+  &__answer-icon {
     flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
   }
 
-  &__title {
-    display: flex;
-    align-items: center;
-    font-weight: 600;
-    letter-spacing: 0.025em; // tracking-wide
-    margin: 0;
-  }
-
-  &__asterisk {
-    margin-left: 0.25rem;
-    color: #fbbf24; // text-amber-400
-  }
-
-  &__body {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    background-color: #f9fafb; // bg-gray-50
-    padding: 1rem;
-    flex-grow: 1;
-    gap: 1rem;
-
-    [data-theme='dark'] & {
-      background-color: #030712;
-    }
-  }
-
-  &__content {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    row-gap: 0.75rem; // space-y-3
-    flex-grow: 1;
-  }
-
-  &__text {
-    font-weight: 700;
-    color: #111827; // text-gray-900
-    font-size: 0.875rem; // text-sm
-    text-align: justify;
-    line-height: 1.25; // leading-snug
-    margin: 0;
-
-    @media (min-width: 640px) {
-      font-size: 1rem; // sm:text-base
-    }
-
-    [data-theme='dark'] & {
-      color: #f3f4f6;
-    }
-  }
-
-  &__subtext {
-    font-weight: 400;
-    color: var(--secondary, #6b7280);
-
-    &--block {
-      display: block;
-      margin-top: 0.125rem; // mt-0.5
-    }
-
-    &--success {
-      color: #16a34a; // text-green-600
-      [data-theme='dark'] & {
-        color: #4ade80;
-      }
-    }
-  }
-
-  &__group {
-    display: flex;
-    flex-direction: column;
-    row-gap: 0.5rem; // space-y-2
-    padding-top: 0.5rem; // pt-2
-    border-top: 1px solid #e5e7eb; // border-gray-200
-
-    [data-theme='dark'] & {
-      border-color: #1f2937;
-    }
-  }
-
-  &__footer {
-    width: 100%;
-    padding-top: 0.5rem; // pt-2
-    border-top: 1px solid #e5e7eb;
-    display: flex;
-    justify-content: center;
-
-    [data-theme='dark'] & {
-      border-color: #1f2937;
-    }
-  }
-
-  &__delete-btn {
-    width: 100%;
+  &__meta {
+    font-weight: $font-weight-regular;
+    color: var(--text-muted, #6b7280);
   }
 }

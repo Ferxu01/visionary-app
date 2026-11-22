@@ -2,8 +2,16 @@
   <div class="stepper__header">
     @for (step of stepsConfig(); track $index; let i = $index; let isLast = $last) {
       <div class="stepper__step-item">
-        <div class="stepper__wrapper">
-          <div
+        <button
+          type="button"
+          class="stepper__wrapper"
+          [class.stepper__wrapper--clickable]="i < currentStep()"
+          [attr.aria-current]="currentStep() === i ? 'step' : null"
+          [attr.aria-disabled]="i >= currentStep()"
+          [tabindex]="i < currentStep() ? 0 : -1"
+          (click)="onStepClick(i)"
+        >
+          <span
             class="stepper__indicator"
             [class.stepper__indicator--active]="currentStep() === i"
             [class.stepper__indicator--completed]="i < currentStep()"
@@ -14,24 +22,24 @@
             } @else {
               {{ i + 1 }}
             }
-          </div>
+          </span>
 
-          <div class="stepper__details">
-            <p
+          <span class="stepper__details">
+            <span
               class="stepper__label"
               [class.stepper__label--active]="currentStep() === i"
               [class.stepper__label--completed]="i < currentStep()"
               [class.stepper__label--pending]="i > currentStep()"
             >
               {{ step.label | transloco }}
-            </p>
+            </span>
             @if (step.description) {
-              <p class="stepper__description">
+              <span class="stepper__description">
                 {{ step.description | transloco }}
-              </p>
+              </span>
             }
-          </div>
-        </div>
+          </span>
+        </button>
 
         @if (!isLast) {
           <div

@@ -45,6 +45,14 @@ mocks/*.mock.ts ──► CoreStateService ◄── facades (solo lectura + pop
 - **Nivel de acción:** `core/services/roles/role-policies.ts` define `ROLE_POLICIES: Record<Role, Record<Module, Action[]>>`. `PermissionService.hasAccess({ mod, action })` lo consulta; `Admin` siempre tiene acceso.
 - **Nivel de plantilla:** la directiva `[appFeatureFlag]` (inputs `appFeatureFlagModule` / `appFeatureFlagAction`) oculta el elemento con `display: none` si `hasAccess` es falso. Ocultar no protege: la ruta debe llevar además su `RoleGuard`.
 
+## Plantillas de test (`pages/tests/test-templates/test-form`)
+
+- Formulario en tres pasos con `StepperComponent` (información → preguntas → asignación y resumen). Desde la cabecera del stepper se puede volver a cualquier paso completado.
+- `numQuestions` no se edita: se guarda como el número de preguntas al finalizar. La fecha límite es opcional y no puede ser anterior a hoy (al editar se acepta la ya guardada).
+- No se puede avanzar del paso 2 ni guardar sin al menos una pregunta, ni con el formulario de pregunta abierto. En opción múltiple las tres alternativas incorrectas son obligatorias y no pueden repetirse.
+- Al editar, las asignaciones se actualizan por diferencia (`diffAssignments` en `test-form.util.ts`): las de los grupos que siguen seleccionados se conservan para no perder sus `TestResult`. Si se desasigna un grupo con resultados, el paso 3 avisa de cuántos se eliminarán.
+- Los cambios sin guardar se detectan comparando el formulario, una huella de las preguntas (contenido y orden) y los grupos con lo guardado. Si el guard bloquea una navegación y el usuario confirma, se retoma ese destino (`blockedNavigationUrl`).
+
 ## Realización de tests (`pages/tests/test-mode`)
 
 - **Configuración del test** (`Test`): `date` es la fecha límite (fin del día; vacía = sin límite, ver `getTestDeadline`/`isTestExpired`), `timeLimitMinutes` el tiempo máximo por intento (`null` = sin límite) y `showCorrectAnswers` si el alumno ve las respuestas correctas al terminar. Los intentos son ilimitados hasta la fecha límite.

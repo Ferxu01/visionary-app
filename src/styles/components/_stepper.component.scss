@@ -37,6 +37,20 @@ $stepper-text-darker: #0f172a; // slate-900
     flex-direction: column;
     align-items: center;
     text-align: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: default;
+
+    &--clickable {
+      cursor: pointer;
+
+      &:hover .stepper__label {
+        text-decoration: underline;
+      }
+    }
   }
 
   // Círculo/Indicador con número o icono
@@ -51,12 +65,14 @@ $stepper-text-darker: #0f172a; // slate-900
     font-weight: 600;
     font-size: 0.875rem; // text-sm
     transition: all 0.3s ease;
-    background-color: #ffffff; // bg-card (fallback)
+    background-color: var(--bg-surface, #ffffff);
 
-    // Icono SVG interno
-    svg {
+    // Icono interno: se anula el tamaño y el margen por defecto de `.icon`
+    // para que el check quede centrado en el círculo.
+    .icon {
       width: 1.25rem; // w-5
       height: 1.25rem; // h-5
+      margin: 0;
     }
 
     // Modificadores de estado para el indicador
@@ -73,8 +89,8 @@ $stepper-text-darker: #0f172a; // slate-900
     }
 
     &--pending {
-      background-color: #ffffff;
-      color: #64748b; // text-secondary (fallback)
+      background-color: var(--bg-surface, #ffffff);
+      color: var(--text-muted, #64748b);
       border-color: $stepper-border-default;
     }
   }
@@ -112,6 +128,11 @@ $stepper-text-darker: #0f172a; // slate-900
     }
   }
 
+  &__label,
+  &__description {
+    display: block;
+  }
+
   &__description {
     font-size: 0.75rem; // text-xs
     color: $stepper-text-muted;
@@ -139,8 +160,8 @@ $stepper-text-darker: #0f172a; // slate-900
 
   // Contenedor principal de contenido del step activo
   &__content {
-    background-color: #ffffff; // bg-card
-    border: 1px solid $stepper-border-light;
+    background-color: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #{$stepper-border-light});
     border-radius: 1rem; // rounded-2xl
     padding: 1.5rem; // p-6
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); // shadow-sm
