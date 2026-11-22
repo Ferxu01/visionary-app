@@ -375,14 +375,7 @@ $transition-base: all 0.2s ease-in-out;
   overflow: hidden;
   transition: all 200ms ease-in-out;
 
-  @media (prefers-color-scheme: dark) {
-    // O ajustalo a tu clase/atributo custom de dark mode (ej: .dark &)
-    background-color: #111827; // dark:bg-gray-900
-    border-color: #1f2937; // dark:border-gray-800
-  }
-
-  // Soporte si usas una clase .dark en el contenedor raiz
-  :host-context(.dark) & {
+  [data-theme='dark'] & {
     background-color: #111827;
     border-color: #1f2937;
   }
@@ -422,10 +415,7 @@ $transition-base: all 0.2s ease-in-out;
     flex-grow: 1;
     gap: 1rem;
 
-    @media (prefers-color-scheme: dark) {
-      background-color: #030712; // dark:bg-gray-950
-    }
-    :host-context(.dark) & {
+    [data-theme='dark'] & {
       background-color: #030712;
     }
   }
@@ -451,10 +441,7 @@ $transition-base: all 0.2s ease-in-out;
       font-size: 1rem; // sm:text-base
     }
 
-    @media (prefers-color-scheme: dark) {
-      color: #f3f4f6; // dark:text-gray-100
-    }
-    :host-context(.dark) & {
+    [data-theme='dark'] & {
       color: #f3f4f6;
     }
   }
@@ -470,10 +457,7 @@ $transition-base: all 0.2s ease-in-out;
 
     &--success {
       color: #16a34a; // text-green-600
-      @media (prefers-color-scheme: dark) {
-        color: #4ade80; // dark:text-green-400
-      }
-      :host-context(.dark) & {
+      [data-theme='dark'] & {
         color: #4ade80;
       }
     }
@@ -486,10 +470,7 @@ $transition-base: all 0.2s ease-in-out;
     padding-top: 0.5rem; // pt-2
     border-top: 1px solid #e5e7eb; // border-gray-200
 
-    @media (prefers-color-scheme: dark) {
-      border-color: #1f2937; // dark:border-gray-800
-    }
-    :host-context(.dark) & {
+    [data-theme='dark'] & {
       border-color: #1f2937;
     }
   }
@@ -501,10 +482,7 @@ $transition-base: all 0.2s ease-in-out;
     display: flex;
     justify-content: center;
 
-    @media (prefers-color-scheme: dark) {
-      border-color: #1f2937;
-    }
-    :host-context(.dark) & {
+    [data-theme='dark'] & {
       border-color: #1f2937;
     }
   }

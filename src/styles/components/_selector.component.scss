@@ -5,9 +5,9 @@
     height: inherit;
     padding: 0 $space-md;
     border-radius: $radius-md;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    border: 1px solid var(--border-color, #e5e7eb);
     // background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
-    color: var(--text-color, #ffffff);
+    color: var(--text-primary, #1f2937);
     font-size: $font-size-200; // 14px
     font-weight: $font-weight-semibold;
     display: flex;
@@ -56,10 +56,10 @@
     margin: 0;
     padding: $space-xs;
     list-style: none;
-    background-color: var(--dropdown-bg, #111827);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background-color: var(--bg-dropdown, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
     border-radius: $radius-md;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 12px 30px var(--shadow-color, rgba(0, 0, 0, 0.1));
     z-index: 9999;
     animation: fadeIn 0.15s ease-out;
   }
@@ -80,7 +80,7 @@
     border-radius: $radius-sm;
     font-family: $font-family-sans;
     font-size: $font-size-200; // 14px
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--text-secondary, #4b5563);
     text-align: left;
     cursor: pointer;
     transition:
@@ -88,14 +88,18 @@
       color 0.15s ease;
 
     &:hover {
-      background-color: rgba(147, 51, 234, 0.4);
-      color: #ffffff;
+      background-color: rgba(147, 51, 234, 0.15);
+      color: var(--text-strong, #111827);
     }
 
     &--active {
       font-weight: $font-weight-semibold;
       background-color: rgba(168, 85, 247, 0.2);
-      color: #c084fc;
+      color: #9333ea;
+
+      [data-theme='dark'] & {
+        color: #c084fc;
+      }
     }
   }
 

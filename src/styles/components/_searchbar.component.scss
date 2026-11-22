@@ -21,14 +21,8 @@
     color: #a1a1aa; /* zinc-400 */
     transition: color 0.2s ease-in-out;
 
-    // TODO: REVISAR (no mentenible)
-    @media (prefers-color-scheme: dark) {
+    [data-theme='dark'] & {
       color: #71717a; /* zinc-500 */
-    }
-
-    /* Si usas una clase global o atributo para modo oscuro de Tailwind (.dark) */
-    :host-context(.dark) & {
-      color: #71717a;
     }
   }
 
@@ -63,9 +57,7 @@
       pointer-events: none;
     }
 
-    // TODO: REVISAR (no mentenible)
-    /* Modo oscuro (soporte por media query del sistema o clase .dark en el host/ancestro) */
-    @media (prefers-color-scheme: dark) {
+    [data-theme='dark'] & {
       background-color: rgba(24, 24, 27, 0.5); /* zinc-900/50 */
       border-color: #27272a; /* zinc-800 */
       color: #f4f4f5; /* zinc-100 */
@@ -76,21 +68,6 @@
 
       &:disabled {
         background-color: #18181b; /* zinc-900 */
-      }
-    }
-
-    // TODO: REVISAR (no mentenible???)
-    :host-context(.dark) & {
-      background-color: rgba(24, 24, 27, 0.5);
-      border-color: #27272a;
-      color: #f4f4f5;
-
-      &::placeholder {
-        color: #71717a;
-      }
-
-      &:disabled {
-        background-color: #18181b;
       }
     }
   }

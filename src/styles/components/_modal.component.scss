@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: var(--bg-overlay, rgba(0, 0, 0, 0.5));
   padding: 1rem;
   opacity: 0;
   pointer-events: none;
@@ -25,7 +25,7 @@
   }
 
   &__card {
-    background-color: #ffffff;
+    background-color: var(--bg-surface, #ffffff);
     border-radius: 0.75rem;
     box-shadow:
       0 20px 25px -5px rgba(0, 0, 0, 0.1),
@@ -46,7 +46,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
     gap: 1rem;
   }
 
@@ -83,7 +83,7 @@
   &__title {
     font-size: 1.125rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--text-strong, #111827);
     margin: 0;
   }
 
@@ -91,7 +91,7 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    color: #9ca3af;
+    color: var(--text-subtle, #9ca3af);
     padding: 0.25rem;
     border-radius: 0.375rem;
     display: inline-flex;
@@ -102,15 +102,15 @@
       color 0.2s;
 
     &:hover {
-      background-color: #f3f4f6;
-      color: #374151;
+      background-color: var(--bg-surface-muted, #f3f4f6);
+      color: var(--text-primary, #374151);
     }
   }
 
   &__body {
     padding: 1.5rem;
     font-size: 0.875rem;
-    color: #4b5563;
+    color: var(--text-secondary, #4b5563);
     line-height: 1.5;
     padding-left: 4.75rem; // Alineación correcta respecto al icono de la cabecera
 
@@ -132,7 +132,7 @@
     justify-content: flex-end;
     gap: 0.75rem;
     padding: 1rem 1.5rem;
-    background-color: #f9fafb;
-    border-top: 1px solid #e5e7eb;
+    background-color: var(--bg-surface-subtle, #f9fafb);
+    border-top: 1px solid var(--border-color, #e5e7eb);
   }
 }

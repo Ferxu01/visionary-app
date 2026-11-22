@@ -1,8 +1,7 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { TranslocoService } from '@jsverse/transloco';
+import { Component, inject } from '@angular/core';
+import { LanguageService } from '@core/services/language.service';
 import { SelectorComponent } from '../selector/selector.component';
-import { AVAILABLE_LANGUAGES, defaultLang, LangCode, Language } from './language.model';
+import { AVAILABLE_LANGUAGES, isLangCode } from './language.model';
 
 @Component({
   selector: 'app-language',
@@ -10,28 +9,12 @@ import { AVAILABLE_LANGUAGES, defaultLang, LangCode, Language } from './language
   imports: [SelectorComponent],
 })
 export class LanguageComponent {
-  private readonly _translocoService = inject(TranslocoService);
+  private readonly _languageService = inject(LanguageService);
 
-  private readonly _externalLang = toSignal(this._translocoService.langChanges$, {
-    initialValue: this._translocoService.getActiveLang() as LangCode,
-  });
+  protected readonly availableLangs = AVAILABLE_LANGUAGES;
+  protected readonly selectedLang = this._languageService.activeLang;
 
-  protected readonly availableLangs = signal<readonly Language[]>(AVAILABLE_LANGUAGES);
-
-  protected readonly selectedLang = linkedSignal<LangCode>(
-    () => (this._externalLang() as LangCode) ?? defaultLang,
-  );
-
-  // constructor() {
-  //   effect(() => {
-  //     const lang = this.activeLang();
-  //     this._translocoService.setActiveLang(lang);
-  //     localStorage.setItem('lang', lang);
-  //   });
-  // }
-
-  // TODO: MAYBE USEFUL USING IT
-  private isValidLangCode(langCode: string): langCode is LangCode {
-    return AVAILABLE_LANGUAGES.some((lang) => lang.id === langCode);
+  protected onLangChange(lang: unknown): void {
+    if (isLangCode(lang)) this._languageService.setLang(lang);
   }
 }

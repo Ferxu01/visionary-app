@@ -9,8 +9,8 @@
     "test": "ng test",
     "lint": "ng lint",
     "lint-staged": "npx lint-staged",
-    "format": "prettier --write \"./src/**/*.{html,ts,scss,json}\"",
-    "format:check": "prettier --check \"./src/**/*.{html,ts,scss,json}\"",
+    "format": "prettier --write \"./src/**/*.{html,ts,scss}\"",
+    "format:check": "prettier --check \"./src/**/*.{html,ts,scss}\"",
     "prettier:format": "npx prettier . --write",
     "prepare": "husky",
     "commitlint": "commitlint --edit"

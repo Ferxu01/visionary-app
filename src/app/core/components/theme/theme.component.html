@@ -4,5 +4,6 @@
   labelKey="label"
   valueKey="id"
   iconKey="icon"
-  [(selectedId)]="scheme"
+  [selectedId]="scheme()"
+  (selectionChange)="onSchemeChange($event)"
 />

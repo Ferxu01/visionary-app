@@ -1,25 +1,27 @@
 @use '../abstracts' as *;
 
-// // img,
-// // svg {
-// .icon {
-//   width: 1.75rem; // 20px - Ancho adecuado de icono
-//   height: 1.75rem; // 20px - Alto adecuado
-//   object-fit: contain;
-//   pointer-events: none; // Evita problemas de click en el SVG/IMG
-// }
-
+// Icono SVG inline: hereda `color` del contenedor mediante `currentColor`.
 .icon {
-  display: inline-flex; // inline-block
+  display: inline-flex;
+  flex-shrink: 0;
   width: 1.75rem; // 28px
   height: 1.75rem;
   pointer-events: none;
   margin: 0 $space-xs;
 
-  img {
+  &__svg,
+  svg {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    display: block;
+  }
+
+  // Acciones destructivas (p. ej., borrar)
+  &--danger {
+    color: #dc2626;
+
+    [data-theme='dark'] & {
+      color: #f87171;
+    }
   }
 }

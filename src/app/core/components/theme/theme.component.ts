@@ -1,13 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ThemeService } from '@core/services/theme.service';
 import { SelectorComponent } from '../selector/selector.component';
-
-type Scheme = 'auto' | 'light' | 'dark';
-
-interface SchemeItem {
-  id: Scheme;
-  label: string;
-  icon: string;
-}
+import { isThemeScheme, THEME_SCHEME_OPTIONS } from './theme.model';
 
 @Component({
   selector: 'app-theme',
@@ -15,23 +9,12 @@ interface SchemeItem {
   imports: [SelectorComponent],
 })
 export class ThemeComponent {
-  protected readonly themes: SchemeItem[] = [
-    {
-      id: 'auto',
-      label: 'AUTO',
-      icon: 'bolt',
-    },
-    {
-      id: 'light',
-      label: 'LIGHT',
-      icon: 'sun',
-    },
-    {
-      id: 'dark',
-      label: 'DARK',
-      icon: 'moon',
-    },
-  ];
+  private readonly _themeService = inject(ThemeService);
 
-  protected readonly scheme = signal<Scheme>('auto');
+  protected readonly themes = THEME_SCHEME_OPTIONS;
+  protected readonly scheme = this._themeService.scheme;
+
+  protected onSchemeChange(scheme: unknown): void {
+    if (isThemeScheme(scheme)) this._themeService.setScheme(scheme);
+  }
 }

@@ -1,8 +1,9 @@
 <app-selector
   class="selector--icon-only"
-  [options]="availableLangs()"
+  [options]="availableLangs"
   labelKey="label"
   valueKey="id"
   iconKey="id"
-  [(selectedId)]="selectedLang"
+  [selectedId]="selectedLang()"
+  (selectionChange)="onLangChange($event)"
 />

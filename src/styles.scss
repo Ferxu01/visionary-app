@@ -3,6 +3,7 @@
 
 // 2. Base (Estilos globales)
 @use 'base/reset';
+@use 'base/theme';
 
 // 3. Layouts (Macrocomponentes estructurales)
 @use 'layout/layout';

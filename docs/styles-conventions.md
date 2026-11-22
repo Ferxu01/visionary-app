@@ -43,7 +43,7 @@ Usa los tokens en lugar de valores sueltos:
 - **Bordes y sombras:** `$radius-sm | md | lg | full`, `$shadow-sm | md | lg`.
 - **Breakpoints:** mapa `$breakpoints` (`sm` 640, `md` 768, `lg` 1024, `xl` 1280).
 
-No hay tokens de color: los colores se escriben en hex en cada parcial.
+Los tokens de color son propiedades CSS definidas en `base/_theme.scss` (ver *Tema claro/oscuro*).
 
 ## Mixins y animaciones (`abstracts/_keyframes.scss`)
 
@@ -63,11 +63,13 @@ No hay tokens de color: los colores se escriben en hex en cada parcial.
 
 No lo redefinas en los componentes: `box-sizing: border-box` y márgenes a cero, tipografía base de 14px, imágenes/SVG `display: block; max-width: 100%`, estilo de `[disabled]` (opacidad 0.6 y `not-allowed`) y `:focus-visible` con un outline accesible.
 
-<!-- ## Tema claro/oscuro: estado actual
+## Tema claro/oscuro
 
-- `ThemeComponent` (`core/components/theme/`) guarda la elección (`auto | light | dark`) en un signal, pero todavía no la aplica al DOM.
-- Algunos parciales (`_searchbar.component.scss`, `_test-form.scss`) usan `@media (prefers-color-scheme: dark)`, que sigue al sistema operativo.
-- También usan `:host-context(.dark)`, que **no tiene efecto** en hojas de estilo globales. Cuando se conecte el tema, usa un selector global (p. ej. `.dark &` o `[data-theme='dark'] &`) y no `:host-context`. -->
+- `ThemeService` (`core/services/theme.service.ts`) guarda la preferencia (`auto | light | dark`) en `localStorage` (`theme`) y aplica el tema resuelto en `<html data-theme="light|dark">`. `auto` sigue a `prefers-color-scheme` y reacciona a sus cambios. Un script en `index.html` aplica el tema guardado antes de arrancar Angular para evitar el parpadeo.
+- Los tokens de color viven en `base/_theme.scss` como propiedades CSS (`--bg-surface`, `--text-primary`, `--border-color`, …) con un valor para cada tema. Úsalos con `var(--token, <valor claro>)` en lugar de hex sueltos para superficies, textos y bordes.
+- Para variantes que no encajen en un token usa `[data-theme='dark'] & { … }`. No uses `@media (prefers-color-scheme: dark)` (ignora la elección del usuario) ni `:host-context` (no tiene efecto en estilos globales).
+- Los iconos (`<app-icon>`) se insertan como SVG inline con `fill`/`stroke` en `currentColor`: toman el `color` del contenedor y se adaptan solos al tema. Para cambiar su color, define `color` en el contenedor o en una clase del propio `<app-icon>` (p. ej., `.icon--danger`). Los SVG nuevos de `public/assets/icons` deben usar `currentColor` en lugar de colores fijos (salvo iconos multicolor como las banderas).
+
 
 <!-- ## Presupuestos
 
