@@ -226,7 +226,7 @@
                 @if (processingMethod() === 'card') {
                   {{ 'PROCESSING_PAYMENT' | transloco }}
                 } @else {
-                  {{ 'PAY_AMOUNT' | transloco: { amount: formattedAmount() } }}
+                  {{ 'PAY' | transloco }}
                 }
               </button>
             </footer>

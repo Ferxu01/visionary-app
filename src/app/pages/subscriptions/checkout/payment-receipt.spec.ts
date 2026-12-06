@@ -1,5 +1,5 @@
 import type { PaymentReceipt } from '@core/models/payment.model';
-import { buildReceiptLines } from './payment-receipt';
+import { buildReceiptLines, receiptPeriod, subscriptionLabel } from './payment-receipt';
 
 const receipt: PaymentReceipt = {
   number: 'VIS-20261122-ABC234',
@@ -46,5 +46,25 @@ describe('buildReceiptLines', () => {
     );
     expect(lines[4].value).toBe('PAYMENT_METHOD_APPLE_PAY');
     expect(lines.map((line) => line.label)).not.toContain('RECEIPT_GATEWAY_REFERENCE');
+  });
+});
+
+describe('receiptPeriod', () => {
+  it('covers one month or one year from the payment date', () => {
+    const date = new Date(2026, 10, 22);
+    expect(receiptPeriod(date, 'monthly').end).toEqual(new Date(2026, 11, 22));
+    expect(receiptPeriod(date, 'yearly').end).toEqual(new Date(2027, 10, 22));
+    expect(receiptPeriod(date, 'monthly').start).toBe(date);
+  });
+});
+
+describe('subscriptionLabel', () => {
+  it('lowercases the billing cycle and capitalises the sentence', () => {
+    const es = (key: string, params?: Record<string, unknown>) =>
+      key === 'RECEIPT_SUBSCRIPTION_BILLING' ? `Suscripción ${params?.['billing']}` : 'Mensual';
+    const en = (key: string, params?: Record<string, unknown>) =>
+      key === 'RECEIPT_SUBSCRIPTION_BILLING' ? `${params?.['billing']} subscription` : 'Monthly';
+    expect(subscriptionLabel('monthly', es, 'es')).toBe('Suscripción mensual');
+    expect(subscriptionLabel('monthly', en, 'en')).toBe('Monthly subscription');
   });
 });
