@@ -10,7 +10,7 @@ Para importar desde core usa el alias `@core/*` (→ `src/app/core/*`), no rutas
 
 ## Selectores
 
-ESLint exige el prefijo `app`: kebab-case en componentes (`app-theme`) y camelCase en directivas de atributo (`[appFeatureFlag]`).
+ESLint exige el prefijo `app`: kebab-case en componentes (`app-theme`) y camelCase en directivas de atributo (`[appCan]`).
 
 ## i18n (Transloco)
 

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { confirmLeaveGuard } from '@core/guards/can-deactivate.guard';
+import { ownTestGuard } from '@core/guards/ownership.guard';
 
 export const TEST_TEMPLATES_ROUTES: Routes = [
   {
@@ -13,6 +14,7 @@ export const TEST_TEMPLATES_ROUTES: Routes = [
   },
   {
     path: 'edit/:id',
+    canActivate: [ownTestGuard],
     loadComponent: () => import('./test-form/test-form.component').then((m) => m.TestFormComponent),
     canDeactivate: [confirmLeaveGuard],
   },

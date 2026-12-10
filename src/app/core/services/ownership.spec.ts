@@ -1,0 +1,88 @@
+import { TestBed } from '@angular/core/testing';
+import type { PageRequest } from '@core/models/pagination.model';
+import { setCurrentUserRole } from '@core/testing/set-current-user-role';
+import { CoreStateService } from './core-state.service';
+import { GroupsService } from './groups.service';
+import { TestsService } from './tests.service';
+
+const FIRST_PAGE: PageRequest = { pageIndex: 0, pageSize: 50, query: '' };
+
+describe('resource ownership', () => {
+  let state: CoreStateService;
+  let groups: GroupsService;
+  let tests: TestsService;
+
+  beforeEach(() => {
+    state = TestBed.inject(CoreStateService);
+    groups = TestBed.inject(GroupsService);
+    tests = TestBed.inject(TestsService);
+    // g1 y t1 pasan a ser de otro profesor.
+    state.updateStore('GROUP', (all) =>
+      all.map((group) => (group.id === 'g1' ? { ...group, teacherId: 'other' } : group)),
+    );
+    state.updateStore('TEST', (all) =>
+      all.map((test) => (test.id === 't1' ? { ...test, teacherId: 'other' } : test)),
+    );
+  });
+
+  it('hides and protects the resources of another teacher', () => {
+    setCurrentUserRole('Teacher');
+
+    expect(groups.listGroups(FIRST_PAGE).items.map(({ id }) => id)).not.toContain('g1');
+    expect(tests.listTests(FIRST_PAGE).items.map(({ id }) => id)).not.toContain('t1');
+    expect(tests.getAssignmentStudentResults('a1')).toEqual([]);
+    expect(groups.deleteGroup('g1')).toBe(false);
+    expect(tests.deleteTest('t1')).toBe(false);
+    expect(tests.deleteAssignment('a1')).toBe(false);
+  });
+
+  it('lets an admin manage the resources of any teacher', () => {
+    setCurrentUserRole('Admin');
+
+    expect(groups.listGroups(FIRST_PAGE).items.map(({ id }) => id)).toContain('g1');
+    expect(groups.deleteGroup('g1')).toBe(true);
+  });
+
+  it('makes the creator the teacher of a new group', () => {
+    setCurrentUserRole('Teacher');
+
+    groups.addGroup({ id: 'new', name: 'Nuevo', subject: 'Retina', students: [] });
+
+    expect(groups.getGroup('new')?.teacherId).toBe('u1');
+  });
+
+  it('lets only an admin choose the teacher of a group', () => {
+    state.updateStore('USER', (users) =>
+      users.map((user) => (user.id === 'u2' ? { ...user, rol: 'Teacher' } : user)),
+    );
+
+    setCurrentUserRole('Teacher');
+    groups.editGroup('g2', { teacherId: 'u2' });
+    expect(groups.getGroup('g2')?.teacherId).toBe('u1');
+
+    setCurrentUserRole('Admin');
+    groups.editGroup('g2', { teacherId: 'u3' });
+    expect(groups.getGroup('g2')?.teacherId).toBe('u1');
+
+    groups.editGroup('g2', { teacherId: 'u2' });
+    expect(groups.getGroup('g2')?.teacherId).toBe('u2');
+  });
+
+  it('deletes a template with everything that depends on it', () => {
+    setCurrentUserRole('Admin');
+    expect(tests.getTestDeletionImpact('t1').results).toBeGreaterThan(0);
+
+    expect(tests.deleteTest('t1')).toBe(true);
+
+    expect(tests.getTestDeletionImpact('t1')).toEqual({ assignments: 0, results: 0 });
+    expect(state.questions().some((question) => question.testId === 't1')).toBe(false);
+  });
+
+  it('only offers students for assignment', () => {
+    setCurrentUserRole('Teacher');
+
+    const offered = groups.listNotAssignedStudents('g2', FIRST_PAGE).items;
+
+    expect(offered.every((user) => user.rol === 'Student')).toBe(true);
+  });
+});

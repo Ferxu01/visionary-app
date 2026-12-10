@@ -30,8 +30,10 @@ export class TestTemplatesComponent {
 
   protected readonly tests = pagedList({ load: (request) => this.testsService.listTests(request) });
 
-  // TODO: COMPROBAR ANTES SI EXISTEN GRUPOS ASIGNADOS A ESE TEST, O ELIMINARLOS EN CASCADA DIRECTAMENTE??
-  // TODO: ELIMINAR DIRECTAMENTE EN CASCADA LAS ASIGNACIONES DE PREGUNTAS
+  protected deletionImpact(id: Test['id']) {
+    return this.testsService.getTestDeletionImpact(id);
+  }
+
   protected deleteTestTemplate(id: Test['id']): void {
     this.testsService.deleteTest(id);
     this.tests.reload();

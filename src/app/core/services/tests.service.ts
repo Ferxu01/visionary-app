@@ -13,6 +13,7 @@ import { paginate, type SearchFields } from '@core/utils/pagination.util';
 import { CoreStateService } from './core-state.service';
 import { TestsFacadeService } from './facade/tests.facade.service';
 import { GroupsService } from './groups.service';
+import { PermissionService } from './roles/permission.service';
 import { UserService } from './users.service';
 
 /** Baraja una copia del array (Fisher-Yates), sin sesgo entre posiciones. */
@@ -43,9 +44,14 @@ export class TestsService {
   private readonly testsFacadeService = inject(TestsFacadeService);
   private readonly userService = inject(UserService);
   private readonly groupsService = inject(GroupsService);
+  private readonly permissionService = inject(PermissionService);
 
+  /** Plantillas que gestiona el usuario actual. */
   listTests(request: PageRequest): Page<Test> {
-    return paginate(this.state.tests(), request, TEST_SEARCH_FIELDS);
+    const tests = this.state
+      .tests()
+      .filter((test) => this.permissionService.canOn('tests:manage', test.teacherId));
+    return paginate(tests, request, TEST_SEARCH_FIELDS);
   }
 
   getTest(id: Test['id']): Test | null {
@@ -54,18 +60,43 @@ export class TestsService {
     return tests;
   }
 
+  /** El usuario que crea la plantilla es su propietario. */
   addTest(test: Test): void {
-    this.state.updateStore('TEST', (tests) => [...tests, test]);
+    if (!this.permissionService.can('tests:manage')) return;
+
+    const teacherId = this.userService.currentUser().id;
+    this.state.updateStore('TEST', (tests) => [...tests, { ...test, teacherId }]);
   }
 
-  editTest(id: Test['id'], data: Partial<Test>): Test | null {
+  editTest(id: Test['id'], data: Partial<Omit<Test, 'id' | 'teacherId'>>): Test | null {
+    if (!this.canManageTest(id)) return null;
+
     this.state.updateStore('TEST', (tests) =>
-      tests.map((t) => (t.id === id ? { ...t, ...data } : t)),
+      tests.map((t) => (t.id === id ? { ...t, ...data, id, teacherId: t.teacherId } : t)),
     );
     return this.getTest(id);
   }
 
+  /** Lo que se perderá además de la plantilla al borrarla. */
+  getTestDeletionImpact(id: Test['id']): { assignments: number; results: number } {
+    return {
+      assignments: this.getAssignmentsByTest(id).length,
+      results: this.state.testResults().filter((r) => r.testId === id).length,
+    };
+  }
+
+  /**
+   * Borra la plantilla con sus preguntas, asignaciones y resultados, incluidas las
+   * asignaciones a grupos de otros profesores: todas dependen de la plantilla.
+   */
   deleteTest(id: Test['id']): boolean {
+    if (!this.canManageTest(id)) return false;
+
+    this.state.updateStore('TEST_RESULT', (results) => results.filter((r) => r.testId !== id));
+    this.state.updateStore('TEST_ASSIGNMENT', (assignments) =>
+      assignments.filter((a) => a.testId !== id),
+    );
+    this.state.updateStore('QUESTION', (questions) => questions.filter((q) => q.testId !== id));
     this.state.updateStore('TEST', (tests) => tests.filter((t) => t.id !== id));
     return true;
   }
@@ -73,15 +104,19 @@ export class TestsService {
   // ─── Assignments ─────────────────────────────────────────
 
   /**
-   * Devuelve las asignaciones de los grupos a los que pertenece el usuario actual.
+   * Devuelve las asignaciones de los grupos que el usuario imparte o en los que está como alumno.
    */
   listAssignedTests(request: PageRequest): Page<PopulatedTestAssignment> {
     const currentUserId = this.userService.currentUser().id;
-    return paginate(
-      this.testsFacadeService.getAssignedTests(currentUserId),
-      request,
-      ASSIGNMENT_SEARCH_FIELDS,
-    );
+    const assignments = this.testsFacadeService
+      .getAssignedTests()
+      .filter(
+        ({ group }) =>
+          group &&
+          (group.students.includes(currentUserId) ||
+            this.permissionService.canOn('tests:assign', group.teacherId)),
+      );
+    return paginate(assignments, request, ASSIGNMENT_SEARCH_FIELDS);
   }
 
   /** Tests asignados al usuario actual con sus intentos, su mejor nota y su estado. */
@@ -96,6 +131,7 @@ export class TestsService {
 
   /** Alumnos asignados a la asignación con el resumen de sus resultados. */
   getAssignmentStudentResults(id: TestAssignment['id']): StudentAssignmentResult[] {
+    if (!this.canViewResults(id)) return [];
     return this.testsFacadeService.getAssignmentStudentResults(id);
   }
 
@@ -108,19 +144,34 @@ export class TestsService {
 
   /** Evolución de las notas de cada alumno de la asignación, ordenadas por fecha. */
   getAssignmentMarksEvolution(id: TestAssignment['id']): StudentMarksEvolution[] {
+    if (!this.canViewResults(id)) return [];
     return this.testsFacadeService.getAssignmentMarksEvolution(id);
   }
 
-  /** Evolución de las notas de un alumno en cada test que tiene asignado. */
+  /**
+   * Evolución de las notas de un alumno. De otro usuario solo se ven las de los grupos propios.
+   */
   getStudentMarksEvolution(studentId: User['id']): AssignmentMarksEvolution[] {
-    return this.testsFacadeService.getStudentMarksEvolution(studentId);
+    const evolution = this.testsFacadeService.getStudentMarksEvolution(studentId);
+    if (studentId === this.userService.currentUser().id) return evolution;
+    return evolution.filter(
+      ({ group }) => group && this.permissionService.canOn('tests:viewResults', group.teacherId),
+    );
   }
 
+  /** Requiere poder asignar tests y ser propietario del grupo y de la plantilla. */
   addAssignment(assignment: TestAssignment): void {
+    const test = this.getTest(assignment.testId);
+    if (!this.canAssignToGroup(assignment.groupId)) return;
+    if (!test || !this.permissionService.owns(test.teacherId)) return;
+
     this.state.updateStore('TEST_ASSIGNMENT', (assignments) => [...assignments, assignment]);
   }
 
   deleteAssignment(id: TestAssignment['id']): boolean {
+    const assignment = this.state.testAssignments().find((a) => a.id === id);
+    if (!assignment || !this.canAssignToGroup(assignment.groupId)) return false;
+
     this.state.updateStore('TEST_RESULT', (results) =>
       results.filter((r) => r.assignmentId !== id),
     );
@@ -132,13 +183,6 @@ export class TestsService {
 
   getAssignmentsByTest(testId: Test['id']): TestAssignment[] {
     return this.state.testAssignments().filter((assignment) => assignment.testId === testId);
-  }
-
-  deleteAssignmentsByTest(testId: Test['id']): void {
-    const assignmentsToDelete = this.getAssignmentsByTest(testId);
-    assignmentsToDelete.forEach((assignment) => {
-      this.deleteAssignment(assignment.id);
-    });
   }
 
   // ─── Questions / Practice ────────────────────────────────
@@ -195,6 +239,9 @@ export class TestsService {
 
     const assignment = this.state.testAssignments().find((a) => a.id === assignmentId);
     if (!assignment) return null;
+    if (!this.groupsService.getGroup(assignment.groupId)?.students.includes(currentUserId)) {
+      return null;
+    }
 
     const { mark, wrongAnsweredQuestions, notAnsweredQuestions } = payload;
     const newResult: TestResult = {
@@ -231,4 +278,20 @@ export class TestsService {
 
   readonly resultsByAssignment = (assignmentId: TestAssignment['id']) =>
     computed(() => this.getResultsByAssignment(assignmentId));
+
+  // ─── Permissions ─────────────────────────────────────────
+  private canManageTest(id: Test['id']): boolean {
+    const test = this.getTest(id);
+    return !!test && this.permissionService.canOn('tests:manage', test.teacherId);
+  }
+
+  private canAssignToGroup(groupId: TestAssignment['groupId']): boolean {
+    const group = this.groupsService.getGroup(groupId);
+    return !!group && this.permissionService.canOn('tests:assign', group.teacherId);
+  }
+
+  private canViewResults(id: TestAssignment['id']): boolean {
+    const group = this.testsFacadeService.getAssignedTest(id)?.group;
+    return !!group && this.permissionService.canOn('tests:viewResults', group.teacherId);
+  }
 }

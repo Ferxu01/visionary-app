@@ -21,14 +21,9 @@ export const PASSING_MARK = 5;
 export class TestsFacadeService {
   private readonly state = inject(CoreStateService);
 
-  /** Asignaciones de los grupos a los que pertenece el usuario, ya pobladas. */
-  getAssignedTests(userId: User['id']): PopulatedTestAssignment[] {
-    const userGroupIds = this.getGroupIdsByUser(userId);
-
-    return this.state
-      .testAssignments()
-      .filter((assignment) => userGroupIds.includes(assignment.groupId))
-      .map((assignment) => this.populateAssignment(assignment));
+  /** Todas las asignaciones, ya pobladas. */
+  getAssignedTests(): PopulatedTestAssignment[] {
+    return this.state.testAssignments().map((assignment) => this.populateAssignment(assignment));
   }
 
   getAssignedTest(id: TestAssignment['id']): PopulatedTestAssignment | null {

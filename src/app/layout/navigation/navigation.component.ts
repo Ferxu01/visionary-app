@@ -1,8 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
-import { Role } from '@core/models/role.model';
-import { UserService } from '@core/services/users.service';
+import { PermissionService } from '@core/services/roles/permission.service';
+import type { Permission } from '@core/services/roles/role-policies';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 interface NavigationItem {
@@ -10,7 +10,7 @@ interface NavigationItem {
   title: string;
   icon: string;
   link: string;
-  roles?: Role[];
+  permission?: Permission;
 }
 
 @Component({
@@ -19,7 +19,7 @@ interface NavigationItem {
   imports: [RouterLink, RouterLinkActive, TranslocoPipe, IconComponent],
 })
 export class NavigationComponent {
-  private readonly userService = inject(UserService);
+  private readonly permissionService = inject(PermissionService);
 
   private readonly allItems: NavigationItem[] = [
     {
@@ -27,13 +27,6 @@ export class NavigationComponent {
       title: 'MODEL_3D',
       icon: 'eye',
       link: '/model3d',
-    },
-    {
-      id: 'admin',
-      title: 'ADMIN',
-      icon: 'chart-bar',
-      link: '/admin',
-      roles: ['Admin'],
     },
     {
       id: 'perfil',
@@ -46,19 +39,19 @@ export class NavigationComponent {
       title: 'GROUPS',
       icon: 'user-group',
       link: '/groups',
-      roles: ['Admin', 'Teacher', 'Student'],
+      permission: 'groups:view',
     },
     {
       id: 'tests',
       title: 'TESTS',
       icon: 'tests',
       link: '/tests',
+      permission: 'tests:take',
     },
   ];
 
-  // Solo se muestran los enlaces permitidos para el rol del usuario actual
-  protected readonly items = computed(() => {
-    const role = this.userService.currentUser().rol;
-    return this.allItems.filter((item) => !item.roles || item.roles.includes(role));
-  });
+  // Solo se muestran los enlaces permitidos para el usuario actual
+  protected readonly items = computed(() =>
+    this.allItems.filter((item) => !item.permission || this.permissionService.can(item.permission)),
+  );
 }

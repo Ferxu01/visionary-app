@@ -22,7 +22,7 @@ function makeAssignment(
       showCorrectAnswers: true,
       ...testOverrides,
     },
-    group: { id: 'g1', name: 'Grupo A', subject: 'Anatomía', students: [] },
+    group: { id: 'g1', name: 'Grupo A', subject: 'Anatomía', teacherId: 'u1', students: [] },
     attempts,
     bestMark,
     status: bestMark === null ? 'pending' : bestMark >= 5 ? 'passed' : 'failed',

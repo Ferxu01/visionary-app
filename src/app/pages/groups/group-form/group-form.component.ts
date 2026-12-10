@@ -14,25 +14,40 @@ import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import type { ConfirmsLeave } from '@core/guards/can-deactivate.guard';
 import type { Group } from '@core/models/group.model';
+import { CanDirective } from '@core/directives/can.directive';
 import { GroupsService } from '@core/services/groups.service';
+import { PermissionService } from '@core/services/roles/permission.service';
+import { UserService } from '@core/services/users.service';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** Modelo del formulario de grupo (Signal Forms). */
 interface GroupFormModel {
   name: string;
   subject: string;
+  /** Solo lo elige quien puede asignar profesor. */
+  teacherId: string;
 }
 
 @Component({
   selector: 'app-group-form',
   templateUrl: './group-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, FormRoot, IconComponent, LinkComponent, ModalComponent, TranslocoPipe],
+  imports: [
+    CanDirective,
+    FormField,
+    FormRoot,
+    IconComponent,
+    LinkComponent,
+    ModalComponent,
+    TranslocoPipe,
+  ],
 })
 export class GroupFormComponent implements ConfirmsLeave {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly groupsService = inject(GroupsService);
+  private readonly permissionService = inject(PermissionService);
+  private readonly userService = inject(UserService);
 
   private readonly unsavedChangesModal = viewChild.required<ModalComponent>('unsavedChangesModal');
   private readonly nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
@@ -42,14 +57,23 @@ export class GroupFormComponent implements ConfirmsLeave {
   private readonly savedGroup = this.groupId ? this.groupsService.getGroup(this.groupId) : null;
   protected readonly isEditing = this.groupId !== null;
 
+  /** Profesores elegibles, más el actual del grupo aunque no tenga ese rol (p. ej. un `Admin`). */
+  protected readonly teachers = this.userService
+    .getUsers()
+    .filter((user) => user.rol === 'Teacher' || user.id === this.savedGroup?.teacherId);
+
   protected readonly groupModel = signal<GroupFormModel>({
     name: this.savedGroup?.name ?? '',
     subject: this.savedGroup?.subject ?? '',
+    teacherId: this.savedGroup?.teacherId ?? '',
   });
 
   protected readonly groupForm = form(
     this.groupModel,
     (path) => {
+      required(path.teacherId, {
+        when: () => this.permissionService.can('groups:assignTeacher'),
+      });
       required(path.name);
       validate(path.name, ({ value }) => (value().trim() ? null : { kind: 'blank' }));
       required(path.subject);
@@ -88,8 +112,8 @@ export class GroupFormComponent implements ConfirmsLeave {
   }
 
   private saveGroup(): void {
-    const { name, subject } = this.groupModel();
-    const group = { name: name.trim(), subject: subject.trim() };
+    const { name, subject, teacherId } = this.groupModel();
+    const group = { name: name.trim(), subject: subject.trim(), teacherId };
     if (this.groupId) {
       this.groupsService.editGroup(this.groupId, group);
       return;

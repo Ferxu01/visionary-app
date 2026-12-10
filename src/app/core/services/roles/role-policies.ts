@@ -1,50 +1,27 @@
-import { Role } from '@core/models/role.model';
+import type { Role } from '@core/models/role.model';
 
-export type Action = 'view' | 'create' | 'update' | 'delete';
-export type Module = 'users' | 'groups' | 'tests' | 'questions';
-export type Permission = `${Module}:${Action}` | '*';
+export type Permission =
+  | 'groups:view'
+  | 'groups:manage'
+  | 'groups:assignTeacher'
+  | 'tests:take'
+  | 'tests:manage'
+  | 'tests:assign'
+  | 'tests:viewResults';
 
-// export const ROLE_POLICIES: Record<Role, Permission[]> = {
-//   [Roles.ADMIN]: ['*'], // Acceso total
-//   [Roles.TEACHER]: [
-//     'groups:create',
-//     'groups:update',
-//     'groups:delete',
-//     'tests:create',
-//     'tests:update',
-//     'tests:delete',
-//     'questions:update',
-//   ],
-//   [Roles.STUDENT]: [],
-//   [Roles.USER_INDIV]: [],
-// };
+const STAFF_PERMISSIONS: readonly Permission[] = [
+  'groups:view',
+  'groups:manage',
+  'tests:take',
+  'tests:manage',
+  'tests:assign',
+  'tests:viewResults',
+];
 
-type ModulePermissions = Record<Module, Action[]>;
-type RolePermissions = Record<Role, ModulePermissions>;
-
-export const ROLE_POLICIES: RolePermissions = {
-  Admin: {
-    groups: [],
-    users: [],
-    tests: [],
-    questions: [],
-  },
-  Teacher: {
-    groups: [],
-    users: [],
-    tests: ['create'],
-    questions: [],
-  },
-  Student: {
-    groups: [],
-    users: [],
-    tests: [],
-    questions: [],
-  },
-  IndividualUser: {
-    groups: [],
-    users: [],
-    tests: [],
-    questions: [],
-  },
+/** Única fuente de verdad de los permisos: lo que no figura aquí está denegado. */
+export const ROLE_POLICIES: Readonly<Record<Role, readonly Permission[]>> = {
+  Admin: [...STAFF_PERMISSIONS, 'groups:assignTeacher'],
+  Teacher: STAFF_PERMISSIONS,
+  Student: ['groups:view', 'tests:take'],
+  IndividualUser: ['tests:take'],
 };

@@ -5,8 +5,8 @@
 | Carpeta              | Contenido                                                             |
 | -------------------- | --------------------------------------------------------------------- |
 | `core/components/`   | Componentes compartidos (table, paginator, modal, notice, stepper, …) |
-| `core/directives/`   | Directivas (`[appFeatureFlag]`)                                       |
-| `core/guards/`       | `RoleGuard`, `confirmLeaveGuard`                                      |
+| `core/directives/`   | Directivas (`*appCan`)                                                |
+| `core/guards/`       | `permissionGuard`, `confirmLeaveGuard`                                |
 | `core/models/`       | Interfaces y tipos (`http.model.ts`, `role.model.ts`, …)              |
 | `core/services/`     | Estado, servicios de entidad, `facade/`, `mocks/`, `roles/`           |
 | `core/three-engine/` | Motor 3D → ver [three-engine.md](three-engine.md)                     |
@@ -17,7 +17,7 @@
 ## Enrutado
 
 - `app.routes.ts` envuelve todas las páginas en `LayoutComponent`. `model3d` es la ruta por defecto y la del comodín `**`.
-- `groups` y `tests` se cargan en diferido con sus propios `*.routes.ts`. Rutas anidadas: `tests/templates`, `tests/marks/:id` (notas de una asignación por alumno, solo `Admin`/`Teacher`), `tests/marks/:id/evolution` (gráfica de evolución de las notas de esa asignación, solo `Admin`/`Teacher`), `tests/students/:studentId/evolution` (evolución individual de un alumno en todos sus tests asignados; acepta `?assignmentId=` para volver a esa asignación; solo `Admin`/`Teacher`), `tests/take/exam/:id` (`id` = id de la **asignación**), `tests/take/practice`. Las dos últimas llevan `canDeactivate: [confirmLeaveGuard]` para confirmar la salida con un intento en curso.
+- `groups` y `tests` se cargan en diferido con sus propios `*.routes.ts`. Rutas anidadas: `tests/templates`, `tests/marks/:id` (notas de una asignación por alumno, permiso `tests:viewResults`), `tests/marks/:id/evolution` (gráfica de evolución de las notas de esa asignación, permiso `tests:viewResults`), `tests/students/:studentId/evolution` (evolución individual de un alumno en todos sus tests asignados; acepta `?assignmentId=` para volver a esa asignación; permiso `tests:viewResults`), `tests/take/exam/:id` (`id` = id de la **asignación**), `tests/take/practice`. Las dos últimas llevan `canDeactivate: [confirmLeaveGuard]` para confirmar la salida con un intento en curso.
 - `subscriptions` (precios) y `subscriptions/checkout?billing=monthly|yearly` (pago) son páginas a pantalla completa, **fuera** de `LayoutComponent`, cargadas con `subscriptions.routes.ts`. Ver _Suscripciones y pago_.
 - `profile` (enlace «Perfil» del sidebar, todos los roles) se carga en diferido con `profile.routes.ts`: `ProfileComponent` muestra el menú de ajustes y un `router-outlet` con los apartados `profile/account` (por defecto), `profile/security` y `profile/subscription`. Ver _Perfil_.
 
@@ -70,14 +70,30 @@ Hay dos vocabularios y nunca se mezclan:
 
 ### Usuario actual
 
-`UserService.currentUser` es un `computed` sobre el store `USER` para el id del primer usuario mock (modo DEMO), así que refleja al momento los cambios del perfil (`updateCurrentUser`). Para probar otro rol, cambia el orden/rol de los usuarios en `mocks/users.mock.ts`.
+`UserService.currentUser` es un `computed` sobre el store `USER` para el id del primer usuario mock (modo DEMO), así que refleja al momento los cambios del perfil (`updateCurrentUser`). Para probar otro rol, cambia el orden de los usuarios en `mocks/users.mock.ts` (`u1` es el profesor de todos los grupos y los demás son alumnos).
 
 ## Roles y permisos
 
 - Roles en `core/models/role.model.ts`: `Admin`, `Teacher`, `Student`, `IndividualUser`.
-- **Nivel de ruta:** `RoleGuard([...roles])` (`core/guards/role.guard.ts`); si no hay acceso redirige a `/model3d`.
-- **Nivel de acción:** `core/services/roles/role-policies.ts` define `ROLE_POLICIES: Record<Role, Record<Module, Action[]>>`. `PermissionService.hasAccess({ mod, action })` lo consulta; `Admin` siempre tiene acceso.
-- **Nivel de plantilla:** la directiva `[appFeatureFlag]` (inputs `appFeatureFlagModule` / `appFeatureFlagAction`) oculta el elemento con `display: none` si `hasAccess` es falso. Ocultar no protege: la ruta debe llevar además su `RoleGuard`.
+- **Matriz:** `core/services/roles/role-policies.ts` define `ROLE_POLICIES`, la única fuente de verdad. Lo que no figura está denegado.
+
+| Permiso                | Permite                                                             | Admin | Teacher | Student | IndividualUser |
+| ---------------------- | ------------------------------------------------------------------- | :---: | :-----: | :-----: | :------------: |
+| `groups:view`          | Ver la lista de grupos                                              |  Sí   |   Sí    |   Sí    |       No       |
+| `groups:manage`        | Crear, editar, borrar y ver el detalle de grupos; gestionar alumnos |  Sí   |   Sí    |   No    |       No       |
+| `groups:assignTeacher` | Elegir el profesor de un grupo                                      |  Sí   |   No    |   No    |       No       |
+| `tests:take`           | Ver los tests asignados, hacer exámenes y practicar                 |  Sí   |   Sí    |   Sí    |       Sí       |
+| `tests:manage`         | Plantillas: ver, crear, editar y borrar                             |  Sí   |   Sí    |   No    |       No       |
+| `tests:assign`         | Asignar y desasignar tests                                          |  Sí   |   Sí    |   No    |       No       |
+| `tests:viewResults`    | Ver notas y evolución de los alumnos                                |  Sí   |   Sí    |   No    |       No       |
+
+- **Consulta:** `PermissionService.can(permiso)`. No compares `currentUser().rol` para decidir permisos.
+- **Rutas:** `permissionGuard(permiso)` (`core/guards/permission.guard.ts`); sin permiso redirige a `/model3d`.
+- **Plantillas:** `*appCan="'permiso'"` (`core/directives/can.directive.ts`) no crea el elemento sin permiso. En columnas de `app-table`, usa `@if`.
+- **Propiedad:** además del permiso, cada recurso tiene un único profesor (`Group.teacherId`, `Test.teacherId`, `Question.teacherId`). `PermissionService.owns(id)` / `canOn(permiso, id)`; `Admin` gestiona los de cualquiera. El alumno ve los grupos en los que está (`Group.students`).
+- **Rutas con id:** `core/guards/ownership.guard.ts` (`ownGroupGuard`, `ownTestGuard`, `ownAssignmentGuard`, `ownStudentGuard`, `enrolledAssignmentGuard`).
+- **Servicios:** los listados filtran por propietario y las escrituras no hacen nada sin permiso. Quien crea un grupo o una plantilla es su profesor, salvo que un `Admin` (organiza el centro) asigne otro profesor al grupo desde su formulario. Al traspasarlo, las plantillas asignadas siguen siendo de su autor.
+- **Límites:** todo se comprueba en el cliente; con backend, el servidor debe autorizar cada operación.
 
 ## Formularios (Signal Forms)
 
@@ -101,6 +117,7 @@ Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `
 
 - Formulario en tres pasos con `StepperComponent` (información → preguntas → asignación y resumen). Desde la cabecera del stepper se puede volver a cualquier paso completado.
 - `numQuestions` no se edita: se guarda como el número de preguntas al finalizar. La fecha límite es opcional y no puede ser anterior a hoy (al editar se acepta la ya guardada).
+- Borrar una plantilla elimina en cascada sus preguntas, asignaciones y resultados (`TestsService.deleteTest`); el modal indica antes cuántas asignaciones y resultados se perderán.
 - No se puede avanzar del paso 2 ni guardar sin al menos una pregunta, ni con el formulario de pregunta abierto. En opción múltiple las tres alternativas incorrectas son obligatorias y no pueden repetirse.
 - Al editar, las asignaciones se actualizan por diferencia (`diffAssignments` en `test-form.util.ts`): las de los grupos que siguen seleccionados se conservan para no perder sus `TestResult`. Si se desasigna un grupo con resultados, el paso 3 avisa de cuántos se eliminarán.
 - Los cambios sin guardar se detectan comparando el formulario, una huella de las preguntas (contenido y orden) y los grupos con lo guardado. Si hay cambios, `canLeave()` devuelve `unsavedChangesModal().ask()` y el router espera la respuesta; tras guardar, el flag `saved` evita preguntar.

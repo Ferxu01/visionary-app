@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-import { RoleGuard } from '@core/guards/role.guard';
+import { ownAssignmentGuard, ownStudentGuard } from '@core/guards/ownership.guard';
+import { permissionGuard } from '@core/guards/permission.guard';
 
 export const routes: Routes = [
   {
@@ -12,6 +13,7 @@ export const routes: Routes = [
       },
       {
         path: 'templates',
+        canActivate: [permissionGuard('tests:manage')],
         loadChildren: () =>
           import('./test-templates/test-templates.routes').then((m) => m.TEST_TEMPLATES_ROUTES),
       },
@@ -19,7 +21,7 @@ export const routes: Routes = [
         path: 'marks/:id',
         loadComponent: () =>
           import('./test-marks/test-marks.component').then((m) => m.TestMarksComponent),
-        canActivate: [RoleGuard(['Admin', 'Teacher'])],
+        canActivate: [permissionGuard('tests:viewResults'), ownAssignmentGuard],
       },
       {
         path: 'marks/:id/evolution',
@@ -27,7 +29,7 @@ export const routes: Routes = [
           import('./test-marks-evolution/test-marks-evolution.component').then(
             (m) => m.TestMarksEvolutionComponent,
           ),
-        canActivate: [RoleGuard(['Admin', 'Teacher'])],
+        canActivate: [permissionGuard('tests:viewResults'), ownAssignmentGuard],
       },
       {
         path: 'students/:studentId/evolution',
@@ -35,7 +37,7 @@ export const routes: Routes = [
           import('./student-marks-evolution/student-marks-evolution.component').then(
             (m) => m.StudentMarksEvolutionComponent,
           ),
-        canActivate: [RoleGuard(['Admin', 'Teacher'])],
+        canActivate: [permissionGuard('tests:viewResults'), ownStudentGuard],
       },
       {
         path: 'take',

@@ -7,7 +7,7 @@ import { SearchbarComponent } from '@core/components/searchbar/searchbar.compone
 import { TableComponent } from '@core/components/table/table.component';
 import { Group } from '@core/models/group.model';
 import { GroupsService } from '@core/services/groups.service';
-import { UserService } from '@core/services/users.service';
+import { PermissionService } from '@core/services/roles/permission.service';
 import { pagedList } from '@core/utils/paged-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -25,10 +25,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
   ],
 })
 export class GroupsComponent {
-  private readonly userService = inject(UserService);
+  private readonly permissionService = inject(PermissionService);
   private readonly groupsService = inject(GroupsService);
 
-  protected readonly currentUser = computed(() => this.userService.currentUser());
+  protected readonly canManage = computed(() => this.permissionService.can('groups:manage'));
   protected readonly groups = pagedList({
     load: (request) => this.groupsService.listGroups(request),
   });

@@ -82,7 +82,9 @@
         <app-modal
           #confirmationModal
           [headerTitle]="'DELETE_TEST_TEMPLATE' | transloco"
-          [message]="'DELETE_TEST_TEMPLATE_CONFIRMATION_MESSAGE' | transloco"
+          [message]="
+            'DELETE_TEST_TEMPLATE_CONFIRMATION_MESSAGE' | transloco: deletionImpact(test.id)
+          "
           (confirmed)="deleteTestTemplate(test.id)"
           (cancelled)="(null)"
         />

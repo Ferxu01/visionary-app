@@ -6,10 +6,10 @@ import { LinkComponent } from '@core/components/link/link.component';
 import { ModalComponent } from '@core/components/modal/modal.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
 import { TableComponent } from '@core/components/table/table.component';
-import { HasFeatureFlagDirective } from '@core/directives/feature-flag.directive';
+import { CanDirective } from '@core/directives/can.directive';
 import { TestAssignment } from '@core/models/test.model';
 import { TestsService } from '@core/services/tests.service';
-import { UserService } from '@core/services/users.service';
+import { PermissionService } from '@core/services/roles/permission.service';
 import { pagedList } from '@core/utils/paged-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -19,7 +19,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [
     DatePipe,
     RouterLink,
-    HasFeatureFlagDirective,
+    CanDirective,
     TranslocoPipe,
     LinkComponent,
     SearchbarComponent,
@@ -29,10 +29,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
   ],
 })
 export class TestsComponent {
-  private readonly userService = inject(UserService);
+  private readonly permissionService = inject(PermissionService);
   private readonly testsService = inject(TestsService);
 
-  protected readonly currentUser = computed(() => this.userService.currentUser());
+  protected readonly hasRowActions = computed(
+    () =>
+      this.permissionService.can('tests:viewResults') || this.permissionService.can('tests:assign'),
+  );
 
   protected readonly assignedTests = pagedList({
     load: (request) => this.testsService.listAssignedTests(request),

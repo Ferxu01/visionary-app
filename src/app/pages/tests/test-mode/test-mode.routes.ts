@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { confirmLeaveGuard } from '@core/guards/can-deactivate.guard';
+import { enrolledAssignmentGuard } from '@core/guards/ownership.guard';
 
 export const TEST_TAKE_ROUTES: Routes = [
   {
@@ -9,6 +10,7 @@ export const TEST_TAKE_ROUTES: Routes = [
   {
     // `id`: id de la asignación del test al grupo del alumno.
     path: 'exam/:id',
+    canActivate: [enrolledAssignmentGuard],
     loadComponent: () => import('./test-exam/test-exam.component').then((m) => m.TestExamComponent),
     canDeactivate: [confirmLeaveGuard],
   },

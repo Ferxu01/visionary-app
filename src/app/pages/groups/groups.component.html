@@ -11,7 +11,7 @@
       </nav>
 
       <h2 class="groups__title">
-        {{ (currentUser().rol === 'Student' ? 'YOUR_GROUPS' : 'GROUPS_LIST') | transloco }}
+        {{ (canManage() ? 'GROUPS_LIST' : 'YOUR_GROUPS') | transloco }}
       </h2>
     </div>
 
@@ -22,7 +22,7 @@
         (searchChanged)="groups.setQuery($event)"
       />
 
-      @if (currentUser().rol !== 'Student') {
+      @if (canManage()) {
         <button class="groups__btn groups__btn--primary" routerLink="new">
           <app-icon class="groups__icon" name="plus" />
           <span>{{ 'CREATE_GROUP' | transloco }}</span>
@@ -42,7 +42,7 @@
         <th>{{ 'NAME' | transloco }}</th>
         <th>{{ 'SUBJECT' | transloco }}</th>
         <th>{{ 'STUDENTS_QUANTITY' | transloco }}</th>
-        @if (currentUser().rol !== 'Student') {
+        @if (canManage()) {
           <th>{{ 'ACTIONS' | transloco }}</th>
         }
       </ng-template>
@@ -59,7 +59,7 @@
         {{ group.students.length }}
       </ng-template>
 
-      @if (currentUser().rol !== 'Student') {
+      @if (canManage()) {
         <ng-template #rowCellTemplate let-group>
           <div class="table__actions-cell">
             <button

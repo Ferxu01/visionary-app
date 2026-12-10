@@ -291,7 +291,7 @@ export class TestFormComponent implements ConfirmsLeave {
     load: (request) => this.groupsService.listGroups(request),
   });
   protected readonly allGroupIds = computed(() =>
-    this.groupsService.getGroups().map((group) => group.id),
+    this.groupsService.getVisibleGroups().map((group) => group.id),
   );
   protected readonly groupIds = signal<Group['id'][]>(this.savedGroupIds);
   protected readonly areAllGroupsSelected = computed(() => {
@@ -485,7 +485,9 @@ export class TestFormComponent implements ConfirmsLeave {
   }
 
   protected onToggleAllGroups(): void {
-    this.groupIds.set(this.areAllGroupsSelected() ? [] : this.allGroupIds());
+    const visible = this.allGroupIds();
+    const hidden = this.groupIds().filter((id) => !visible.includes(id));
+    this.groupIds.set(this.areAllGroupsSelected() ? hidden : [...hidden, ...visible]);
   }
 
   protected canFinalize(): boolean {
@@ -522,7 +524,7 @@ export class TestFormComponent implements ConfirmsLeave {
   }
 
   private saveQuestions(testId: Test['id']): void {
-    const teacherId = this.currentUser().id;
+    const teacherId = this.savedTest?.teacherId ?? this.currentUser().id;
     this.testQuestions().forEach((question) =>
       this.questionsService.addQuestion({ ...question, testId, teacherId }),
     );

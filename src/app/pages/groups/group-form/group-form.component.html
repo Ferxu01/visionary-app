@@ -1,5 +1,6 @@
 @let nameInvalid = groupForm.name().touched() && groupForm.name().invalid();
 @let subjectInvalid = groupForm.subject().touched() && groupForm.subject().invalid();
+@let teacherInvalid = groupForm.teacherId().touched() && groupForm.teacherId().invalid();
 
 <div class="group-form">
   <header class="group-form__header">
@@ -55,6 +56,30 @@
           <span id="groupSubjectError" class="groups-field__error" role="alert">
             <app-icon class="groups-field__error-icon" name="warning" />
             {{ 'REQUIRED_GROUP_SUBJECT_MESSAGE' | transloco }}
+          </span>
+        }
+      </div>
+
+      <div class="groups-field" *appCan="'groups:assignTeacher'">
+        <label class="groups-field__label" for="groupTeacher">
+          {{ 'GROUP_TEACHER' | transloco }}
+        </label>
+        <select
+          id="groupTeacher"
+          class="groups-field__input"
+          [formField]="groupForm.teacherId"
+          [attr.aria-invalid]="teacherInvalid"
+          [attr.aria-describedby]="teacherInvalid ? 'groupTeacherError' : null"
+        >
+          <option value="" disabled>{{ 'SELECT_TEACHER' | transloco }}</option>
+          @for (teacher of teachers; track teacher.id) {
+            <option [value]="teacher.id">{{ teacher.nombre }} {{ teacher.apellidos }}</option>
+          }
+        </select>
+        @if (teacherInvalid) {
+          <span id="groupTeacherError" class="groups-field__error" role="alert">
+            <app-icon class="groups-field__error-icon" name="warning" />
+            {{ 'REQUIRED_GROUP_TEACHER_MESSAGE' | transloco }}
           </span>
         }
       </div>

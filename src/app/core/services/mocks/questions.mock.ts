@@ -46,7 +46,7 @@ export const MOCK_QUESTIONS: Question[] = [
   {
     id: 'q5',
     testId: 't2',
-    teacherId: 'u2',
+    teacherId: 'u1',
     stem: 'Selecciona la estructura correspondiente a la córnea en el modelo 3D del ojo.',
     type: QuestionType.MODEL_SELECTION,
     rightAnswer: 'cornea',
@@ -56,7 +56,7 @@ export const MOCK_QUESTIONS: Question[] = [
   {
     id: 'q6',
     testId: 't2',
-    teacherId: 'u2',
+    teacherId: 'u1',
     stem: 'Identifica el nervio óptico en el corte sagital del ojo.',
     type: QuestionType.MODEL_SELECTION,
     rightAnswer: 'nerviooptico',

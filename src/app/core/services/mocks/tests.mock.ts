@@ -8,7 +8,7 @@ export const MOCK_TESTS: Test[] = [
     title: 'Test A - Anatomía 3D',
     section: 'Section Ankle 1',
     numQuestions: 10,
-    teacherId: 'u2',
+    teacherId: 'u1',
     date: '2026-12-20',
     timeLimitMinutes: 15,
     showCorrectAnswers: true,
@@ -18,7 +18,7 @@ export const MOCK_TESTS: Test[] = [
     title: 'Test B - Radiología',
     section: 'Diagnóstico por Imagen',
     numQuestions: 15,
-    teacherId: 'u3',
+    teacherId: 'u1',
     date: '',
     timeLimitMinutes: null,
     showCorrectAnswers: false,
@@ -43,16 +43,6 @@ export const MOCK_TESTS_ASSIGNMENTS: TestAssignment[] = [
 
 export const MOCK_TESTS_RESULTS: TestResult[] = [
   {
-    id: 'r1',
-    assignmentId: 'a1',
-    userId: 'u1',
-    testId: 't1',
-    mark: 8.5,
-    wrongQuestions: 1,
-    notAnsweredQuestions: 0,
-    completionDate: '2025-01-15T11:30:00Z',
-  },
-  {
     id: 'r2',
     assignmentId: 'a1',
     userId: 'u2',
@@ -61,26 +51,6 @@ export const MOCK_TESTS_RESULTS: TestResult[] = [
     wrongQuestions: 3,
     notAnsweredQuestions: 1,
     completionDate: '2025-01-15T12:00:00Z',
-  },
-  {
-    id: 'r3',
-    assignmentId: 'a1',
-    userId: 'u1',
-    testId: 't1',
-    mark: 9.0,
-    wrongQuestions: 1,
-    notAnsweredQuestions: 0,
-    completionDate: '2025-01-22T10:15:00Z',
-  },
-  {
-    id: 'r4',
-    assignmentId: 'a1',
-    userId: 'u1',
-    testId: 't1',
-    mark: 9.5,
-    wrongQuestions: 0,
-    notAnsweredQuestions: 1,
-    completionDate: '2025-02-03T09:40:00Z',
   },
   {
     id: 'r5',
@@ -268,7 +238,7 @@ MOCK_TESTS.push(
   })),
 );
 
-// Cada test se asigna a un grupo del usuario demo (g1…g3) y uno de cada tres, además, a otro grupo.
+// Cada test se asigna a un grupo principal (g1…g3) y uno de cada tres, además, a otro grupo.
 MOCK_TESTS_ASSIGNMENTS.push(
   ...generatedTestIds.flatMap((n): TestAssignment[] => {
     const day = String((n % 28) + 1).padStart(2, '0');
@@ -308,7 +278,7 @@ function generatedResult(
 }
 
 // Alrededor del 70 % de los alumnos de cada grupo hace el test, a veces más de una vez;
-// el resto aparece como pendiente. El usuario demo completa uno de cada tres.
+// el resto aparece como pendiente.
 MOCK_TESTS_RESULTS.push(
   ...MOCK_TESTS_ASSIGNMENTS.flatMap((assignment) => {
     const isGenerated = !['a1', 'a2', 'a3'].includes(assignment.id);
@@ -317,7 +287,6 @@ MOCK_TESTS_RESULTS.push(
 
     return (group?.students ?? [])
       .filter((userId) => {
-        if (userId === 'u1') return isGenerated && random() < 0.35;
         // En a1…a3 solo se generan resultados para los alumnos añadidos (u6…).
         if (!isGenerated) return Number(userId.slice(1)) >= 6 && random() < 0.7;
         return random() < 0.7;

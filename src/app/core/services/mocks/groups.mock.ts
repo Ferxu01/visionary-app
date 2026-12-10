@@ -6,19 +6,22 @@ export const MOCK_GROUPS: Group[] = [
     id: 'g1',
     name: 'Grupo A - Anatomía 3D',
     subject: 'Anatomía Humana',
-    students: ['u1', 'u2', 'u4', 'u5'],
+    teacherId: 'u1',
+    students: ['u2', 'u4', 'u5'],
   },
   {
     id: 'g2',
     name: 'Grupo B - Radiología',
     subject: 'Diagnóstico por Imagen',
-    students: ['u1', 'u2', 'u3'],
+    teacherId: 'u1',
+    students: ['u2', 'u3'],
   },
   {
     id: 'g3',
     name: 'Grupo C - Neurocirugía',
     subject: 'Neurología Avanzada',
-    students: ['u1', 'u2'],
+    teacherId: 'u1',
+    students: ['u2'],
   },
 ];
 
@@ -50,6 +53,7 @@ MOCK_GROUPS.push(
       id: `g${n}`,
       name: `Grupo ${letter(n - 1)} - ${subject}`,
       subject,
+      teacherId: 'u1',
       students: range(first, first + size - 1).map((id) => `u${id}`),
     };
   }),
