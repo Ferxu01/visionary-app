@@ -47,7 +47,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Instalar Vercel CLI
-        run: pnpm add -g vercel@latest
+        run: npm install --global vercel@latest
 
       - name: Descargar información del entorno Vercel
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
