@@ -40,7 +40,8 @@ $header-height: 64px;
     padding: 0 $space-md; // 0 16px
     background-color: var(--bg-header, #ffffff);
     box-shadow: $shadow-sm;
-    z-index: 10;
+    // Contiene los menús de la cabecera: por encima del contenido, por debajo del drawer y los modales.
+    z-index: 25;
   }
 
   &__actions {
