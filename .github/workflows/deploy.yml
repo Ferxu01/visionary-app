@@ -10,65 +10,31 @@ permissions:
 
 jobs:
   build-and-test:
+    name: Build de app y Tests
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout del código
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup-env
 
-      - name: Instalar pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-          cache: 'pnpm'
-
-      - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile
-
-      - name: Verificar formateo de código (Prettier)
-        run: pnpm format:check
-
-      - name: Verificar reglas de código (ESLint)
-        run: pnpm lint
-
-      - name: Ejecutar tests
-        run: pnpm test --watch=false
+      - name: Calidad de código y Tests
+        run: |
+          pnpm format:check
+          pnpm lint
+          pnpm test --watch=false
 
   deploy:
+    name: Desplegar a Vercel
     needs: build-and-test
     runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
-      - name: Checkout del código
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: ./.github/actions/setup-env
 
-      - name: Instalar pnpm
-        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-          cache: 'pnpm'
-
-      - name: Instalar Vercel CLI
-        run: npm install --global vercel@68.9.0
-
-      - name: Descargar información del entorno Vercel
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-      - name: Construir proyecto en Vercel
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-
-      - name: Desplegar a producción en Vercel
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      - name: Desplegar a producción
+        run: |
+          pnpm dlx vercel@68.9.0 pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          pnpm dlx vercel@68.9.0 build --prod --token=${{ secrets.VERCEL_TOKEN }}
+          pnpm dlx vercel@68.9.0 deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
