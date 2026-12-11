@@ -107,3 +107,29 @@ MOCK_USERS.push(
     };
   }),
 );
+
+/* ─── Usuarios para alternar de rol en la demo (ver `demo-mode.ts`) ───────── */
+
+MOCK_USERS.push(
+  {
+    id: 'u46',
+    nombre: 'Marina',
+    apellidos: 'Castro Vidal',
+    correo: 'marina.castro@medvision.com',
+    rol: 'Admin',
+  },
+  {
+    id: 'u47',
+    nombre: 'Jorge',
+    apellidos: 'Molina Sanz',
+    correo: 'jorge.molina@medvision.com',
+    rol: 'Teacher',
+  },
+  {
+    id: 'u48',
+    nombre: 'Noa',
+    apellidos: 'Prieto Lara',
+    correo: 'noa.prieto@example.com',
+    rol: 'IndividualUser',
+  },
+);

@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { CanDirective } from '@core/directives/can.directive';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
@@ -15,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   selector: 'app-groups',
   templateUrl: './groups.component.html',
   imports: [
+    CanDirective,
     RouterLink,
     TranslocoPipe,
     ModalComponent,

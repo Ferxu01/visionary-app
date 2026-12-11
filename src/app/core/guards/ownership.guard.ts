@@ -20,6 +20,13 @@ export const ownGroupGuard = resourceGuard((route) => {
   return !group || permissions.owns(group.teacherId);
 });
 
+/** `:id` es un grupo que el usuario gestiona o en el que está como alumno. */
+export const viewGroupGuard = resourceGuard((route) => {
+  const groups = inject(GroupsService);
+  const group = groups.getGroup(route.params['id']);
+  return !group || groups.canViewGroup(group);
+});
+
 /** `:id` es una plantilla propia. */
 export const ownTestGuard = resourceGuard((route) => {
   const permissions = inject(PermissionService);

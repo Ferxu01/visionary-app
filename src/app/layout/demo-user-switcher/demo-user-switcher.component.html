@@ -1,0 +1,17 @@
+@if (demoMode) {
+  <div class="demo-switcher">
+    <label class="demo-switcher__label" for="demoUser">{{ 'DEMO_VIEW_AS' | transloco }}</label>
+    <select
+      #userSelect
+      id="demoUser"
+      class="demo-switcher__select"
+      (change)="onUserChange(userSelect)"
+    >
+      @for (user of users; track user.id) {
+        <option [value]="user.id" [selected]="user.id === currentUser().id">
+          {{ roleLabelKeys[user.rol] | transloco }} · {{ user.nombre }}
+        </option>
+      }
+    </select>
+  </div>
+}

@@ -364,3 +364,8 @@
     }
   }
 }
+
+// Correo del profesor: el azul por defecto del navegador no contrasta en tema oscuro.
+.group-details__subject-label a {
+  color: var(--color-primary, #2563eb);
+}

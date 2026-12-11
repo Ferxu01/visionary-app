@@ -70,28 +70,28 @@ Hay dos vocabularios y nunca se mezclan:
 
 ### Usuario actual
 
-`UserService.currentUser` es un `computed` sobre el store `USER` para el id del primer usuario mock (modo DEMO), así que refleja al momento los cambios del perfil (`updateCurrentUser`). Para probar otro rol, cambia el orden de los usuarios en `mocks/users.mock.ts` (`u1` es el profesor de todos los grupos y los demás son alumnos).
+`UserService.currentUser` es un `computed` sobre el store `USER` para el id del primer usuario mock (modo DEMO), así que refleja al momento los cambios del perfil (`updateCurrentUser`). Con `DEMO_MODE` (`core/services/demo/demo-mode.ts`) el sidebar muestra el selector «Ver como» (`layout/demo-user-switcher/`), que cambia entre los usuarios de `DEMO_USER_IDS` con `switchDemoUser`, vuelve a `/model3d` y lo recuerda en `sessionStorage`. `u1` es el profesor de todos los grupos.
 
 ## Roles y permisos
 
 - Roles en `core/models/role.model.ts`: `Admin`, `Teacher`, `Student`, `IndividualUser`.
 - **Matriz:** `core/services/roles/role-policies.ts` define `ROLE_POLICIES`, la única fuente de verdad. Lo que no figura está denegado.
 
-| Permiso                | Permite                                                             | Admin | Teacher | Student | IndividualUser |
-| ---------------------- | ------------------------------------------------------------------- | :---: | :-----: | :-----: | :------------: |
-| `groups:view`          | Ver la lista de grupos                                              |  Sí   |   Sí    |   Sí    |       No       |
-| `groups:manage`        | Crear, editar, borrar y ver el detalle de grupos; gestionar alumnos |  Sí   |   Sí    |   No    |       No       |
-| `groups:assignTeacher` | Elegir el profesor de un grupo                                      |  Sí   |   No    |   No    |       No       |
-| `tests:take`           | Ver los tests asignados, hacer exámenes y practicar                 |  Sí   |   Sí    |   Sí    |       Sí       |
-| `tests:manage`         | Plantillas: ver, crear, editar y borrar                             |  Sí   |   Sí    |   No    |       No       |
-| `tests:assign`         | Asignar y desasignar tests                                          |  Sí   |   Sí    |   No    |       No       |
-| `tests:viewResults`    | Ver notas y evolución de los alumnos                                |  Sí   |   Sí    |   No    |       No       |
+| Permiso                | Permite                                              | Admin | Teacher | Student | IndividualUser |
+| ---------------------- | ---------------------------------------------------- | :---: | :-----: | :-----: | :------------: |
+| `groups:view`          | Ver sus grupos y su detalle                          |  Sí   |   Sí    |   Sí    |       No       |
+| `groups:manage`        | Crear, editar y borrar grupos; gestionar sus alumnos |  Sí   |   Sí    |   No    |       No       |
+| `groups:assignTeacher` | Elegir el profesor de un grupo                       |  Sí   |   No    |   No    |       No       |
+| `tests:take`           | Ver los tests asignados, hacer exámenes y practicar  |  Sí   |   Sí    |   Sí    |       Sí       |
+| `tests:manage`         | Plantillas: ver, crear, editar y borrar              |  Sí   |   Sí    |   No    |       No       |
+| `tests:assign`         | Asignar y desasignar tests                           |  Sí   |   Sí    |   No    |       No       |
+| `tests:viewResults`    | Ver notas y evolución de los alumnos                 |  Sí   |   Sí    |   No    |       No       |
 
 - **Consulta:** `PermissionService.can(permiso)`. No compares `currentUser().rol` para decidir permisos.
 - **Rutas:** `permissionGuard(permiso)` (`core/guards/permission.guard.ts`); sin permiso redirige a `/model3d`.
 - **Plantillas:** `*appCan="'permiso'"` (`core/directives/can.directive.ts`) no crea el elemento sin permiso. En columnas de `app-table`, usa `@if`.
-- **Propiedad:** además del permiso, cada recurso tiene un único profesor (`Group.teacherId`, `Test.teacherId`, `Question.teacherId`). `PermissionService.owns(id)` / `canOn(permiso, id)`; `Admin` gestiona los de cualquiera. El alumno ve los grupos en los que está (`Group.students`).
-- **Rutas con id:** `core/guards/ownership.guard.ts` (`ownGroupGuard`, `ownTestGuard`, `ownAssignmentGuard`, `ownStudentGuard`, `enrolledAssignmentGuard`).
+- **Propiedad:** además del permiso, cada recurso tiene un único profesor (`Group.teacherId`, `Test.teacherId`, `Question.teacherId`). `PermissionService.owns(id)` / `canOn(permiso, id)`; `Admin` gestiona los de cualquiera. El alumno ve los grupos en los que está (`Group.students`), en modo lectura: profesor con su correo y compañeros sin correo. En «Tests asignados» solo recibe sus propios resultados.
+- **Rutas con id:** `core/guards/ownership.guard.ts` (`ownGroupGuard`, `viewGroupGuard`, `ownTestGuard`, `ownAssignmentGuard`, `ownStudentGuard`, `enrolledAssignmentGuard`).
 - **Servicios:** los listados filtran por propietario y las escrituras no hacen nada sin permiso. Quien crea un grupo o una plantilla es su profesor, salvo que un `Admin` (organiza el centro) asigne otro profesor al grupo desde su formulario. Al traspasarlo, las plantillas asignadas siguen siendo de su autor.
 - **Límites:** todo se comprueba en el cliente; con backend, el servidor debe autorizar cada operación.
 

@@ -78,6 +78,25 @@ describe('resource ownership', () => {
     expect(state.questions().some((question) => question.testId === 't1')).toBe(false);
   });
 
+  it('gives a student only their own results and no classmate emails', () => {
+    setCurrentUserRole('Student');
+    // u1 pasa a ser alumno de g2 para la prueba.
+    state.updateStore('GROUP', (all) =>
+      all.map((group) =>
+        group.id === 'g2' ? { ...group, teacherId: 'other', students: ['u1', 'u3'] } : group,
+      ),
+    );
+
+    const rows = tests.listAssignedTests(FIRST_PAGE).items;
+    const members = groups.listAssignedStudents('g2', FIRST_PAGE).items;
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((row) => row.stats === null && !('results' in row))).toBe(true);
+    expect(tests.getAssignedTest('a3')?.results).toEqual([]);
+    expect(members.length).toBe(2);
+    expect(members.every((member) => !('correo' in member))).toBe(true);
+  });
+
   it('only offers students for assignment', () => {
     setCurrentUserRole('Teacher');
 

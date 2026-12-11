@@ -42,9 +42,7 @@
         <th>{{ 'NAME' | transloco }}</th>
         <th>{{ 'SUBJECT' | transloco }}</th>
         <th>{{ 'STUDENTS_QUANTITY' | transloco }}</th>
-        @if (canManage()) {
-          <th>{{ 'ACTIONS' | transloco }}</th>
-        }
+        <th>{{ 'ACTIONS' | transloco }}</th>
       </ng-template>
 
       <ng-template #rowCellTemplate let-group>
@@ -59,46 +57,46 @@
         {{ group.students.length }}
       </ng-template>
 
-      @if (canManage()) {
-        <ng-template #rowCellTemplate let-group>
-          <div class="table__actions-cell">
-            <button
-              type="button"
-              class="table__btn-action table__btn-action--edit"
-              [title]="'VIEW_GROUP_DETAILS' | transloco"
-              [routerLink]="[group.id]"
-            >
-              <app-icon class="groups__icon" name="eye-rounded" />
-            </button>
+      <ng-template #rowCellTemplate let-group>
+        <div class="table__actions-cell">
+          <button
+            type="button"
+            class="table__btn-action table__btn-action--edit"
+            [title]="'VIEW_GROUP_DETAILS' | transloco"
+            [routerLink]="[group.id]"
+          >
+            <app-icon class="groups__icon" name="eye-rounded" />
+          </button>
 
-            <button
-              type="button"
-              class="table__btn-action table__btn-action--edit"
-              [title]="'EDIT_GROUP' | transloco"
-              [routerLink]="['edit', group.id]"
-            >
-              <app-icon class="groups__icon" name="edit" />
-            </button>
+          <button
+            *appCan="'groups:manage'"
+            type="button"
+            class="table__btn-action table__btn-action--edit"
+            [title]="'EDIT_GROUP' | transloco"
+            [routerLink]="['edit', group.id]"
+          >
+            <app-icon class="groups__icon" name="edit" />
+          </button>
 
-            <button
-              type="button"
-              class="table__btn-action table__btn-action--danger"
-              [title]="'DELETE_GROUP' | transloco"
-              (click)="confirmationModal.open()"
-            >
-              <app-icon class="groups__icon icon--danger" name="trash" />
-            </button>
-          </div>
+          <button
+            *appCan="'groups:manage'"
+            type="button"
+            class="table__btn-action table__btn-action--danger"
+            [title]="'DELETE_GROUP' | transloco"
+            (click)="confirmationModal.open()"
+          >
+            <app-icon class="groups__icon icon--danger" name="trash" />
+          </button>
+        </div>
 
-          <app-modal
-            #confirmationModal
-            [headerTitle]="'DELETE_GROUP' | transloco"
-            [message]="'DELETE_GROUP_CONFIRMATION_MESSAGE' | transloco"
-            (confirmed)="deleteGroup(group.id)"
-            (cancelled)="(null)"
-          />
-        </ng-template>
-      }
+        <app-modal
+          #confirmationModal
+          [headerTitle]="'DELETE_GROUP' | transloco"
+          [message]="'DELETE_GROUP_CONFIRMATION_MESSAGE' | transloco"
+          (confirmed)="deleteGroup(group.id)"
+          (cancelled)="(null)"
+        />
+      </ng-template>
     </app-table>
   </main>
 </div>

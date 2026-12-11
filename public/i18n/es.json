@@ -42,6 +42,8 @@
   "SURNAME": "Apellidos",
   "EMAIL": "Correo",
   "SUBJECT": "Asignatura",
+  "MY_ATTEMPTS": "Mis intentos",
+  "DEMO_VIEW_AS": "Ver como (demo)",
   "GROUP_TEACHER": "Profesor",
   "SELECT_TEACHER": "Selecciona un profesor",
   "REQUIRED_GROUP_TEACHER_MESSAGE": "El grupo debe tener un profesor",

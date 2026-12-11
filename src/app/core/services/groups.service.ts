@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Group } from '@core/models/group.model';
 import type { Page, PageRequest } from '@core/models/pagination.model';
-import { Student, User } from '@core/models/user.model';
+import type { GroupMember, Student, User } from '@core/models/user.model';
 import { paginate, type SearchFields } from '@core/utils/pagination.util';
 import { CoreStateService } from './core-state.service';
 import { PermissionService } from './roles/permission.service';
@@ -12,6 +12,16 @@ const STUDENT_SEARCH_FIELDS: SearchFields<Student> = (student) => [
   student.nombre,
   student.apellidos,
   student.correo,
+];
+
+const MANAGED_MEMBER_SEARCH_FIELDS: SearchFields<GroupMember> = (member) => [
+  member.nombre,
+  member.apellidos,
+  member.correo,
+];
+const MEMBER_SEARCH_FIELDS: SearchFields<GroupMember> = (member) => [
+  member.nombre,
+  member.apellidos,
 ];
 
 @Injectable({ providedIn: 'root' })
@@ -80,10 +90,34 @@ export class GroupsService {
     return paginate(notAssigned, request, STUDENT_SEARCH_FIELDS);
   }
 
-  listAssignedStudents(groupId: Group['id'], request: PageRequest): Page<Student> {
-    const students = this.getManagedGroup(groupId)?.students ?? [];
+  /** El grupo lo ven quien lo gestiona y sus alumnos. */
+  canViewGroup(group: Group): boolean {
+    if (!this.permissionService.can('groups:view')) return false;
+    const userId = this.usersService.currentUser().id;
+    return group.students.includes(userId) || !!this.getManagedGroup(group.id);
+  }
+
+  /** Profesor del grupo, con su correo de contacto. */
+  getGroupTeacher(group: Group): User | null {
+    return this.canViewGroup(group) ? this.usersService.getUser(group.teacherId) : null;
+  }
+
+  /** Alumnos del grupo. Sus compañeros no reciben los correos, ni pueden buscar por ellos. */
+  listAssignedStudents(groupId: Group['id'], request: PageRequest): Page<GroupMember> {
+    const group = this.getGroup(groupId);
+    const students = group && this.canViewGroup(group) ? group.students : [];
     const assigned = this.usersService.getUsers().filter((user) => students.includes(user.id));
-    return paginate(assigned, request, STUDENT_SEARCH_FIELDS);
+    if (this.getManagedGroup(groupId)) {
+      return paginate<GroupMember>(assigned, request, MANAGED_MEMBER_SEARCH_FIELDS);
+    }
+
+    const classmates = assigned.map(({ id, nombre, apellidos, foto }) => ({
+      id,
+      nombre,
+      apellidos,
+      foto,
+    }));
+    return paginate<GroupMember>(classmates, request, MEMBER_SEARCH_FIELDS);
   }
 
   assignStudent(groupId: Group['id'], studentId: Student['id']): void {

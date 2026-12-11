@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { confirmLeaveGuard } from '@core/guards/can-deactivate.guard';
-import { ownGroupGuard } from '@core/guards/ownership.guard';
+import { ownGroupGuard, viewGroupGuard } from '@core/guards/ownership.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
 
 export const routes: Routes = [
@@ -27,7 +27,7 @@ export const routes: Routes = [
       },
       {
         path: ':id',
-        canActivate: [permissionGuard('groups:manage'), ownGroupGuard],
+        canActivate: [permissionGuard('groups:view'), viewGroupGuard],
         loadChildren: () =>
           import('./group-details/group-details.routes').then((m) => m.groupDetailsRoutes),
       },

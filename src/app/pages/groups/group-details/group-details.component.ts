@@ -8,6 +8,7 @@ import { SearchbarComponent } from '@core/components/searchbar/searchbar.compone
 import { TableComponent } from '@core/components/table/table.component';
 import { User } from '@core/models/user.model';
 import { GroupsService } from '@core/services/groups.service';
+import { PermissionService } from '@core/services/roles/permission.service';
 import { pagedList } from '@core/utils/paged-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -27,6 +28,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export class GroupDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly groupsService = inject(GroupsService);
+  private readonly permissionService = inject(PermissionService);
 
   private readonly routeParams = toSignal(this.route.paramMap);
   protected readonly groupId = computed(() => {
@@ -41,6 +43,16 @@ export class GroupDetailsComponent {
     const groupId = this.groupId();
     if (!groupId) return null;
     return this.groupsService.getGroup(groupId);
+  });
+
+  protected readonly canManage = computed(() => {
+    const group = this.groupData();
+    return !!group && this.permissionService.canOn('groups:manage', group.teacherId);
+  });
+
+  protected readonly teacher = computed(() => {
+    const group = this.groupData();
+    return group ? this.groupsService.getGroupTeacher(group) : null;
   });
 
   protected readonly students = pagedList({

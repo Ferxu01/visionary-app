@@ -16,6 +16,16 @@ export interface PopulatedTestAssignment extends TestAssignment {
 
 export type StudentResultStatus = 'pending' | 'passed' | 'failed';
 
+/** Fila de «Tests asignados»: nunca lleva los resultados individuales. */
+export interface AssignedTestRow extends TestAssignment {
+  test: Test | null;
+  group: Group | null;
+  /** Estadísticas del grupo; `null` si el usuario no puede ver sus resultados. */
+  stats: TestAssignmentStats | null;
+  /** Resultados propios; `null` si el usuario ve las estadísticas del grupo. */
+  own: (Pick<AssignmentMarksEvolution, 'bestMark' | 'status'> & { attempts: number }) | null;
+}
+
 /** Resumen de los intentos de un alumno en una asignación de test. */
 export interface StudentAssignmentResult {
   /** Id del alumno (permite el `track` estable de la tabla). */

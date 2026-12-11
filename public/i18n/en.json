@@ -42,6 +42,8 @@
   "SURNAME": "Surname",
   "EMAIL": "Email",
   "SUBJECT": "Subject",
+  "MY_ATTEMPTS": "My attempts",
+  "DEMO_VIEW_AS": "View as (demo)",
   "GROUP_TEACHER": "Teacher",
   "SELECT_TEACHER": "Select a teacher",
   "REQUIRED_GROUP_TEACHER_MESSAGE": "The group must have a teacher",

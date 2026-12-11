@@ -7,13 +7,18 @@ import type {
   UserProfileUpdateResult,
 } from '../models/user.model';
 import { CoreStateService } from './core-state.service';
+import { DEMO_MODE } from './demo/demo-mode';
+
+const DEMO_USER_STORAGE_KEY = 'demo-user';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private readonly state = inject(CoreStateService);
 
-  /** Modo DEMO: el usuario actual es el primero de los mocks. */
-  private readonly currentUserId = signal<User['id']>(this.state.users()[0].id);
+  private readonly demoMode = inject(DEMO_MODE);
+
+  /** Modo DEMO: el primero de los mocks o el elegido en esta pestaña. */
+  private readonly currentUserId = signal<User['id']>(this.initialUserId());
 
   /** Se deriva del store para reflejar al momento los cambios del perfil. */
   readonly currentUser = computed<User>(
@@ -28,6 +33,13 @@ export class UserService {
     const user = this.state.users().find((u) => u.id === id);
     if (!user) return null;
     return user;
+  }
+
+  /** Solo en modo DEMO: pasa a actuar como otro usuario y lo recuerda al recargar. */
+  switchDemoUser(id: User['id']): void {
+    if (!this.demoMode || !this.getUser(id)) return;
+    this.currentUserId.set(id);
+    sessionStorage.setItem(DEMO_USER_STORAGE_KEY, id);
   }
 
   /** Actualiza los datos personales del usuario actual. El correo no puede estar en uso por otro usuario. */
@@ -56,5 +68,11 @@ export class UserService {
       return { status: 'error', reason: 'invalid-current-password' };
     }
     return { status: 'success' };
+  }
+
+  private initialUserId(): User['id'] {
+    const stored = this.demoMode ? sessionStorage.getItem(DEMO_USER_STORAGE_KEY) : null;
+    const user = this.state.users().find((u) => u.id === stored) ?? this.state.users()[0];
+    return user.id;
   }
 }

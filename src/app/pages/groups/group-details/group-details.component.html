@@ -29,6 +29,19 @@
                 {{ group.subject }}
               </span>
             </span>
+
+            @if (teacher(); as teacher) {
+              <span class="group-details__separator">•</span>
+
+              <span class="group-details__subject-label">
+                {{ 'GROUP_TEACHER' | transloco }}:
+                <span class="group-details__subject-name">
+                  {{ teacher.nombre }} {{ teacher.apellidos }}
+                </span>
+                (<a [href]="'mailto:' + teacher.correo">{{ teacher.correo }}</a
+                >)
+              </span>
+            }
           </div>
         </div>
       }
@@ -41,10 +54,12 @@
         (searchChanged)="students.setQuery($event)"
       />
 
-      <a routerLink="assign" class="groups__btn groups__btn--primary">
-        <app-icon class="groups__icon" name="user-add" />
-        <span>{{ 'ASSIGN_STUDENT' | transloco }}</span>
-      </a>
+      @if (canManage()) {
+        <a routerLink="assign" class="groups__btn groups__btn--primary">
+          <app-icon class="groups__icon" name="user-add" />
+          <span>{{ 'ASSIGN_STUDENT' | transloco }}</span>
+        </a>
+      }
     </div>
   </div>
 
@@ -58,8 +73,10 @@
         <th></th>
         <th>{{ 'NAME' | transloco }}</th>
         <th>{{ 'SURNAME' | transloco }}</th>
-        <th>{{ 'EMAIL' | transloco }}</th>
-        <th>{{ 'ACTIONS' | transloco }}</th>
+        @if (canManage()) {
+          <th>{{ 'EMAIL' | transloco }}</th>
+          <th>{{ 'ACTIONS' | transloco }}</th>
+        }
       </ng-template>
 
       <ng-template #rowCellTemplate let-student>
@@ -82,30 +99,32 @@
         {{ student.apellidos }}
       </ng-template>
 
-      <ng-template #rowCellTemplate let-student>
-        {{ student.correo }}
-      </ng-template>
+      @if (canManage()) {
+        <ng-template #rowCellTemplate let-student>
+          {{ student.correo }}
+        </ng-template>
 
-      <ng-template #rowCellTemplate let-student>
-        <div class="table__actions-cell">
-          <button
-            type="button"
-            class="table__btn-action table__btn-action--danger"
-            [title]="'UNASSIGN_STUDENT' | transloco"
-            (click)="confirmationModal.open()"
-          >
-            <app-icon class="groups__icon" name="user-remove" />
-          </button>
-        </div>
+        <ng-template #rowCellTemplate let-student>
+          <div class="table__actions-cell">
+            <button
+              type="button"
+              class="table__btn-action table__btn-action--danger"
+              [title]="'UNASSIGN_STUDENT' | transloco"
+              (click)="confirmationModal.open()"
+            >
+              <app-icon class="groups__icon" name="user-remove" />
+            </button>
+          </div>
 
-        <app-modal
-          #confirmationModal
-          [headerTitle]="'UNASSIGN_STUDENT' | transloco"
-          [message]="'UNASSIGN_STUDENT_CONFIRMATION_MESSAGE' | transloco"
-          (confirmed)="unassignStudent(student.id)"
-          (cancelled)="(null)"
-        />
-      </ng-template>
+          <app-modal
+            #confirmationModal
+            [headerTitle]="'UNASSIGN_STUDENT' | transloco"
+            [message]="'UNASSIGN_STUDENT_CONFIRMATION_MESSAGE' | transloco"
+            (confirmed)="unassignStudent(student.id)"
+            (cancelled)="(null)"
+          />
+        </ng-template>
+      }
     </app-table>
   </main>
 </div>

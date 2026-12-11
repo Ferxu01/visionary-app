@@ -3,6 +3,7 @@ import type { Page, PageRequest } from '@core/models/pagination.model';
 import type { Question } from '@core/models/question.model';
 import type { Test, TestAssignment, TestResponseAnswer, TestResult } from '@core/models/test.model';
 import {
+  AssignedTestRow,
   AssignmentMarksEvolution,
   PopulatedTestAssignment,
   StudentAssignmentResult,
@@ -27,7 +28,7 @@ function shuffle<T>(items: readonly T[]): T[] {
 }
 
 const TEST_SEARCH_FIELDS: SearchFields<Test> = (test) => [test.title, test.section];
-const ASSIGNMENT_SEARCH_FIELDS: SearchFields<PopulatedTestAssignment> = (assignment) => [
+const ASSIGNMENT_SEARCH_FIELDS: SearchFields<AssignedTestRow> = (assignment) => [
   assignment.test?.title,
   assignment.test?.section,
   assignment.group?.name,
@@ -106,7 +107,7 @@ export class TestsService {
   /**
    * Devuelve las asignaciones de los grupos que el usuario imparte o en los que está como alumno.
    */
-  listAssignedTests(request: PageRequest): Page<PopulatedTestAssignment> {
+  listAssignedTests(request: PageRequest): Page<AssignedTestRow> {
     const currentUserId = this.userService.currentUser().id;
     const assignments = this.testsFacadeService
       .getAssignedTests()
@@ -116,7 +117,23 @@ export class TestsService {
           (group.students.includes(currentUserId) ||
             this.permissionService.canOn('tests:assign', group.teacherId)),
       );
-    return paginate(assignments, request, ASSIGNMENT_SEARCH_FIELDS);
+    const mine = this.getMyAssignments();
+    const rows = assignments.map((populated): AssignedTestRow => {
+      const { id: assignmentId, testId, groupId, assignedAt, test, group, stats } = populated;
+      // Se copian solo estos campos: los resultados individuales no salen en la fila.
+      const assignment = { id: assignmentId, testId, groupId, assignedAt, test, group };
+      if (this.canViewResults(assignment.id)) return { ...assignment, stats, own: null };
+
+      const own = mine.find(({ id }) => id === assignment.id);
+      return {
+        ...assignment,
+        stats: null,
+        own: own
+          ? { attempts: own.attempts.length, bestMark: own.bestMark, status: own.status }
+          : null,
+      };
+    });
+    return paginate(rows, request, ASSIGNMENT_SEARCH_FIELDS);
   }
 
   /** Tests asignados al usuario actual con sus intentos, su mejor nota y su estado. */
@@ -126,7 +143,10 @@ export class TestsService {
   }
 
   getAssignedTest(id: TestAssignment['id']): PopulatedTestAssignment | null {
-    return this.testsFacadeService.getAssignedTest(id);
+    const assignment = this.testsFacadeService.getAssignedTest(id);
+    if (!assignment || this.canViewResults(id)) return assignment;
+    // Sin permiso no se entregan los resultados del resto del grupo.
+    return { ...assignment, results: [], stats: { attempts: 0, passedPercentage: 0 } };
   }
 
   /** Alumnos asignados a la asignación con el resumen de sus resultados. */

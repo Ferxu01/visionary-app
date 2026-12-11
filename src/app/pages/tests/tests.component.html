@@ -51,8 +51,14 @@
         <th>{{ 'GROUP_SUBJECT' | transloco }}</th>
         <th>{{ 'LIMIT_DATE' | transloco }}</th>
         <th>{{ 'QUESTIONS_QUANTITY' | transloco }}</th>
-        <th>{{ 'PASSED_PERCENTAGE_QUANTITY' | transloco }}</th>
-        <th>{{ 'ATTEMPTS_QUANTITY' | transloco }}</th>
+        @if (canViewStats()) {
+          <th>{{ 'PASSED_PERCENTAGE_QUANTITY' | transloco }}</th>
+          <th>{{ 'ATTEMPTS_QUANTITY' | transloco }}</th>
+        } @else {
+          <th>{{ 'BEST_MARK' | transloco }}</th>
+          <th>{{ 'MY_ATTEMPTS' | transloco }}</th>
+          <th>{{ 'STATUS' | transloco }}</th>
+        }
         @if (hasRowActions()) {
           <th>{{ 'ACTIONS' | transloco }}</th>
         }
@@ -82,14 +88,27 @@
         {{ assignedTest.test.numQuestions }}
       </ng-template>
 
-      <ng-template #rowCellTemplate let-assignedTest>
-        <!-- TODO: QUITAR EL '999' por defecto -->
-        {{ assignedTest.stats.passedPercentage ?? '999' }}
-      </ng-template>
+      @if (canViewStats()) {
+        <ng-template #rowCellTemplate let-assignedTest>
+          {{ assignedTest.stats?.passedPercentage ?? '—' }}
+        </ng-template>
 
-      <ng-template #rowCellTemplate let-assignedTest>
-        {{ assignedTest.stats.attempts }}
-      </ng-template>
+        <ng-template #rowCellTemplate let-assignedTest>
+          {{ assignedTest.stats?.attempts ?? '—' }}
+        </ng-template>
+      } @else {
+        <ng-template #rowCellTemplate let-assignedTest>
+          {{ (assignedTest.own?.bestMark | number: '1.0-1') ?? '—' }}
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-assignedTest>
+          {{ assignedTest.own?.attempts ?? 0 }}
+        </ng-template>
+
+        <ng-template #rowCellTemplate let-assignedTest>
+          {{ getStatusLabel(assignedTest.own?.status) | transloco }}
+        </ng-template>
+      }
 
       @if (hasRowActions()) {
         <ng-template #rowCellTemplate let-assignedTest>

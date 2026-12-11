@@ -63,6 +63,11 @@ $sidebar-logo-size: $space-xl; // 32px
       margin-block: calc((#{$sidebar-avatar-size} - 2.5rem) / 2);
     }
 
+    // El selector de la demo no cabe en la barra estrecha.
+    .demo-switcher {
+      display: none;
+    }
+
     // Nombre y correo ocultos pero ocupando su espacio
     .sidebar__user-details {
       opacity: 0;
@@ -186,4 +191,34 @@ $sidebar-logo-size: $space-xl; // 32px
   //     flex: 1;
   //     overflow-y: auto;
   //   }
+}
+
+// Selector «Ver como» del modo DEMO, al pie del sidebar
+.demo-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: $space-xs;
+  padding: $space-md;
+
+  &__label {
+    font-size: $font-size-200;
+    // El sidebar es oscuro en ambos temas.
+    color: #9ca3af;
+  }
+
+  &__select {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: $space-sm;
+    font: inherit;
+    font-size: $font-size-200;
+    color: #ffffff;
+    background-color: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 0.5rem;
+  }
+}
+
+app-demo-user-switcher {
+  margin-top: auto;
 }
