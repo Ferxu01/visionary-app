@@ -144,3 +144,9 @@ Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `
   - `payment.service.ts`: con la autorización de la pasarela (`PaymentAuthorization`) emite el recibo; Apple Pay y Google Pay se simulan por completo. El pago se registra en `PendingTasks` mientras se procesa.
   - Con backend: el servidor crea el PaymentIntent (Stripe) o el pedido (PayPal) y el front solo lo confirma; cambian `StripeGatewayService.createPaymentMethod` → `confirmCardPayment` y el `createOrder`/`onApprove` de PayPal para llamar a la API.
   - En los tests, `StripeGatewayService` y `PayPalGatewayService` se sustituyen por dobles (ver `checkout.component.spec.ts`): Vitest/jsdom no carga SDK externos.
+
+## Despliegue y cabeceras de seguridad
+
+- `vercel.json` define las cabeceras. Se aplican ya `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy` y `Permissions-Policy`. La CSP completa está en `Content-Security-Policy-Report-Only`: avisa en la consola sin bloquear. Al añadir un origen externo (imágenes, SDK, API), añádelo también ahí.
+- Producción usa `inlineCritical: false` (`angular.json`): el CSS crítico en línea de Angular necesita un manejador inline que la CSP bloquearía.
+- En `.github/workflows/deploy.yml`, las *actions* van fijadas por SHA y Vercel CLI por versión; se actualizan a mano. No se despliega si fallan formato, lint o tests.
