@@ -69,7 +69,7 @@
   "GROUP_NAME_PLACEHOLDER": "Ej: 2º Óptica - Grupo A",
   "GROUP_SUBJECT_PLACEHOLDER": "Ej: Anatomía ocular",
   "UNASSIGN_TEST_FROM_GROUP": "Desasignar test de grupo",
-  "UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE": "¿Estás seguro de que quieres desasignar este test del grupo? <span><b>¡Esta acción no se puede deshacer!</b></span>",
+  "UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE": "¿Estás seguro de que quieres desasignar este test del grupo? También se borrarán las notas de los alumnos ({{results}}). <span><b>¡Esta acción no se puede deshacer!</b></span>",
   "DELETE_TEST_TEMPLATE": "Eliminar plantilla de test",
   "DELETE_TEST_TEMPLATE_CONFIRMATION_MESSAGE": "¿Estás seguro de que quieres eliminar este test permanente? También se eliminarán sus preguntas, las asignaciones a grupos ({{assignments}}) y los resultados de los alumnos ({{results}}). <span><b>¡Esta acción no se puede deshacer!</b></span>",
   "NO_RECORDS_AVAILABLE": "No hay registros disponibles para mostrar",
@@ -510,5 +510,8 @@
   "RECEIPT_THANKS": "Gracias por confiar en Visionary.",
   "RECEIPT_CONTACT": "¿Dudas sobre este recibo? Escríbenos a {{ email }}",
   "RECEIPT_PAGE": "Página {{ page }} de {{ total }}",
-  "RETRY": "Reintentar"
+  "RETRY": "Reintentar",
+  "ATTEMPT_NOT_SAVED": "No se ha podido registrar este intento. Avisa a tu profesor.",
+  "EDITED_QUESTIONS_WARNING": "Has cambiado las preguntas: las notas de los intentos ya realizados ({{count}}) no se recalcularán.",
+  "PRACTICE_RULE_EXAMS": "Las preguntas de tus exámenes solo aparecen cuando vence el plazo y el profesor permite revisarlas."
 }

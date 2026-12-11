@@ -30,6 +30,7 @@ export interface TestRunnerProgress {
 type ChipState = 'answered' | 'unanswered' | 'right' | 'wrong';
 
 const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
 const LOW_TIME_SECONDS = 60;
 const WARNING_TIME_SECONDS = 5 * SECONDS_PER_MINUTE;
 const KEY_TO_OPTION_INDEX: Readonly<Record<string, number>> = {
@@ -66,6 +67,8 @@ export class TestRunnerComponent {
   /** Instante de inicio (ms desde epoch). */
   readonly startedAt = input.required<number>();
   readonly timeLimitMinutes = input<number | null>(null);
+  /** Fecha límite del examen: al llegar se entrega, aunque quede tiempo. */
+  readonly deadline = input<Date | null>(null);
 
   readonly submitted = output<TestSubmission>();
   readonly progressChanged = output<TestRunnerProgress>();
@@ -100,9 +103,12 @@ export class TestRunnerComponent {
 
   protected readonly remainingSeconds = computed(() => {
     const limit = this.timeLimitMinutes();
-    if (!limit) return null;
-    const deadline = this.startedAt() + limit * SECONDS_PER_MINUTE * 1000;
-    return Math.max(0, Math.ceil((deadline - this.now()) / 1000));
+    const limitEnd = limit ? this.startedAt() + limit * SECONDS_PER_MINUTE * 1000 : Infinity;
+    const end = Math.min(limitEnd, this.deadline()?.getTime() ?? Infinity);
+    if (end === Infinity) return null;
+    const remaining = Math.max(0, Math.ceil((end - this.now()) / 1000));
+    // Sin tiempo máximo, la cuenta atrás solo aparece en la última hora del plazo.
+    return !limit && remaining > SECONDS_PER_HOUR ? null : remaining;
   });
   protected readonly isTimeLow = computed(() => {
     const remaining = this.remainingSeconds();

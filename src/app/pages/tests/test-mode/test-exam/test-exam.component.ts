@@ -28,6 +28,7 @@ interface CompletedAttempt {
   submission: TestSubmission;
   score: TestScore;
   previousBestMark: number | null;
+  isSaved: boolean;
 }
 
 /** Examen de un test asignado: información previa, realización con cronómetro y resultados. */
@@ -74,6 +75,12 @@ export class TestExamComponent implements ConfirmsLeave {
     return test ? isTestExpired(test) : false;
   });
   protected readonly canStart = computed(() => !this.isExpired() && this.questionsCount() > 0);
+  /** Un intento empezado en plazo se puede recuperar para entregarlo aunque ya haya vencido. */
+  protected readonly canResume = computed(() => {
+    const progress = this.savedProgress();
+    const deadline = this.deadline();
+    return !!progress && (!deadline || progress.startedAt <= deadline.getTime());
+  });
 
   /** Clave del intento guardado: asignación + usuario. */
   private readonly attemptKey = computed(() => `${this.id()}:${this.userService.currentUser().id}`);
@@ -124,15 +131,23 @@ export class TestExamComponent implements ConfirmsLeave {
     const score = calculateTestScore(attempt.questions, submission.answers);
     const previousBestMark = this.myAssignment()?.bestMark ?? null;
 
-    this.testsService.sendTestResponses(this.id(), {
+    const result = this.testsService.sendTestResponses(this.id(), {
+      startedAt: attempt.startedAt,
       mark: score.mark,
       wrongAnsweredQuestions: score.wrongAnsweredQuestions,
       notAnsweredQuestions: score.notAnsweredQuestions,
       respuestas: buildResponsePayload(attempt.questions, submission.answers),
     });
 
-    clearTestProgress(this.attemptKey());
-    this.completed.set({ progress: attempt, submission, score, previousBestMark });
+    // Si no se ha podido registrar, se conservan las respuestas guardadas.
+    if (result) clearTestProgress(this.attemptKey());
+    this.completed.set({
+      progress: attempt,
+      submission,
+      score,
+      previousBestMark,
+      isSaved: !!result,
+    });
     this.attempt.set(null);
     this.status.set('COMPLETED');
   }

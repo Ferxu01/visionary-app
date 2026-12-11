@@ -69,7 +69,7 @@
   "GROUP_NAME_PLACEHOLDER": "E.g. 2nd year Optics - Group A",
   "GROUP_SUBJECT_PLACEHOLDER": "E.g. Eye anatomy",
   "UNASSIGN_TEST_FROM_GROUP": "Unassign test from group",
-  "UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE": "Are you sure you want to unassign this test from the group? <span><b>This action cannot be undone!</b></span>",
+  "UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE": "Are you sure you want to unassign this test from the group? The students' marks ({{results}}) will also be deleted. <span><b>This action cannot be undone!</b></span>",
   "DELETE_TEST_TEMPLATE": "Delete test template",
   "DELETE_TEST_TEMPLATE_CONFIRMATION_MESSAGE": "Are you sure you want to permanently delete this test? Its questions, group assignments ({{assignments}}) and student results ({{results}}) will also be deleted. <span><b>This action cannot be undone!</b></span>",
   "NO_RECORDS_AVAILABLE": "No records available to display",
@@ -510,5 +510,8 @@
   "RECEIPT_THANKS": "Thank you for choosing Visionary.",
   "RECEIPT_CONTACT": "Questions about this receipt? Email us at {{ email }}",
   "RECEIPT_PAGE": "Page {{ page }} of {{ total }}",
-  "RETRY": "Retry"
+  "RETRY": "Retry",
+  "ATTEMPT_NOT_SAVED": "This attempt could not be recorded. Please tell your teacher.",
+  "EDITED_QUESTIONS_WARNING": "You have changed the questions: the marks of previous attempts ({{count}}) will not be recalculated.",
+  "PRACTICE_RULE_EXAMS": "Questions from your exams only appear once the deadline has passed and your teacher allows review."
 }

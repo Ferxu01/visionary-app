@@ -4,6 +4,7 @@ import { setCurrentUserRole } from '@core/testing/set-current-user-role';
 import { CoreStateService } from './core-state.service';
 import { GroupsService } from './groups.service';
 import { TestsService } from './tests.service';
+import { UserService } from './users.service';
 
 const FIRST_PAGE: PageRequest = { pageIndex: 0, pageSize: 50, query: '' };
 
@@ -131,6 +132,47 @@ describe('resource ownership', () => {
     const found = groups.listAssignedStudents('g2', { ...FIRST_PAGE, query }).items;
 
     expect(found.map(({ id }) => id)).toContain('u2');
+  });
+
+  it('keeps exam questions out of practice until it closes with review enabled', () => {
+    setCurrentUserRole('Admin');
+    const userId = TestBed.inject(UserService).currentUser().id;
+    state.updateStore('GROUP', (all) =>
+      all.map((group) => (group.id === 'g1' ? { ...group, students: [userId] } : group)),
+    );
+    const { testId } = state.testAssignments().find((a) => a.groupId === 'g1')!;
+    const setTest = (date: string, showCorrectAnswers: boolean) =>
+      state.updateStore('TEST', (all) =>
+        all.map((t) => (t.id === testId ? { ...t, date, showCorrectAnswers } : t)),
+      );
+    const isPractisable = () => tests.getPracticeQuestions().some((q) => q.testId === testId);
+
+    setTest('', true);
+    expect(isPractisable()).toBe(false);
+    setTest('2000-01-01', false);
+    expect(isPractisable()).toBe(false);
+    setTest('2000-01-01', true);
+    expect(isPractisable()).toBe(true);
+  });
+
+  it('rejects an attempt started after the deadline', () => {
+    setCurrentUserRole('Admin');
+    const userId = TestBed.inject(UserService).currentUser().id;
+    state.updateStore('GROUP', (all) =>
+      all.map((group) => (group.id === 'g1' ? { ...group, students: [userId] } : group)),
+    );
+    state.updateStore('TEST', (all) => all.map((t) => ({ ...t, date: '2000-01-01' })));
+    const send = (startedAt: number) =>
+      tests.sendTestResponses('a1', {
+        startedAt,
+        mark: 5,
+        wrongAnsweredQuestions: 0,
+        notAnsweredQuestions: 0,
+        respuestas: [],
+      });
+
+    expect(send(Date.now())).toBeNull();
+    expect(send(new Date('1999-12-31').getTime())).not.toBeNull();
   });
 
   it('only offers students for assignment', () => {

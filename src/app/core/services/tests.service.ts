@@ -1,7 +1,14 @@
 import { computed, inject, Injectable } from '@angular/core';
 import type { Page, PageRequest } from '@core/models/pagination.model';
 import type { Question } from '@core/models/question.model';
-import type { Test, TestAssignment, TestResponseAnswer, TestResult } from '@core/models/test.model';
+import {
+  getTestDeadline,
+  isTestExpired,
+  type Test,
+  type TestAssignment,
+  type TestResponseAnswer,
+  type TestResult,
+} from '@core/models/test.model';
 import {
   AssignedTestRow,
   AssignmentMarksEvolution,
@@ -34,6 +41,7 @@ const ASSIGNMENT_SEARCH_FIELDS: SearchFields<AssignedTestRow> = (assignment) => 
   assignment.group?.name,
 ];
 const STUDENT_RESULT_SEARCH_FIELDS: SearchFields<StudentAssignmentResult> = ({ student }) => [
+  `${student.nombre} ${student.apellidos}`,
   student.nombre,
   student.apellidos,
   student.correo,
@@ -146,7 +154,7 @@ export class TestsService {
     const assignment = this.testsFacadeService.getAssignedTest(id);
     if (!assignment || this.canViewResults(id)) return assignment;
     // Sin permiso no se entregan los resultados del resto del grupo.
-    return { ...assignment, results: [], stats: { attempts: 0, passedPercentage: 0 } };
+    return { ...assignment, results: [], stats: { attempts: 0, passedPercentage: null } };
   }
 
   /** Alumnos asignados a la asignación con el resumen de sus resultados. */
@@ -215,9 +223,13 @@ export class TestsService {
     return shuffle(this.getPracticeQuestions(section)).slice(0, count);
   }
 
-  /** Preguntas disponibles para practicar, opcionalmente filtradas por sección. */
+  /**
+   * Preguntas disponibles para practicar, opcionalmente filtradas por sección. Las de un examen
+   * asignado al usuario solo entran cuando ha vencido y el profesor permite revisarlo.
+   */
   getPracticeQuestions(section: Test['section'] = null): Question[] {
-    const questions = this.state.questions();
+    const hidden = this.getHiddenFromPracticeTestIds();
+    const questions = this.state.questions().filter((question) => !hidden.has(question.testId));
     if (!section) return questions;
 
     const testIds = new Set(
@@ -231,7 +243,7 @@ export class TestsService {
 
   /** Secciones de los tests que tienen al menos una pregunta, ordenadas alfabéticamente. */
   getPracticeSections(): string[] {
-    const testIdsWithQuestions = new Set(this.state.questions().map((q) => q.testId));
+    const testIdsWithQuestions = new Set(this.getPracticeQuestions().map((q) => q.testId));
     const sections = this.state
       .tests()
       .filter((test) => testIdsWithQuestions.has(test.id) && test.section)
@@ -244,11 +256,13 @@ export class TestsService {
   }
 
   /**
-   * Registra un intento de examen del usuario actual en una asignación.
+   * Registra un intento de examen del usuario actual en una asignación. El intento tiene que
+   * haber empezado antes de la fecha límite: el cronómetro lo entrega al llegar a ella.
    */
   sendTestResponses(
     assignmentId: TestAssignment['id'],
     payload: {
+      startedAt: number;
       mark: number;
       wrongAnsweredQuestions: number;
       notAnsweredQuestions: number;
@@ -262,6 +276,10 @@ export class TestsService {
     if (!this.groupsService.getGroup(assignment.groupId)?.students.includes(currentUserId)) {
       return null;
     }
+
+    const test = this.getTest(assignment.testId);
+    const deadline = test && getTestDeadline(test);
+    if (deadline && payload.startedAt > deadline.getTime()) return null;
 
     const { mark, wrongAnsweredQuestions, notAnsweredQuestions } = payload;
     const newResult: TestResult = {
@@ -298,6 +316,21 @@ export class TestsService {
 
   readonly resultsByAssignment = (assignmentId: TestAssignment['id']) =>
     computed(() => this.getResultsByAssignment(assignmentId));
+
+  private getHiddenFromPracticeTestIds(): Set<Test['id']> {
+    const userId = this.userService.currentUser().id;
+    return new Set(
+      this.testsFacadeService
+        .getAssignedTests()
+        .filter(
+          ({ group, test }) =>
+            group?.students.includes(userId) &&
+            test &&
+            (!test.showCorrectAnswers || !isTestExpired(test)),
+        )
+        .map(({ testId }) => testId),
+    );
+  }
 
   // ─── Permissions ─────────────────────────────────────────
   private canManageTest(id: Test['id']): boolean {

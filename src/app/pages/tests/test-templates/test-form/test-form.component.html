@@ -618,6 +618,16 @@
                 </ng-template>
               </app-table>
 
+              @if (resultsOutdatedByQuestionChanges() > 0) {
+                <p class="test-form__notice test-form__notice--warning" role="status">
+                  <app-icon class="test-form__notice-icon" name="info" />
+                  {{
+                    'EDITED_QUESTIONS_WARNING'
+                      | transloco: { count: resultsOutdatedByQuestionChanges() }
+                  }}
+                </p>
+              }
+
               @if (resultsLostByUnassigning() > 0) {
                 <p class="test-form__notice test-form__notice--danger" role="alert">
                   <app-icon class="test-form__notice-icon" name="warning" />

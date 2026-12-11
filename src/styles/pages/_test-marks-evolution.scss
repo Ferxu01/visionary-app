@@ -7,7 +7,7 @@
     flex-direction: column;
     gap: $space-lg;
     padding: $space-lg;
-    background: #ffffff;
+    background: var(--bg-surface, #ffffff);
     border-radius: $radius-lg;
     box-shadow: $shadow-sm;
   }
@@ -22,12 +22,12 @@
     font-size: $font-size-400;
     font-weight: $font-weight-semibold;
     line-height: $line-height-tight;
-    color: #111827;
+    color: var(--text-strong, #111827);
   }
 
   &__description {
     line-height: $line-height-base;
-    color: #6b7280;
+    color: var(--text-muted, #6b7280);
   }
 
   // Selector de alumno
@@ -43,7 +43,7 @@
     font-weight: $font-weight-semibold;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #6b7280;
+    color: var(--text-muted, #6b7280);
   }
 
   &__select {
@@ -51,36 +51,36 @@
     max-width: 100%;
     padding: $space-sm $space-xl $space-sm $space-md;
     font: inherit;
-    color: #111827;
-    background-color: #ffffff;
-    border: 1px solid #d1d5db;
+    color: var(--text-strong, #111827);
+    background-color: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-input, #d1d5db);
     border-radius: $radius-md;
     cursor: pointer;
     transition: border-color 0.15s ease;
 
     &:hover {
-      border-color: #9ca3af;
+      border-color: var(--text-subtle, #9ca3af);
     }
 
     &:focus-visible {
-      border-color: #2a78d6;
+      border-color: var(--color-primary, #2a78d6);
     }
   }
 
   // Vista en tabla
   &__data {
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border-color, #e5e7eb);
     padding-top: $space-md;
   }
 
   &__data-toggle {
     width: fit-content;
     font-weight: $font-weight-medium;
-    color: #4b5563;
+    color: var(--text-secondary, #4b5563);
     cursor: pointer;
 
     &:hover {
-      color: #111827;
+      color: var(--text-strong, #111827);
     }
   }
 
@@ -98,7 +98,7 @@
     td {
       padding: $space-sm $space-md;
       text-align: left;
-      border-bottom: 1px solid #f3f4f6;
+      border-bottom: 1px solid var(--border-color, #f3f4f6);
       white-space: nowrap;
     }
 
@@ -107,7 +107,7 @@
       font-weight: $font-weight-semibold;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #6b7280;
+      color: var(--text-muted, #6b7280);
     }
   }
 }

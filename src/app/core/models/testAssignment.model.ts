@@ -4,7 +4,8 @@ import type { Test, TestAssignment, TestResult } from '@core/models/test.model';
 
 export interface TestAssignmentStats {
   attempts: number;
-  passedPercentage: number;
+  /** Alumnos aprobados sobre los que lo han realizado; `null` si nadie lo ha hecho. */
+  passedPercentage: number | null;
 }
 
 export interface PopulatedTestAssignment extends TestAssignment {

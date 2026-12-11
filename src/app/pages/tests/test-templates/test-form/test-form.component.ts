@@ -316,6 +316,13 @@ export class TestFormComponent implements ConfirmsLeave {
     );
   });
 
+  /** Intentos cuya nota no se recalculará si se cambian las preguntas. */
+  protected readonly resultsOutdatedByQuestionChanges = computed(() => {
+    if (!this.testId) return 0;
+    if (questionsFingerprint(this.testQuestions()) === this.savedQuestionsFingerprint) return 0;
+    return this.testsService.getTestDeletionImpact(this.testId).results;
+  });
+
   constructor() {
     if (this.testId && !this.savedTest) {
       this.returnToTemplates();

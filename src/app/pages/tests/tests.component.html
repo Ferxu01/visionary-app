@@ -7,7 +7,7 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link="tests" [title]="'BACK' | transloco" />
+        <app-link link="/model3d" [title]="'BACK' | transloco" />
       </nav>
 
       <h2 class="groups__title">
@@ -52,7 +52,7 @@
         <th>{{ 'LIMIT_DATE' | transloco }}</th>
         <th>{{ 'QUESTIONS_QUANTITY' | transloco }}</th>
         @if (canViewStats()) {
-          <th>{{ 'PASSED_PERCENTAGE_QUANTITY' | transloco }}</th>
+          <th>{{ 'PASSED_STUDENTS_PERCENTAGE' | transloco }}</th>
           <th>{{ 'ATTEMPTS_QUANTITY' | transloco }}</th>
         } @else {
           <th>{{ 'BEST_MARK' | transloco }}</th>
@@ -90,7 +90,8 @@
 
       @if (canViewStats()) {
         <ng-template #rowCellTemplate let-assignedTest>
-          {{ assignedTest.stats?.passedPercentage ?? '—' }}
+          @let passed = assignedTest.stats?.passedPercentage ?? null;
+          {{ passed !== null ? passed + '%' : '—' }}
         </ng-template>
 
         <ng-template #rowCellTemplate let-assignedTest>
@@ -113,31 +114,36 @@
       @if (hasRowActions()) {
         <ng-template #rowCellTemplate let-assignedTest>
           <div class="table__actions-cell">
-            <button
-              *appCan="'tests:viewResults'"
-              [routerLink]="['marks', assignedTest.id]"
-              type="button"
-              class="table__btn-action table__btn-action--edit"
-              [title]="'VIEW_TEST_MARKS' | transloco"
-            >
-              <app-icon class="groups__icon" name="exam-marks" />
-            </button>
+            @if (canOnRow('tests:viewResults', assignedTest)) {
+              <button
+                [routerLink]="['marks', assignedTest.id]"
+                type="button"
+                class="table__btn-action table__btn-action--edit"
+                [title]="'VIEW_TEST_MARKS' | transloco"
+              >
+                <app-icon class="groups__icon" name="exam-marks" />
+              </button>
+            }
 
-            <button
-              *appCan="'tests:assign'"
-              type="button"
-              class="table__btn-action table__btn-action--danger"
-              [title]="'UNASSIGN_TEST' | transloco"
-              (click)="confirmationModal.open()"
-            >
-              <app-icon class="groups__icon" name="user-remove" />
-            </button>
+            @if (canOnRow('tests:assign', assignedTest)) {
+              <button
+                type="button"
+                class="table__btn-action table__btn-action--danger"
+                [title]="'UNASSIGN_TEST' | transloco"
+                (click)="confirmationModal.open()"
+              >
+                <app-icon class="groups__icon" name="user-remove" />
+              </button>
+            }
           </div>
 
           <app-modal
             #confirmationModal
             [headerTitle]="'UNASSIGN_TEST_FROM_GROUP' | transloco"
-            [message]="'UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE' | transloco"
+            [message]="
+              'UNASSIGN_TEST_FROM_GROUP_CONFIRMATION_MESSAGE'
+                | transloco: { results: resultsCount(assignedTest.id) }
+            "
             (confirmed)="deleteAssignment(assignedTest.id)"
             (cancelled)="(null)"
           />

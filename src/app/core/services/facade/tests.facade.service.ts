@@ -161,9 +161,12 @@ export class TestsFacadeService {
 
   private calculateStats(results: TestResult[]): TestAssignmentStats {
     const attempts = results.length;
-    if (attempts === 0) return { attempts, passedPercentage: 0 };
+    if (attempts === 0) return { attempts, passedPercentage: null };
 
-    const passedCount = results.filter((result) => result.mark >= PASSING_MARK).length;
-    return { attempts, passedPercentage: Math.round((passedCount / attempts) * 100) };
+    const students = new Set(results.map((result) => result.userId));
+    const passed = new Set(
+      results.filter((result) => result.mark >= PASSING_MARK).map((result) => result.userId),
+    );
+    return { attempts, passedPercentage: Math.round((passed.size / students.size) * 100) };
   }
 }

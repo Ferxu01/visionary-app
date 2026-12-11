@@ -42,7 +42,7 @@
     font-weight: $font-weight-bold;
     letter-spacing: -0.025em;
     line-height: $line-height-tight;
-    color: #111827;
+    color: var(--text-strong, #111827);
 
     @include respond-to('md') {
       font-size: $font-size-600;
@@ -59,15 +59,15 @@
 
   &__group-name {
     font-weight: $font-weight-semibold;
-    color: #111827;
+    color: var(--text-strong, #111827);
   }
 
   &__separator {
-    color: #d1d5db;
+    color: var(--border-input, #d1d5db);
   }
 
   &__muted {
-    color: #6b7280;
+    color: var(--text-muted, #6b7280);
   }
 
   &__actions {
@@ -79,7 +79,7 @@
 
   // Datos del test
   &__info {
-    background: #ffffff;
+    background: var(--bg-surface, #ffffff);
     border-radius: $radius-lg;
     box-shadow: $shadow-sm;
     padding: $space-md $space-lg;
@@ -101,13 +101,13 @@
       font-weight: $font-weight-semibold;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #6b7280;
+      color: var(--text-muted, #6b7280);
     }
 
     dd {
       margin: 0;
       font-weight: $font-weight-medium;
-      color: #111827;
+      color: var(--text-strong, #111827);
     }
   }
 
@@ -127,7 +127,7 @@
     flex-direction: column;
     gap: $space-xs;
     padding: $space-md $space-lg;
-    background: #ffffff;
+    background: var(--bg-surface, #ffffff);
     border-radius: $radius-lg;
     box-shadow: $shadow-sm;
   }
@@ -136,12 +136,12 @@
     font-size: $font-size-500;
     font-weight: $font-weight-bold;
     font-variant-numeric: tabular-nums;
-    color: #111827;
+    color: var(--text-strong, #111827);
   }
 
   &__stat-label {
     font-size: $font-size-100;
-    color: #6b7280;
+    color: var(--text-muted, #6b7280);
   }
 
   // Estado del alumno en la tabla
@@ -155,18 +155,18 @@
     white-space: nowrap;
 
     &--passed {
-      background-color: #dcfce7;
-      color: #166534;
+      background-color: var(--bg-success, #dcfce7);
+      color: var(--color-success, #166534);
     }
 
     &--failed {
-      background-color: #fee2e2;
-      color: #991b1b;
+      background-color: var(--bg-danger, #fee2e2);
+      color: var(--color-danger, #991b1b);
     }
 
     &--pending {
-      background-color: #f3f4f6;
-      color: #4b5563;
+      background-color: var(--bg-surface-muted, #f3f4f6);
+      color: var(--text-secondary, #4b5563);
     }
   }
 
@@ -175,6 +175,6 @@
     text-align: center;
     font-size: $font-size-400;
     font-weight: $font-weight-semibold;
-    color: #6b7280;
+    color: var(--text-muted, #6b7280);
   }
 }

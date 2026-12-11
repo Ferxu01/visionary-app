@@ -15,6 +15,8 @@ export class QuestionsService {
   }
 
   addQuestion(question: Question): void {
+    const test = this.state.tests().find((t) => t.id === question.testId);
+    if (!test || !this.permissionService.canOn('tests:manage', test.teacherId)) return;
     if (!this.canManage(question)) return;
     this.state.updateStore('QUESTION', (questions) => [...questions, question]);
   }

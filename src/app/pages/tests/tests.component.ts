@@ -8,9 +8,10 @@ import { SearchbarComponent } from '@core/components/searchbar/searchbar.compone
 import { TableComponent } from '@core/components/table/table.component';
 import { CanDirective } from '@core/directives/can.directive';
 import { TestAssignment } from '@core/models/test.model';
-import type { StudentResultStatus } from '@core/models/testAssignment.model';
+import type { AssignedTestRow, StudentResultStatus } from '@core/models/testAssignment.model';
 import { TestsService } from '@core/services/tests.service';
 import { PermissionService } from '@core/services/roles/permission.service';
+import type { Permission } from '@core/services/roles/role-policies';
 import { pagedList } from '@core/utils/paged-list';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -51,6 +52,14 @@ export class TestsComponent {
   protected readonly assignedTests = pagedList({
     load: (request) => this.testsService.listAssignedTests(request),
   });
+
+  protected canOnRow(permission: Permission, row: AssignedTestRow): boolean {
+    return !!row.group && this.permissionService.canOn(permission, row.group.teacherId);
+  }
+
+  protected resultsCount(assignmentId: TestAssignment['id']): number {
+    return this.testsService.getResultsByAssignment(assignmentId).length;
+  }
 
   protected getStatusLabel(status: StudentResultStatus = 'pending'): string {
     return STATUS_LABELS[status];
