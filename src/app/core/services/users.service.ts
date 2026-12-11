@@ -1,11 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import type {
-  PasswordChangeRequest,
-  PasswordChangeResult,
-  User,
-  UserProfileChanges,
-  UserProfileUpdateResult,
-} from '../models/user.model';
+import type { User, UserProfileChanges, UserProfileUpdateResult } from '../models/user.model';
 import { CoreStateService } from './core-state.service';
 import { DEMO_MODE } from './demo/demo-mode';
 
@@ -54,19 +48,6 @@ export class UserService {
     this.state.updateStore('USER', (users) =>
       users.map((user) => (user.id === id ? { ...user, ...changes } : user)),
     );
-    return { status: 'success' };
-  }
-
-  /**
-   * Cambia la contraseña del usuario actual.
-   * Sin autenticación no hay credenciales con las que comprobar la contraseña actual,
-   * así que, hasta que exista backend, la verificación nunca se supera.
-   */
-  changePassword(request: PasswordChangeRequest): PasswordChangeResult {
-    const storedPassword: string | null = null;
-    if (storedPassword === null || request.currentPassword !== storedPassword) {
-      return { status: 'error', reason: 'invalid-current-password' };
-    }
     return { status: 'success' };
   }
 

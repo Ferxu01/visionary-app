@@ -108,11 +108,6 @@ $sidebar-logo-size: $space-xl; // 32px
     }
   }
 
-  // Modificador cuando la barra lateral está desactivada globalmente
-  .layout--sidebar-hidden & {
-    display: none;
-  }
-
   &__logo-container {
     display: flex;
     align-items: center;

@@ -47,7 +47,6 @@ import {
   getSubscriptionPlan,
   isBillingCycle,
   priceFor,
-  TRIAL_DAYS,
   yearlySavingsPercent,
 } from '@core/services/subscriptions/subscription-plans';
 import { ThemeService } from '@core/services/theme.service';
@@ -58,6 +57,12 @@ import { buildReceiptLines, downloadReceiptPdf } from './payment-receipt';
 
 type WalletMethod = 'apple-pay' | 'google-pay';
 type GatewayStatus = 'loading' | 'ready' | 'error';
+
+/** Periodicidad e importe de un cobro: se fijan al empezarlo y no cambian mientras dura. */
+interface Charge {
+  readonly billing: BillingCycle;
+  readonly amountEur: number;
+}
 
 interface WalletOption {
   readonly method: WalletMethod;
@@ -148,6 +153,10 @@ export class CheckoutComponent {
   private stripeForm: StripeCardForm | null = null;
   private paypalButtons: RenderedPayPalButtons | null = null;
   private paypalLocale: LangCode | null = null;
+  /** Identifica el último renderizado de PayPal: los anteriores se descartan. */
+  private paypalRender = 0;
+  /** Cobro con el que se creó el pedido de PayPal. */
+  private paypalCharge: Charge | null = null;
   private destroyed = false;
 
   /** Query param `?billing=monthly|yearly`; cualquier otro valor se trata como mensual. */
@@ -155,7 +164,6 @@ export class CheckoutComponent {
 
   protected readonly plan = PLAN;
   protected readonly testMode = this.paymentService.testMode;
-  protected readonly trialDays = TRIAL_DAYS;
   protected readonly walletOptions = WALLET_OPTIONS;
 
   protected readonly billingCycle = computed<BillingCycle>(() => {
@@ -230,11 +238,15 @@ export class CheckoutComponent {
     effect(() => {
       const locale = this.languageService.activeLang();
       this.themeService.resolvedTheme();
+      // Con un pago en curso no se redibuja PayPal (cerraría su ventana): se hace al terminar.
+      const busy = this.isProcessing();
       untracked(() =>
         afterNextRender(
           () => {
             this.stripeForm?.update({ locale, style: this.stripeStyle() });
-            if (this.paypalLocale && this.paypalLocale !== locale) void this.renderPayPal();
+            if (!busy && this.paypalLocale && this.paypalLocale !== locale) {
+              void this.renderPayPal();
+            }
           },
           { injector: this.injector },
         ),
@@ -354,7 +366,10 @@ export class CheckoutComponent {
     }
   }
 
-  /** (Re)dibuja los botones de PayPal; se repite al cambiar de idioma. */
+  /**
+   * (Re)dibuja los botones de PayPal; se repite al cambiar de idioma. Cada vez usa un
+   * elemento nuevo, así un renderizado anterior que aún no ha terminado no duplica botones.
+   */
   private async renderPayPal(): Promise<void> {
     const container = this.paypalContainer()?.nativeElement;
     if (!container) return;
@@ -362,42 +377,65 @@ export class CheckoutComponent {
     const locale = this.languageService.activeLang();
     this.paypalLocale = locale;
     this.paypalStatus.set('loading');
+    const render = ++this.paypalRender;
+    const isOutdated = (): boolean => this.destroyed || render !== this.paypalRender;
     try {
       await this.paypalButtons?.close().catch(() => undefined);
+      if (isOutdated()) return;
       this.paypalButtons = null;
-      container.replaceChildren();
-      const buttons = await this.paypalGateway.renderButtons(container, {
+      const host = container.ownerDocument.createElement('div');
+      container.replaceChildren(host);
+      const buttons = await this.paypalGateway.renderButtons(host, {
         locale,
-        order: () => ({
-          amountEur: this.amount(),
-          description: `Visionary · ${this.translate(PLAN.nameKey)} · ${this.translate(this.billingLabelKey())}`,
-        }),
-        onClick: () => this.paymentError.set(null),
+        order: () => {
+          this.paypalCharge = this.currentCharge();
+          return {
+            amountEur: this.paypalCharge.amountEur,
+            description: `Visionary · ${this.translate(PLAN.nameKey)} · ${this.translate(this.billingLabelKey())}`,
+          };
+        },
+        onClick: () => {
+          this.paymentError.set(null);
+          this.processingMethod.set('paypal');
+        },
         onApprove: (capture) => this.onPayPalApproved(capture),
-        onCancel: () => this.paymentError.set({ key: 'PAYMENT_PAYPAL_CANCELLED', message: null }),
+        onCancel: () => {
+          this.processingMethod.set(null);
+          this.paymentError.set({ key: 'PAYMENT_PAYPAL_CANCELLED', message: null });
+        },
         onError: () => {
           this.processingMethod.set(null);
           this.paymentError.set({ key: 'PAYMENT_PAYPAL_ERROR', message: null });
         },
       });
-      if (this.destroyed) {
+      if (isOutdated()) {
         void buttons.close().catch(() => undefined);
         return;
       }
       this.paypalButtons = buttons;
       this.paypalStatus.set('ready');
     } catch (error) {
+      if (isOutdated()) return;
       console.error('No se ha podido cargar el SDK de PayPal', error);
       this.paypalStatus.set('error');
     }
   }
 
   private async onPayPalApproved(capture: PayPalCapture): Promise<void> {
-    await this.pay('paypal', async () => ({
-      method: 'paypal',
-      orderId: capture.orderId,
-      payerEmail: capture.payerEmail,
-    }));
+    // El dinero ya está capturado: se completa siempre, sin la protección de `pay`.
+    this.processingMethod.set('paypal');
+    await this.complete(
+      async () => ({
+        method: 'paypal',
+        orderId: capture.orderId,
+        payerEmail: capture.payerEmail,
+      }),
+      this.paypalCharge ?? this.currentCharge(),
+    );
+  }
+
+  private currentCharge(): Charge {
+    return { billing: this.billingCycle(), amountEur: this.amount() };
   }
 
   private onStripeChange(change: StripeFieldChange): void {
@@ -419,17 +457,25 @@ export class CheckoutComponent {
     }));
   }
 
-  /**
-   * Autoriza el pago con la pasarela (`authorize` devuelve `null` si no se pudo) y lo completa.
-   * Es una tarea pendiente: la app no se considera estable hasta que responde la pasarela.
-   */
+  /** Inicia un pago con tarjeta o monedero; se ignora si ya hay otro en curso. */
   private async pay(
     method: PaymentMethod,
     authorize: () => Promise<PaymentAuthorization | null>,
   ): Promise<void> {
     if (this.isProcessing()) return;
-    this.paymentError.set(null);
     this.processingMethod.set(method);
+    await this.complete(authorize, this.currentCharge());
+  }
+
+  /**
+   * Autoriza el pago con la pasarela (`authorize` devuelve `null` si no se pudo) y lo completa.
+   * Es una tarea pendiente: la app no se considera estable hasta que responde la pasarela.
+   */
+  private async complete(
+    authorize: () => Promise<PaymentAuthorization | null>,
+    charge: Charge,
+  ): Promise<void> {
+    this.paymentError.set(null);
 
     const removePendingTask = this.pendingTasks.add();
     try {
@@ -438,8 +484,7 @@ export class CheckoutComponent {
 
       const result = await this.paymentService.pay({
         planId: PLAN.id,
-        billing: this.billingCycle(),
-        amountEur: this.amount(),
+        ...charge,
         authorization,
       });
       if (result.status === 'error') {

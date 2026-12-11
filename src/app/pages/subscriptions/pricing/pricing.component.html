@@ -101,7 +101,7 @@
                 routerLink="/subscriptions/checkout"
                 [queryParams]="{ billing: billing() }"
               >
-                {{ 'START_TRIAL' | transloco: { days: trialDays } }}
+                {{ 'SUBSCRIBE' | transloco }}
               </a>
             } @else {
               <a class="groups__btn groups__btn--secondary pricing-plan__cta" [href]="contactHref">
@@ -133,7 +133,7 @@
               <app-icon class="pricing-faq__chevron" name="chevron" />
             </summary>
             <p class="pricing-faq__answer">
-              {{ faq.answerKey | transloco: { days: trialDays } }}
+              {{ faq.answerKey | transloco }}
             </p>
           </details>
         }

@@ -28,6 +28,32 @@ $viewer-accent-soft: rgba(168, 85, 247, 0.28);
     display: block;
   }
 
+  // --- Carga y error del modelo ---
+  &__status {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-sm;
+    padding: $space-md $space-lg;
+    color: $viewer-text;
+    text-align: center;
+    background: $viewer-glass-bg;
+    border: 1px solid $viewer-glass-border;
+    border-radius: $radius-md;
+  }
+
+  &__retry {
+    padding: $space-xs $space-md;
+    color: $viewer-text;
+    cursor: pointer;
+    background: $viewer-accent-soft;
+    border: 1px solid $viewer-accent;
+    border-radius: $radius-md;
+  }
+
   // --- Capa de controles sobre el canvas ---
   &__overlay {
     position: absolute;

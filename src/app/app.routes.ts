@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core/guards/permission.guard';
 import { LayoutComponent } from './layout/layout.component';
-import { Model3dComponent } from './pages/model-3d/model-3d.component';
 
 export const routes: Routes = [
   {
@@ -20,7 +19,8 @@ export const routes: Routes = [
     children: [
       {
         path: 'model3d',
-        component: Model3dComponent,
+        loadComponent: () =>
+          import('./pages/model-3d/model-3d.component').then((m) => m.Model3dComponent),
       },
       {
         path: 'groups',

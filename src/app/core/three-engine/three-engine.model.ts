@@ -125,6 +125,9 @@ export function eyePartLabelKey(part: string): string {
   return `EYE_PART_${normalizePartName(part).toUpperCase()}`;
 }
 
+/** Desplazamiento máximo (px) entre pulsar y soltar para considerar el gesto un clic y no un arrastre. */
+export const CLICK_TOLERANCE_PX = 6;
+
 export const ANIMATION_DURATION = 1.2;
 export const ANIMATION_EASE = 'power2.out';
 export const OUTLINE_VISIBLE_COLOR_RGB = '#ff0000';

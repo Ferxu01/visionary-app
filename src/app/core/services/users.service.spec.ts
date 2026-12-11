@@ -46,10 +46,4 @@ describe('UserService', () => {
     expect(result).toEqual({ status: 'error', reason: 'email-in-use' });
     expect(service.currentUser().correo).toBe(current.correo);
   });
-
-  it('cannot verify the current password while there is no authentication', () => {
-    expect(
-      service.changePassword({ currentPassword: 'secret123', newPassword: 'other1234' }),
-    ).toEqual({ status: 'error', reason: 'invalid-current-password' });
-  });
 });

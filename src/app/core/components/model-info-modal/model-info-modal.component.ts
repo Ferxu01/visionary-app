@@ -24,7 +24,6 @@ export class ModelInfoModalComponent {
   readonly eyePartId = input<string | null>(null);
 
   readonly closed = output<void>();
-  // // readonly tabChanged = output<InfoTabType>();
 
   protected readonly activeTab = signal<InfoTabType>('info');
   protected readonly fontSize = signal(14);
@@ -33,9 +32,15 @@ export class ModelInfoModalComponent {
     return this.eyeInfoService.getInfoByPartId(this.eyePartId());
   });
 
+  /** Sin imágenes no hay pestaña de imágenes: se muestra la de información. */
+  protected readonly shownTab = computed<InfoTabType>(() =>
+    this.activeTab() === 'images' && !this.currentPartInfo()?.images.length
+      ? 'info'
+      : this.activeTab(),
+  );
+
   protected setTab(tab: InfoTabType): void {
     this.activeTab.set(tab);
-    // // this.tabChanged.emit(tab);
   }
 
   protected increaseFontSize(): void {

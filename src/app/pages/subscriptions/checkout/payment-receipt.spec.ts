@@ -16,6 +16,14 @@ const receipt: PaymentReceipt = {
 
 const t = (key: string) => key;
 
+describe('receiptPeriod', () => {
+  it('ends on the last day of the next month when that day does not exist', () => {
+    const { end } = receiptPeriod(new Date(2027, 0, 31), 'monthly');
+
+    expect([end.getFullYear(), end.getMonth(), end.getDate()]).toEqual([2027, 1, 28]);
+  });
+});
+
 describe('buildReceiptLines', () => {
   it('lists number, date, customer, subscription, payment method, reference and amount', () => {
     const lines = buildReceiptLines(receipt, t, 'es');

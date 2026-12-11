@@ -1,4 +1,4 @@
-<app-dropdown #dropdown>
+<app-dropdown #dropdown [label]="(label() | transloco) + ': ' + (currentLabel() | transloco)">
   <ng-template #dropdownTrigger>
     <div class="selector__wrapper">
       @if (currentIcon()) {
@@ -14,15 +14,15 @@
   </ng-template>
 
   <ng-template #dropdownContent>
-    <ul class="selector__list" role="menu">
+    <ul class="selector__list">
       @for (option of options(); track getValue(option)) {
-        <li class="selector__item" role="none">
+        <li class="selector__item">
           <button
             type="button"
             class="selector__option"
             [class.selector__option--active]="isSelected(option)"
             (click)="selectOption(option); dropdown.close()"
-            role="menuitem"
+            [attr.aria-current]="isSelected(option) ? 'true' : null"
           >
             @if (currentIcon()) {
               <app-icon class="selector__current-icon" [name]="getIcon(option)" />

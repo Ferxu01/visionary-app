@@ -21,7 +21,6 @@ export const routes: Routes = [
           import('./security-settings/security-settings.component').then(
             (m) => m.SecuritySettingsComponent,
           ),
-        canDeactivate: [confirmLeaveGuard],
       },
       {
         path: 'subscription',

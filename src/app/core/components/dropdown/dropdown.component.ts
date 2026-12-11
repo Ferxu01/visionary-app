@@ -3,19 +3,29 @@ import {
   Component,
   contentChild,
   ElementRef,
-  HostListener,
   inject,
+  input,
   signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 
 @Component({
   selector: 'app-dropdown',
   templateUrl: './dropdown.component.html',
   imports: [NgTemplateOutlet],
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(keydown.escape)': 'onEscape($event)',
+    '(focusout)': 'onFocusOut($event)',
+  },
 })
 export class DropdownComponent {
-  private readonly _elementRef = inject(ElementRef);
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+
+  /** Nombre accesible del botón, ya traducido. */
+  readonly label = input('');
 
   protected readonly triggerTemplate =
     contentChild.required<TemplateRef<unknown>>('dropdownTrigger');
@@ -32,15 +42,30 @@ export class DropdownComponent {
     return this.isOpen();
   }
 
+  /** Cierra el menú; si el foco estaba dentro, vuelve al botón. */
   close(): void {
+    if (!this.isOpen()) return;
+    const host = this._elementRef.nativeElement;
+    const hadFocus = host.contains(host.ownerDocument.activeElement);
     this.isOpen.set(false);
+    if (hadFocus) this.trigger().nativeElement.focus();
   }
 
-  // Cierra el menú nativo automáticamente al hacer clic fuera del componente
-  @HostListener('document:click', ['$event'])
-  private onClickOutside(event: Event): void {
-    if (!this._elementRef.nativeElement.contains(event.target)) {
-      this.close();
+  protected onEscape(event: Event): void {
+    if (!this.isOpen()) return;
+    event.stopPropagation();
+    this.close();
+  }
+
+  /** Se cierra al sacar el foco del componente (p. ej. tabulando). */
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (next instanceof Node && !this._elementRef.nativeElement.contains(next)) {
+      this.isOpen.set(false);
     }
+  }
+
+  protected onDocumentClick(event: Event): void {
+    if (!this._elementRef.nativeElement.contains(event.target as Node)) this.isOpen.set(false);
   }
 }

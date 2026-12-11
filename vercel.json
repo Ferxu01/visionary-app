@@ -10,7 +10,7 @@
         },
         {
           "key": "Content-Security-Policy-Report-Only",
-          "value": "default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com https://*.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.pravatar.cc https://picsum.photos https://fastly.picsum.photos https://images.unsplash.com https://*.stripe.com https://*.paypal.com https://*.paypalobjects.com; connect-src 'self' data: blob: https://api.stripe.com https://picsum.photos https://fastly.picsum.photos https://images.unsplash.com https://*.paypal.com https://*.paypalobjects.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://*.paypal.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com"
+          "value": "default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com https://*.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.pravatar.cc https://images.unsplash.com https://*.stripe.com https://*.paypal.com https://*.paypalobjects.com https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src 'self' data: blob: https://api.stripe.com https://images.unsplash.com https://*.paypal.com https://*.paypalobjects.com https://upload.wikimedia.org https://thumb.wikimedia.org; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://*.paypal.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paypal.com"
         },
         {
           "key": "X-Frame-Options",

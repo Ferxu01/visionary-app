@@ -19,18 +19,6 @@ export class KeyboardIndicatorService {
   }
 
   /**
-   * Alterna un modo: si ya está activo lo apaga (null), si no está activo lo enciende.
-   */
-  toggleMode(key: string, action: string): void {
-    const current = this._activeMode();
-    if (current && current.key.toLowerCase() === key.toLowerCase()) {
-      this.clearMode();
-    } else {
-      this.setMode(key, action);
-    }
-  }
-
-  /**
    * Quita el modo activo actual y vuelve al estado predeterminado.
    */
   clearMode(): void {

@@ -7,9 +7,6 @@ import type {
   SubscriptionPlanId,
 } from '@core/models/subscription.model';
 
-/** Días de prueba gratuita del plan individual. */
-export const TRIAL_DAYS = 14;
-
 /** Dirección de contacto comercial para el plan educativo (provisional). */
 export const VISIONARY_CONTACT_EMAIL = 'contacto@visionary.app';
 

@@ -1,4 +1,20 @@
-<canvas #myCanvas class="viewer__canvas" (click)="onCanvasClick($event)"></canvas>
+<canvas
+  #myCanvas
+  class="viewer__canvas"
+  (pointerdown)="onPointerDown($event)"
+  (click)="onCanvasClick($event)"
+></canvas>
+
+@if (isLoading()) {
+  <div class="viewer__status" role="status">{{ 'LOADING_MODEL' | transloco }}</div>
+} @else if (hasLoadError()) {
+  <div class="viewer__status" role="alert">
+    {{ 'MODEL_LOAD_ERROR' | transloco }}
+    <button type="button" class="viewer__retry" (click)="loadModel()">
+      {{ 'RETRY' | transloco }}
+    </button>
+  </div>
+}
 
 <div class="viewer__overlay">
   <app-keyboard-indicator />
@@ -10,6 +26,7 @@
         [options]="options"
         labelKey="name"
         valueKey="id"
+        label="CUT"
         [(selectedId)]="selectedOption"
         (selectionChange)="selectOption($event)"
       />
@@ -25,6 +42,7 @@
         [attr.aria-pressed]="isDivided()"
         [attr.aria-label]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
         [title]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
+        [disabled]="isLoading() || hasLoadError()"
         (click)="toggleExplosion()"
       >
         <app-icon class="viewer__btn-icon" [name]="isDivided() ? 'implode' : 'explode'" />

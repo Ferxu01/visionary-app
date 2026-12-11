@@ -59,8 +59,11 @@ function paymentMethodLabel(receipt: PaymentReceipt, t: Translate): string {
 /** Periodo que cubre el pago: desde la fecha del recibo hasta un mes o un año después. */
 export function receiptPeriod(date: Date, billing: BillingCycle): { start: Date; end: Date } {
   const end = new Date(date);
-  if (billing === 'monthly') end.setMonth(end.getMonth() + 1);
-  else end.setFullYear(end.getFullYear() + 1);
+  end.setDate(1);
+  end.setMonth(end.getMonth() + (billing === 'monthly' ? 1 : 12));
+  // Si el mes de destino no tiene ese día (31 de enero), se usa su último día.
+  const lastDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+  end.setDate(Math.min(date.getDate(), lastDay));
   return { start: date, end };
 }
 

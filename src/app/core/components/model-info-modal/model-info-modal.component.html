@@ -1,140 +1,166 @@
-@if (visible() && currentPartInfo(); as info) {
+@if (visible()) {
+  @let info = currentPartInfo();
   <div cdkDrag cdkDragBoundary=".viewer" class="info-modal" [style.font-size.px]="fontSize()">
     <!-- Cabecera / Arrastre -->
     <header class="info-modal__header" cdkDragHandle>
       <div class="info-modal__drag-handle"></div>
       <div class="info-modal__actions">
-        <button
-          type="button"
-          class="info-modal__icon-btn"
-          (click)="downloadInfo()"
-          [title]="'DOWNLOAD_INFO' | transloco"
-        >
-          <!-- class="info-modal__btn-svg" -->
-          <app-icon name="download" />
-        </button>
+        @if (info) {
+          <button
+            type="button"
+            class="info-modal__icon-btn"
+            (click)="downloadInfo()"
+            [title]="'DOWNLOAD_INFO' | transloco"
+          >
+            <app-icon name="download" />
+          </button>
+        }
         <button
           type="button"
           class="info-modal__icon-btn info-modal__icon-btn--close"
           (click)="closeModal()"
           [title]="'CLOSE' | transloco"
         >
-          <!-- class="info-modal__btn-svg" -->
           <app-icon name="close" />
         </button>
       </div>
     </header>
 
     <!-- Toolbar -->
-    <div class="info-modal__toolbar">
-      <nav class="info-modal__nav">
-        <button
-          type="button"
-          class="info-modal__tab-btn"
-          [class.info-modal__tab-btn--active]="activeTab() === 'info'"
-          (click)="setTab('info')"
-          [title]="'INFO' | transloco"
-        >
-          <img
-            class="info-modal__tab-icon"
-            src="assets/images/modal/info.png"
-            [alt]="'INFO' | transloco"
-          />
-        </button>
+    @if (info) {
+      <div class="info-modal__toolbar">
+        <nav class="info-modal__nav">
+          <button
+            type="button"
+            class="info-modal__tab-btn"
+            [class.info-modal__tab-btn--active]="shownTab() === 'info'"
+            (click)="setTab('info')"
+            [title]="'INFO' | transloco"
+          >
+            <img
+              class="info-modal__tab-icon"
+              src="assets/images/modal/info.png"
+              [alt]="'INFO' | transloco"
+            />
+          </button>
 
-        <button
-          type="button"
-          class="info-modal__tab-btn"
-          [class.info-modal__tab-btn--active]="activeTab() === 'pathologies'"
-          (click)="setTab('pathologies')"
-          [title]="'PATHOLOGIES' | transloco"
-        >
-          <img
-            class="info-modal__tab-icon"
-            src="assets/images/modal/pathologies.png"
-            [alt]="'PATHOLOGIES' | transloco"
-          />
-        </button>
+          <button
+            type="button"
+            class="info-modal__tab-btn"
+            [class.info-modal__tab-btn--active]="shownTab() === 'pathologies'"
+            (click)="setTab('pathologies')"
+            [title]="'PATHOLOGIES' | transloco"
+          >
+            <img
+              class="info-modal__tab-icon"
+              src="assets/images/modal/pathologies.png"
+              [alt]="'PATHOLOGIES' | transloco"
+            />
+          </button>
 
-        <button
-          type="button"
-          class="info-modal__tab-btn"
-          [class.info-modal__tab-btn--active]="activeTab() === 'images'"
-          (click)="setTab('images')"
-          [title]="'IMAGES' | transloco"
-        >
-          <img
-            class="info-modal__tab-icon"
-            src="assets/images/modal/images.png"
-            [alt]="'IMAGES' | transloco"
-          />
-        </button>
-      </nav>
+          @if (info.images.length) {
+            <button
+              type="button"
+              class="info-modal__tab-btn"
+              [class.info-modal__tab-btn--active]="shownTab() === 'images'"
+              (click)="setTab('images')"
+              [title]="'IMAGES' | transloco"
+            >
+              <img
+                class="info-modal__tab-icon"
+                src="assets/images/modal/images.png"
+                [alt]="'IMAGES' | transloco"
+              />
+            </button>
+          }
+        </nav>
 
-      <div class="info-modal__font-controls">
-        <button
-          type="button"
-          class="info-modal__font-btn"
-          (click)="increaseFontSize()"
-          [title]="'INCREASE_FONT_SIZE' | transloco"
-        >
-          A+
-        </button>
-        <button
-          type="button"
-          class="info-modal__font-btn"
-          (click)="decreaseFontSize()"
-          [title]="'DECREASE_FONT_SIZE' | transloco"
-        >
-          A-
-        </button>
+        <div class="info-modal__font-controls">
+          <button
+            type="button"
+            class="info-modal__font-btn"
+            (click)="increaseFontSize()"
+            [title]="'INCREASE_FONT_SIZE' | transloco"
+          >
+            A+
+          </button>
+          <button
+            type="button"
+            class="info-modal__font-btn"
+            (click)="decreaseFontSize()"
+            [title]="'DECREASE_FONT_SIZE' | transloco"
+          >
+            A-
+          </button>
+        </div>
       </div>
-    </div>
+    }
 
     <!-- Cuerpo principal -->
     <div class="info-modal__body">
-      <h3 class="info-modal__title">{{ info.name | transloco }}</h3>
+      @if (info) {
+        <h3 class="info-modal__title">{{ info.nameKey | transloco }}</h3>
 
-      @switch (activeTab()) {
-        @case ('info') {
-          <div class="info-modal__content info-modal__content--text">
-            {{ info.description | transloco }}
-          </div>
-        }
-        @case ('pathologies') {
-          <div class="info-modal__content">
-            @for (pathology of info.pathologies; track pathology.name) {
-              <div class="info-modal__pathology-card">
-                <h4 class="info-modal__pathology-title">{{ pathology.name | transloco }}</h4>
-                <p class="info-modal__pathology-desc">{{ pathology.description | transloco }}</p>
-              </div>
-            } @empty {
-              <p class="info-modal__empty-state">
-                {{ 'NO_ASSOCIATED_PATHOLOGIES' | transloco }}
-              </p>
-            }
-          </div>
-        }
-        @case ('images') {
-          <div class="info-modal__content">
-            <div class="info-modal__gallery">
-              @for (img of info.images; track img) {
-                <div class="info-modal__gallery-item">
-                  <img
-                    class="info-modal__gallery-img"
-                    [src]="img"
-                    [alt]="'EYE_PART_IMAGE_ALT' | transloco"
-                  />
+        @switch (shownTab()) {
+          @case ('info') {
+            <div class="info-modal__content info-modal__content--text">
+              {{ info.descriptionKey | transloco }}
+            </div>
+          }
+          @case ('pathologies') {
+            <div class="info-modal__content">
+              @for (pathology of info.pathologies; track pathology.nameKey) {
+                <div class="info-modal__pathology-card">
+                  <h4 class="info-modal__pathology-title">{{ pathology.nameKey | transloco }}</h4>
+                  <p class="info-modal__pathology-desc">
+                    {{ pathology.descriptionKey | transloco }}
+                  </p>
                 </div>
+              } @empty {
+                <p class="info-modal__empty-state">
+                  {{ 'NO_ASSOCIATED_PATHOLOGIES' | transloco }}
+                </p>
               }
             </div>
-            @if (!info.images.length) {
-              <p class="info-modal__empty-state">
-                {{ 'NO_AVAILABLE_IMAGES' | transloco }}
-              </p>
-            }
-          </div>
+          }
+          @case ('images') {
+            <div class="info-modal__content">
+              <div class="info-modal__gallery">
+                @for (image of info.images; track image.url) {
+                  <figure class="info-modal__gallery-item">
+                    <img
+                      class="info-modal__gallery-img"
+                      [src]="image.url"
+                      [alt]="'EYE_PART_IMAGE_ALT' | transloco"
+                    />
+                    <figcaption class="info-modal__gallery-credit">
+                      <span>{{ image.title }}</span>
+                      <span>{{ image.author }}</span>
+                      @if (image.licenseUrl) {
+                        <a [href]="image.licenseUrl" target="_blank" rel="noopener noreferrer">
+                          {{ image.license }}
+                        </a>
+                      } @else {
+                        <span>{{ image.license | transloco }}</span>
+                      }
+                      <a [href]="image.sourceUrl" target="_blank" rel="noopener noreferrer">
+                        Wikimedia Commons
+                      </a>
+                    </figcaption>
+                  </figure>
+                }
+              </div>
+              @if (!info.images.length) {
+                <p class="info-modal__empty-state">
+                  {{ 'NO_AVAILABLE_IMAGES' | transloco }}
+                </p>
+              }
+            </div>
+          }
         }
+        <p class="info-modal__empty-state">{{ 'EYE_INFO_DRAFT' | transloco }}</p>
+      } @else {
+        <p class="info-modal__empty-state">{{ 'NO_PART_INFO' | transloco }}</p>
       }
     </div>
   </div>

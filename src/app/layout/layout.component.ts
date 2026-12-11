@@ -23,7 +23,10 @@ const MOBILE_QUERY = '(max-width: 767.98px)';
     LanguageComponent,
     ThemeComponent,
   ],
-  host: { '(document:keydown.escape)': 'onEscape()' },
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+    '(document:fullscreenchange)': 'onFullscreenChange()',
+  },
 })
 export class LayoutComponent {
   private readonly router = inject(Router);
@@ -38,26 +41,8 @@ export class LayoutComponent {
   // Abierta en escritorio y cerrada en móvil; se reinicia al cruzar el breakpoint.
   protected readonly isDrawerOpen = linkedSignal(() => !this.isMobile());
   protected readonly isOverlayOpen = computed(() => this.isMobile() && this.isDrawerOpen());
-  protected readonly currentUrl = signal('');
-  protected readonly currentYear = computed(() => new Date().getFullYear());
-  protected readonly isFullscreenMode = signal(false);
-
-  protected readonly showToolbar = signal(true);
-
-  protected readonly showSidebar = computed(() => {
-    const url = this.currentUrl();
-
-    // Rutas sin sidebar
-    const hiddenRoutes = [
-      '/sign-in',
-      '/sign-up',
-      '/forgot-password',
-      '/reset-password',
-      '/autenticar',
-    ];
-
-    return !hiddenRoutes.some((route) => url.startsWith(route));
-  });
+  protected readonly canFullscreen = !!document.fullscreenEnabled;
+  protected readonly isFullscreenMode = signal(!!document.fullscreenElement);
 
   constructor() {
     // En móvil, el panel se cierra al navegar para mostrar la página elegida.
@@ -82,13 +67,15 @@ export class LayoutComponent {
     this.isDrawerOpen.update((prev) => !prev);
   }
 
-  protected toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-      this.isFullscreenMode.set(true);
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen();
-      this.isFullscreenMode.set(false);
-    }
+  protected toggleFullscreen(): void {
+    // El estado se actualiza con `fullscreenchange`, que también salta al salir con Escape.
+    const request = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    request.catch((error: unknown) => console.error('Pantalla completa no disponible', error));
+  }
+
+  protected onFullscreenChange(): void {
+    this.isFullscreenMode.set(!!document.fullscreenElement);
   }
 }

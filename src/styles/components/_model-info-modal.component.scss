@@ -196,19 +196,37 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
+    align-items: start;
   }
 
   &__gallery-item {
+    margin: 0;
+    min-width: 0;
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    height: 90px;
   }
 
   &__gallery-img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: 90px;
+    // Sin recortar: se citan como obras sin modificar.
+    object-fit: contain;
+  }
+
+  &__gallery-credit {
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    font-size: 0.7em;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.7);
+    overflow-wrap: anywhere;
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
   }
 
   &__empty-state {

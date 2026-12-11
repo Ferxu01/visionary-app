@@ -14,6 +14,8 @@ export class SelectorComponent<T = object> {
   labelKey = input.required<keyof T | string>();
   valueKey = input.required<keyof T | string>();
   iconKey = input<keyof T | string>();
+  /** Clave de traducción que describe qué se elige. */
+  label = input.required<string>();
 
   selectedId = model.required<any>();
   selectionChange = output<any>();

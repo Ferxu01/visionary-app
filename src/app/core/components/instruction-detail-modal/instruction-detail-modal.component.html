@@ -15,7 +15,7 @@
           type="button"
           class="instruction-modal__close-btn"
           (click)="close()"
-          aria-label="Cerrar"
+          [attr.aria-label]="'CLOSE' | transloco"
         >
           <app-icon name="close" />
         </button>

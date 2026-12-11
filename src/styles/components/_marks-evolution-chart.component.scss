@@ -4,10 +4,32 @@
 .marks-evolution-chart {
   min-width: 0;
 
+  // ApexCharts pinta con colores fijos en línea: se sustituyen por los del tema.
+  .apexcharts-legend-text {
+    color: var(--text-primary, #111827) !important;
+  }
+
+  .apexcharts-xaxis-label,
+  .apexcharts-yaxis-label,
+  .apexcharts-yaxis-annotations text {
+    fill: var(--text-muted, #6b7280);
+  }
+
+  .apexcharts-gridline {
+    stroke: var(--border-color, #e5e7eb);
+  }
+
   // Tooltip de ApexCharts acorde al resto de tarjetas
   .apexcharts-tooltip.apexcharts-theme-light {
-    border: 1px solid #e5e7eb;
+    color: var(--text-primary, #111827);
+    background: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
     border-radius: $radius-md;
     box-shadow: $shadow-md;
+
+    .apexcharts-tooltip-title {
+      background: var(--bg-surface, #ffffff);
+      border-color: var(--border-color, #e5e7eb);
+    }
   }
 }

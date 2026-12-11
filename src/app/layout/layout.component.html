@@ -1,4 +1,4 @@
-<div class="layout" [class.layout--sidebar-hidden]="!showSidebar()">
+<div class="layout">
   <!-- Sidebar -->
   <app-sidebar id="app-sidebar" [isDrawerOpen]="isDrawerOpen()" [isMobile]="isMobile()" />
 
@@ -14,7 +14,7 @@
         type="button"
         class="layout__icon-button"
         (click)="toggleDrawer()"
-        aria-label="Toggle navigation"
+        [attr.aria-label]="'TOGGLE_NAVIGATION' | transloco"
         aria-controls="app-sidebar"
         [attr.aria-expanded]="isDrawerOpen()"
       >
@@ -24,22 +24,25 @@
       <div class="layout__actions">
         <app-theme />
         <app-language />
-        <button
-          type="button"
-          class="layout__icon-button"
-          (click)="toggleFullscreen()"
-          aria-label="Toggle fullscreen"
-          [title]="(isFullscreenMode() ? 'EXIT_FULLSCREEN' : 'ENTER_FULLSCREEN') | transloco"
-        >
-          <app-icon [name]="isFullscreenMode() ? 'fullscreen-exit' : 'fullscreen'" />
-        </button>
+        @if (canFullscreen) {
+          <button
+            type="button"
+            class="layout__icon-button"
+            (click)="toggleFullscreen()"
+            [attr.aria-label]="
+              (isFullscreenMode() ? 'EXIT_FULLSCREEN' : 'ENTER_FULLSCREEN') | transloco
+            "
+            [title]="(isFullscreenMode() ? 'EXIT_FULLSCREEN' : 'ENTER_FULLSCREEN') | transloco"
+          >
+            <app-icon [name]="isFullscreenMode() ? 'fullscreen-exit' : 'fullscreen'" />
+          </button>
+        }
       </div>
     </header>
 
     <!-- Main View -->
     <main class="layout__main">
       <router-outlet />
-      <!-- <app-notification /> -->
     </main>
   </div>
 </div>

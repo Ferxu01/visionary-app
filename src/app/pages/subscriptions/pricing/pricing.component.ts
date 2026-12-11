@@ -14,7 +14,6 @@ import {
   monthlyYearlyEquivalent,
   priceFor,
   SUBSCRIPTION_PLANS,
-  TRIAL_DAYS,
   VISIONARY_CONTACT_EMAIL,
   yearlyMonthlyEquivalent,
   yearlySavingsPercent,
@@ -64,7 +63,6 @@ export class PricingComponent {
   protected readonly user = inject(UserService).currentUser;
   protected readonly billingCycles = BILLING_CYCLES;
   protected readonly billingLabelKeys = BILLING_LABEL_KEYS;
-  protected readonly trialDays = TRIAL_DAYS;
   protected readonly faqs = PRICING_FAQS;
   protected readonly contactHref = `mailto:${VISIONARY_CONTACT_EMAIL}`;
 

@@ -217,6 +217,34 @@ describe('CheckoutComponent', () => {
     expect(element().querySelector('.checkout-success')).toBeNull();
   });
 
+  it('keeps the amount of the PayPal order even if the billing changes before approval', async () => {
+    await createComponent('yearly');
+    paypal.options?.onClick();
+    paypal.options?.order();
+    fixture.componentRef.setInput('billing', 'monthly');
+    await fixture.whenStable();
+
+    await paypal.options?.onApprove({ orderId: 'PAYPAL-ORDER-2', payerEmail: null });
+    await fixture.whenStable();
+
+    expect(text().replace(/\s/g, ' ')).toContain('200 €');
+    expect(text()).toContain('BILLING_YEARLY');
+  });
+
+  it('blocks the other payment options while PayPal is open', async () => {
+    await createComponent();
+    paypal.options?.onClick();
+    await fixture.whenStable();
+
+    expect(submit().disabled).toBe(true);
+    expect(element().querySelector('.checkout-summary__switch')?.getAttribute('href')).toBeNull();
+
+    paypal.options?.onCancel();
+    await fixture.whenStable();
+
+    expect(submit().disabled).toBe(false);
+  });
+
   it('pays with a simulated wallet without filling in the card', async () => {
     await createComponent();
     element().querySelector<HTMLButtonElement>('.express-pay__button--google-pay')?.click();

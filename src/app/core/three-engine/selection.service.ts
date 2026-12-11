@@ -68,13 +68,6 @@ export class SelectionService {
     if (this.outlinePass) {
       this.outlinePass.selectedObjects = object ? [object] : [];
     }
-
-    // this.selectedObjectSubject.next(object);
-    // if (this.outlinePass && object) {
-    //   this.outlinePass.selectedObjects = [object];
-    // } else if (this.outlinePass) {
-    //   this.outlinePass.selectedObjects = [];
-    // }
   }
 
   getSelectedObject(): THREE.Object3D | null {

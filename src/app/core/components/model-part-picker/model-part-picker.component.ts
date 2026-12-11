@@ -14,19 +14,16 @@ import {
 import { EngineService } from '@core/three-engine/engine.service';
 import { SelectionService } from '@core/three-engine/selection.service';
 import {
+  CLICK_TOLERANCE_PX,
   eyePartLabelKey,
   type EyePart,
   isEyePart,
-  MODEL_PATHS,
   type ModelType,
   SELECTABLE_EYE_PARTS,
 } from '@core/three-engine/three-engine.model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '../icon/icon.component';
 import { getPartCandidates, type PartCandidate, pickVisiblePart } from './model-part-picker.util';
-
-/** Desplazamiento máximo (px) entre pulsar y soltar para considerar el gesto un clic y no un giro. */
-const CLICK_TOLERANCE_PX = 6;
 
 interface PickerView {
   /** Giro de la cámara (grados) alrededor del eje vertical respecto a la vista frontal. */
@@ -114,8 +111,7 @@ export class ModelPartPickerComponent {
     afterNextRender(() => {
       this.engineService.init(this.canvasRef().nativeElement);
       this.selectionService.setOutlinePass(this.engineService.getOutlinePass());
-      this.engineService.setModelType(this.modelType());
-      this.engineService.loadModel(MODEL_PATHS[this.modelType()], () => {
+      this.engineService.loadModel(this.modelType(), () => {
         const view = ASSEMBLED_VIEW[this.modelType()];
         this.engineService.setInitialView(view.azimuth, view.distance);
         this.canExplode.set(this.engineService.hasExplodableParts());

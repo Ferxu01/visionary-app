@@ -89,6 +89,7 @@
               <div
                 #paypalButtons
                 class="express-pay__paypal"
+                [attr.inert]="isProcessing() && processingMethod() !== 'paypal' ? '' : null"
                 [class.express-pay__paypal--loading]="paypalStatus() === 'loading'"
                 [attr.aria-label]="'PAY_WITH_PAYPAL' | transloco"
                 role="group"
@@ -246,10 +247,6 @@
               </dt>
               <dd>{{ formattedAmount() }}</dd>
             </div>
-            <div class="checkout-summary__line">
-              <dt>{{ 'FREE_TRIAL' | transloco }}</dt>
-              <dd>{{ 'TRIAL_DAYS_COUNT' | transloco: { days: trialDays } }}</dd>
-            </div>
             <div class="checkout-summary__line checkout-summary__line--total">
               <dt>{{ 'TOTAL' | transloco }}</dt>
               <dd>{{ formattedAmount() }}</dd>
@@ -258,7 +255,8 @@
 
           <a
             class="checkout-summary__switch"
-            routerLink="/subscriptions/checkout"
+            [routerLink]="isProcessing() ? null : '/subscriptions/checkout'"
+            [attr.aria-disabled]="isProcessing()"
             [queryParams]="{ billing: otherBillingCycle() }"
           >
             @if (otherBillingCycle() === 'yearly') {
@@ -273,7 +271,7 @@
               (billingCycle() === 'monthly'
                 ? 'SUBSCRIPTION_NOTICE_MONTHLY'
                 : 'SUBSCRIPTION_NOTICE_YEARLY'
-              ) | transloco: { days: trialDays, amount: formattedAmount() }
+              ) | transloco: { amount: formattedAmount() }
             }}
           </app-notice>
 

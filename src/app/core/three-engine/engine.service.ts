@@ -10,6 +10,7 @@ import {
   ANIMATION_DURATION,
   ANIMATION_EASE,
   EXPLOSION_CONFIGS,
+  MODEL_PATHS,
   ModelType,
   normalizePartName,
   OUTLINE_VISIBLE_COLOR_RGB,
@@ -31,6 +32,8 @@ export class EngineService implements OnDestroy {
   private currentModel: THREE.Object3D | null = null;
   private currentModelType: ModelType = 'Sin Corte';
   private isExploded = false;
+  /** Identifica la última carga pedida: las anteriores se descartan al terminar. */
+  private loadRequest = 0;
 
   // Transformaciones iniciales
   private readonly initialPositions = new Map<THREE.Object3D, THREE.Vector3>();
@@ -62,16 +65,24 @@ export class EngineService implements OnDestroy {
     this.observeContainerResize(canvas);
   }
 
-  loadModel(path: string, onLoadCallback?: (model: THREE.Object3D) => void): void {
+  /**
+   * Carga el modelo de un corte. Si antes de terminar se pide otro o se libera el motor,
+   * el resultado se descarta y no se llama a ningún callback.
+   */
+  loadModel(
+    modelType: ModelType,
+    onLoad?: (model: THREE.Object3D) => void,
+    onError?: () => void,
+  ): void {
     const loader = new GLTFLoader();
-    const targetScene = this.scene;
+    const request = ++this.loadRequest;
 
     loader.load(
-      path,
+      MODEL_PATHS[modelType],
       (gltf) => {
-        // La escena se ha recreado (otro `init`) mientras cargaba: se descarta.
-        if (this.scene !== targetScene) return;
+        if (request !== this.loadRequest) return;
         this.clearCurrentModel();
+        this.currentModelType = modelType;
 
         this.currentModel = gltf.scene;
 
@@ -86,19 +97,15 @@ export class EngineService implements OnDestroy {
         this.fitCameraToModel(this.currentModel);
         this.saveInitialState(this.controls.target);
 
-        if (onLoadCallback) {
-          onLoadCallback(this.currentModel);
-        }
+        onLoad?.(this.currentModel);
       },
       undefined,
       (error) => {
+        if (request !== this.loadRequest) return;
         console.error('Error al cargar el modelo 3D:', error);
+        onError?.();
       },
     );
-  }
-
-  setModelType(modelType: ModelType): void {
-    this.currentModelType = modelType;
   }
 
   /**
@@ -199,10 +206,6 @@ export class EngineService implements OnDestroy {
     offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(azimuthDegrees));
     offset.multiplyScalar(distanceFactor);
     return this.fittedTargetPos.clone().add(offset);
-  }
-
-  isModelExploded(): boolean {
-    return this.isExploded;
   }
 
   /** Indica si alguna pieza del modelo cargado se desplaza al separar las piezas. */
@@ -488,6 +491,11 @@ export class EngineService implements OnDestroy {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     cancelAnimationFrame(this.animationFrameId);
+    this.loadRequest++;
+    this.clearCurrentModel();
+    this.isExploded = false;
+    this.outlinePass?.dispose();
+    this.composer?.dispose();
     this.controls?.dispose();
     this.renderer?.dispose();
   }

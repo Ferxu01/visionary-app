@@ -1,59 +1,60 @@
 import { Injectable } from '@angular/core';
+import { eyePartLabelKey, normalizePartName } from '@core/three-engine/three-engine.model';
+import { EYE_IMAGES, type EyeImage } from './eye-images';
 
+/** Claves de traducción de una patología. */
 export interface PathologyInfo {
-  name: string;
-  description: string;
+  readonly nameKey: string;
+  readonly descriptionKey: string;
 }
 
 export interface EyePartDetail {
-  id: string;
-  name: string;
-  description: string;
-  pathologies: PathologyInfo[];
-  images: string[];
+  readonly id: string;
+  readonly nameKey: string;
+  readonly descriptionKey: string;
+  readonly pathologies: readonly PathologyInfo[];
+  /** Imágenes de prueba relacionadas con la parte. */
+  readonly images: readonly EyeImage[];
 }
+
+/** Patologías de cada parte. Textos en `public/i18n` (`EYE_INFO_*`, `PATHOLOGY_*`). */
+const PATHOLOGIES: Readonly<Record<string, readonly string[]>> = {
+  ojo: ['MYOPIA', 'HYPEROPIA'],
+  cornea: ['KERATOCONUS', 'KERATITIS'],
+  iris: ['IRITIS'],
+  pupila: ['ANISOCORIA'],
+  cristalino: ['CATARACT', 'PRESBYOPIA'],
+  esclera: ['SCLERITIS'],
+  coroides: ['CHOROIDITIS'],
+  epiteliopigmentario: ['AMD'],
+  retina: ['RETINAL_DETACHMENT', 'DIABETIC_RETINOPATHY'],
+  fovea: ['MACULAR_HOLE'],
+  nerviooptico: ['GLAUCOMA', 'OPTIC_NEURITIS'],
+  cuerpociliar: ['CYCLITIS'],
+  fibraszonulares: ['LENS_SUBLUXATION'],
+  humorvitreo: ['FLOATERS', 'VITREOUS_DETACHMENT'],
+  humoracuoso: ['OCULAR_HYPERTENSION'],
+};
 
 @Injectable({ providedIn: 'root' })
 export class EyeInfoService {
-  private readonly db: Record<string, EyePartDetail> = {
-    ojo: {
-      id: 'ojo',
-      name: 'Globo Ocular (Ojo)',
-      description:
-        'El globo ocular es el órgano principal del sistema visual. Recibe las imágenes del exterior y las transforma en impulsos eléctricos que se envían al cerebro a través del nervio óptico.',
-      pathologies: [
-        {
-          name: 'Miopía',
-          description: 'Anomalía del ojo que produce una visión borrosa de los objetos lejanos.',
-        },
-        {
-          name: 'Glaucoma',
-          description: 'Enfermedad del ojo caracterizada por un aumento de la presión intraocular.',
-        },
-      ],
-      images: ['https://picsum.photos/300/200?random=1', 'https://picsum.photos/300/200?random=2'],
-    },
-    cornea: {
-      id: 'cornea',
-      name: 'Córnea',
-      description: 'Capa transparente e incolora que cubre la parte delantera del ojo.',
-      pathologies: [
-        {
-          name: 'Queratocono',
-          description: 'Afección en la que la córnea se adelgaza y sobresale en forma de cono.',
-        },
-      ],
-      images: ['https://picsum.photos/300/200?random=3'],
-    },
-  };
-
   /**
-   * Obtiene la información de la parte del ojo según su ID/Nombre.
-   * Si no la encuentra, retorna la información general 'ojo' por defecto.
+   * Ficha de una parte del ojo a partir de su identificador o del nombre de la malla
+   * (`cristalino_1` es `cristalino`). `null` si no hay ficha de esa parte.
    */
   getInfoByPartId(partId: string | null): EyePartDetail | null {
     if (!partId) return null;
-    const key = partId.toLowerCase().trim();
-    return this.db[key] || this.db['ojo'];
+    const id = normalizePartName(partId);
+    if (!Object.hasOwn(PATHOLOGIES, id)) return null;
+    return {
+      id,
+      nameKey: eyePartLabelKey(id),
+      descriptionKey: `EYE_INFO_${id.toUpperCase()}`,
+      pathologies: PATHOLOGIES[id].map((key) => ({
+        nameKey: `PATHOLOGY_${key}`,
+        descriptionKey: `PATHOLOGY_${key}_DESCRIPTION`,
+      })),
+      images: EYE_IMAGES[id] ?? [],
+    };
   }
 }

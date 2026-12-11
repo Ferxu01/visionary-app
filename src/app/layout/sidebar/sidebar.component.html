@@ -7,14 +7,14 @@
 >
   <!-- Logo -->
   <div class="sidebar__logo-container">
-    <img class="sidebar__logo" src="assets/images/logo/logo.svg" alt="Visionary Logo" />
+    <img class="sidebar__logo" src="assets/images/logo/logo.svg" alt="Visionary" />
   </div>
 
   <!-- User Profile -->
   <div class="sidebar__user">
     <div class="sidebar__avatar-wrapper">
       @if (user()?.foto) {
-        <img class="sidebar__avatar" [src]="user()?.foto" alt="User Avatar" />
+        <img class="sidebar__avatar" [src]="user()?.foto" alt="" />
       } @else {
         <app-icon name="user" />
       }

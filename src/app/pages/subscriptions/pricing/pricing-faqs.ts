@@ -5,7 +5,6 @@ export interface PricingFaq {
 }
 
 export const PRICING_FAQS: readonly PricingFaq[] = [
-  { id: 'trial', questionKey: 'FAQ_TRIAL_QUESTION', answerKey: 'FAQ_TRIAL_ANSWER' },
   {
     id: 'organizations',
     questionKey: 'FAQ_ORGANIZATIONS_QUESTION',

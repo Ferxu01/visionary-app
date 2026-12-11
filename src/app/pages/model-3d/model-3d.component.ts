@@ -1,5 +1,5 @@
 import {
-  AfterViewInit,
+  afterNextRender,
   Component,
   DestroyRef,
   ElementRef,
@@ -20,7 +20,11 @@ import { DragManagerService } from '@core/three-engine/drag-manager.service';
 import { EngineService } from '@core/three-engine/engine.service';
 import { InputManagerService } from '@core/three-engine/input-manager.service';
 import { SelectionService } from '@core/three-engine/selection.service';
-import { MODEL_PATHS, ModelType, ModelTypeElement } from '@core/three-engine/three-engine.model';
+import {
+  CLICK_TOLERANCE_PX,
+  ModelType,
+  ModelTypeElement,
+} from '@core/three-engine/three-engine.model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tap } from 'rxjs';
 
@@ -37,7 +41,7 @@ import { tap } from 'rxjs';
     SelectorComponent,
   ],
 })
-export class Model3dComponent implements AfterViewInit {
+export class Model3dComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly engineService = inject(EngineService);
   private readonly selectionService = inject(SelectionService);
@@ -51,6 +55,9 @@ export class Model3dComponent implements AfterViewInit {
   protected readonly isModalVisible = signal(false);
 
   protected readonly isDivided = signal(false);
+  protected readonly isLoading = signal(true);
+  protected readonly hasLoadError = signal(false);
+  private pointerDown: { x: number; y: number } | null = null;
   protected readonly selectedOption = signal<ModelType>('Sin Corte');
   protected readonly options: ModelTypeElement[] = [
     { id: 'Sin Corte', name: 'NO_CUT' },
@@ -58,7 +65,11 @@ export class Model3dComponent implements AfterViewInit {
     { id: 'Frontal', name: 'FRONTAL' },
   ];
 
-  ngAfterViewInit(): void {
+  constructor() {
+    afterNextRender(() => this.initViewer());
+  }
+
+  private initViewer(): void {
     this.engineService.init(this.canvasRef().nativeElement);
     this.destroyRef.onDestroy(() => this.engineService.dispose());
     this.selectionService.setOutlinePass(this.engineService.getOutlinePass());
@@ -66,7 +77,7 @@ export class Model3dComponent implements AfterViewInit {
     const canvas = this.engineService.getDomElement();
 
     // 2. Cargar el modelo 3D
-    this.engineService.loadModel(MODEL_PATHS['Sin Corte']);
+    this.loadModel();
 
     // 3. Inicializar mouse listeners para arrastrar
     this.dragManagerService.init(canvas);
@@ -75,6 +86,9 @@ export class Model3dComponent implements AfterViewInit {
     this.initModelCommands();
     this.destroyRef.onDestroy(() => {
       (['h', 'g', 'escape'] as const).forEach((key) => this.inputManager.unregisterKeyBinding(key));
+      // Los servicios son globales: sin esto, la selección y los modos seguirían al volver.
+      this.selectionService.clearSelection();
+      this.resetModes();
     });
 
     this.selectionService.selectedObject$
@@ -94,7 +108,17 @@ export class Model3dComponent implements AfterViewInit {
       .subscribe();
   }
 
+  protected onPointerDown(event: PointerEvent): void {
+    this.pointerDown = { x: event.clientX, y: event.clientY };
+  }
+
   protected onCanvasClick(event: MouseEvent): void {
+    const start = this.pointerDown;
+    this.pointerDown = null;
+    // Si se ha arrastrado (girar la cámara o mover una pieza) no cambia la selección.
+    const moved = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) : 0;
+    if (moved > CLICK_TOLERANCE_PX) return;
+
     this.selectionService.raycast(
       event,
       this.engineService.getCamera(),
@@ -111,6 +135,7 @@ export class Model3dComponent implements AfterViewInit {
   protected resetModelPosition(): void {
     this.selectionService.clearSelection();
     this.engineService.resetModel();
+    this.resetModes();
     this.isDivided.set(false);
   }
 
@@ -121,14 +146,29 @@ export class Model3dComponent implements AfterViewInit {
 
   protected selectOption(option: ModelType): void {
     this.selectedOption.set(option);
-    this.engineService.setModelType(this.selectedOption());
-
-    // Cargar el modelo GLTF correspondiente a la opción seleccionada
-    const modelPath = MODEL_PATHS[this.selectedOption()] || MODEL_PATHS['Sin Corte'];
     this.selectionService.clearSelection();
-    this.isDivided.set(false);
+    this.resetModes();
+    this.loadModel();
+  }
 
-    this.engineService.loadModel(modelPath);
+  /** Carga (o reintenta cargar) el modelo del corte elegido. */
+  protected loadModel(): void {
+    this.isLoading.set(true);
+    this.hasLoadError.set(false);
+    this.isDivided.set(false);
+    this.engineService.loadModel(
+      this.selectedOption(),
+      () => this.isLoading.set(false),
+      () => {
+        this.isLoading.set(false);
+        this.hasLoadError.set(true);
+      },
+    );
+  }
+
+  private resetModes(): void {
+    this.dragManagerService.setMoveMode(false);
+    this.indicatorService.clearMode();
   }
 
   private initModelCommands(): void {
@@ -141,13 +181,9 @@ export class Model3dComponent implements AfterViewInit {
       execute: () => {
         this.selectionService.clearSelection();
         this.engineService.resetFocus();
+        this.resetModes();
       },
     });
-
-    // this.inputManager.registerKeyBinding(
-    //   'r',
-    //   new RotateCommand(this.engineService, this.selectionService, 90, 'y'),
-    // );
 
     // Registrar la tecla 'G' para alternar el modo mover
     this.inputManager.registerKeyBinding(
