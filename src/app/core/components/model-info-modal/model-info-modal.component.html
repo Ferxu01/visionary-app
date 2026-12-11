@@ -128,11 +128,19 @@
               <div class="info-modal__gallery">
                 @for (image of info.images; track image.url) {
                   <figure class="info-modal__gallery-item">
-                    <img
-                      class="info-modal__gallery-img"
-                      [src]="image.url"
-                      [alt]="'EYE_PART_IMAGE_ALT' | transloco"
-                    />
+                    <button
+                      type="button"
+                      class="info-modal__gallery-btn"
+                      [title]="'VIEW_FULLSCREEN' | transloco"
+                      [attr.aria-label]="('VIEW_FULLSCREEN' | transloco) + ': ' + image.title"
+                      (click)="openImage(image)"
+                    >
+                      <img
+                        class="info-modal__gallery-img"
+                        [src]="image.url"
+                        [alt]="'EYE_PART_IMAGE_ALT' | transloco"
+                      />
+                    </button>
                     <figcaption class="info-modal__gallery-credit">
                       <span>{{ image.title }}</span>
                       <span>{{ image.author }}</span>
@@ -163,5 +171,44 @@
         <p class="info-modal__empty-state">{{ 'NO_PART_INFO' | transloco }}</p>
       }
     </div>
+
+    <!-- Imagen a pantalla completa: Escape no debe llegar a los atajos del visor ni al menú. -->
+    <dialog
+      #lightbox
+      class="info-modal__lightbox"
+      [attr.aria-label]="expandedImage()?.title"
+      (click)="onLightboxClick($event)"
+      (keydown.escape)="$event.stopPropagation()"
+      (close)="expandedImage.set(null)"
+    >
+      <button
+        type="button"
+        class="info-modal__icon-btn info-modal__icon-btn--close info-modal__lightbox-close"
+        [title]="'CLOSE' | transloco"
+        [attr.aria-label]="'CLOSE' | transloco"
+        (click)="closeImage()"
+      >
+        <app-icon name="close" />
+      </button>
+      @if (expandedImage(); as image) {
+        <figure class="info-modal__lightbox-figure">
+          <img class="info-modal__lightbox-img" [src]="image.fullUrl" [alt]="image.title" />
+          <figcaption class="info-modal__lightbox-caption">
+            <span>{{ image.title }}</span>
+            <span>{{ image.author }}</span>
+            @if (image.licenseUrl) {
+              <a [href]="image.licenseUrl" target="_blank" rel="noopener noreferrer">
+                {{ image.license }}
+              </a>
+            } @else {
+              <span>{{ image.license | transloco }}</span>
+            }
+            <a [href]="image.sourceUrl" target="_blank" rel="noopener noreferrer">
+              Wikimedia Commons
+            </a>
+          </figcaption>
+        </figure>
+      }
+    </dialog>
   </div>
 }

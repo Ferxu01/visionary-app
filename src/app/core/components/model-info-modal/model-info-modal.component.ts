@@ -1,7 +1,17 @@
 import { CdkDrag } from '@angular/cdk/drag-drop';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ExportInfoService } from '../../services/export-info.service';
+import type { EyeImage } from '../../services/eye-images';
 import { EyeInfoService } from '../../services/eye-info.service';
 import { IconComponent } from '../icon/icon.component';
 
@@ -27,6 +37,8 @@ export class ModelInfoModalComponent {
 
   protected readonly activeTab = signal<InfoTabType>('info');
   protected readonly fontSize = signal(14);
+  protected readonly expandedImage = signal<EyeImage | null>(null);
+  private readonly lightbox = viewChild<ElementRef<HTMLDialogElement>>('lightbox');
 
   protected readonly currentPartInfo = computed(() => {
     return this.eyeInfoService.getInfoByPartId(this.eyePartId());
@@ -41,6 +53,21 @@ export class ModelInfoModalComponent {
 
   protected setTab(tab: InfoTabType): void {
     this.activeTab.set(tab);
+  }
+
+  protected openImage(image: EyeImage): void {
+    this.expandedImage.set(image);
+    this.lightbox()?.nativeElement.showModal();
+  }
+
+  protected closeImage(): void {
+    this.lightbox()?.nativeElement.close();
+  }
+
+  /** Un clic fuera de la imagen y de sus créditos cierra la vista. */
+  protected onLightboxClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (target === event.currentTarget || target.tagName === 'FIGURE') this.closeImage();
   }
 
   protected increaseFontSize(): void {

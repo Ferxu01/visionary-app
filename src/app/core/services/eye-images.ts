@@ -1,6 +1,8 @@
 /** Imagen de una parte del ojo con los datos que exige su licencia para citarla. */
 export interface EyeImage {
   readonly url: string;
+  /** Archivo original, para verla en pantalla completa. */
+  readonly fullUrl: string;
   readonly title: string;
   readonly author: string;
   readonly license: string;
@@ -14,8 +16,16 @@ export interface EyeImage {
 function image(url: string, author: string, license: string, licenseUrl: string | null): EyeImage {
   const segments = url.split('/');
   const file = segments[segments.length - (url.includes('/thumb/') ? 2 : 1)];
+  // La miniatura es `.../commons/thumb/a/ab/X/500px-X`; el original, `.../commons/a/ab/X`.
+  const fullUrl = url.includes('/thumb/')
+    ? url
+        .replace('thumb.wikimedia.org', 'upload.wikimedia.org')
+        .replace('/commons/thumb/', '/commons/')
+        .replace(/\/[^/]+$/, '')
+    : url;
   return {
     url,
+    fullUrl,
     title: decodeURIComponent(file)
       .replace(/\.\w+$/, '')
       .replaceAll('_', ' '),

@@ -1,9 +1,10 @@
 .info-modal {
-  position: fixed;
-  top: 90px;
-  left: 40px;
-  width: 340px;
-  max-height: 70vh;
+  // Relativa al visor, su límite de arrastre: si naciera fuera de él, saltaría al moverla.
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: min(340px, calc(100% - 48px));
+  max-height: calc(100% - 48px);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -118,6 +119,8 @@
     width: 18px;
     height: 18px;
     object-fit: contain;
+    // Los PNG son negros y `color` no afecta a una imagen: se pintan de blanco con un filtro.
+    filter: brightness(0) invert(1);
   }
 
   &__font-controls {
@@ -205,6 +208,74 @@
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  &__gallery-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
+
+  &__lightbox {
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 56px 16px 16px;
+    border: 0;
+    background: rgba(0, 0, 0, 0.94);
+    color: #ffffff;
+
+    &[open] {
+      display: flex;
+    }
+  }
+
+  &__lightbox-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+  }
+
+  &__lightbox-img {
+    min-width: min(640px, 100%);
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    // Varios esquemas tienen fondo transparente y rótulos negros.
+    background: #ffffff;
+  }
+
+  &__lightbox-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
+    font-size: 0.85rem;
+    text-align: center;
+
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
+  &__lightbox-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
   }
 
   &__gallery-img {
