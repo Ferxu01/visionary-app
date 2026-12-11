@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { LinkComponent } from '@core/components/link/link.component';
 import { SearchbarComponent } from '@core/components/searchbar/searchbar.component';
@@ -17,6 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 })
 export class AssignableStudentsComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly groupsService = inject(GroupsService);
 
   private readonly routeParams = toSignal(this.route.paramMap);
@@ -33,6 +34,11 @@ export class AssignableStudentsComponent {
     if (!groupId) return null;
     return this.groupsService.getGroup(groupId);
   });
+
+  constructor() {
+    // Grupo inexistente: se vuelve al listado.
+    if (!this.groupData()) this.router.navigate(['/groups']);
+  }
 
   protected readonly students = pagedList({
     key: () => this.groupId(),

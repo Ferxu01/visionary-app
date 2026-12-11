@@ -9,17 +9,20 @@ import { UserService } from './users.service';
 
 const GROUP_SEARCH_FIELDS: SearchFields<Group> = (group) => [group.name, group.subject];
 const STUDENT_SEARCH_FIELDS: SearchFields<Student> = (student) => [
+  `${student.nombre} ${student.apellidos}`,
   student.nombre,
   student.apellidos,
   student.correo,
 ];
 
 const MANAGED_MEMBER_SEARCH_FIELDS: SearchFields<GroupMember> = (member) => [
+  `${member.nombre} ${member.apellidos}`,
   member.nombre,
   member.apellidos,
   member.correo,
 ];
 const MEMBER_SEARCH_FIELDS: SearchFields<GroupMember> = (member) => [
+  `${member.nombre} ${member.apellidos}`,
   member.nombre,
   member.apellidos,
 ];
@@ -73,9 +76,26 @@ export class GroupsService {
     return this.getGroup(id);
   }
 
+  /** Lo que se perderá además del grupo al borrarlo. */
+  getGroupDeletionImpact(id: Group['id']): { assignments: number; results: number } {
+    const assignmentIds = this.getAssignmentIds(id);
+    return {
+      assignments: assignmentIds.size,
+      results: this.state.testResults().filter((r) => assignmentIds.has(r.assignmentId)).length,
+    };
+  }
+
+  /** Borra el grupo con sus asignaciones de tests y los resultados de estas. */
   deleteGroup(id: Group['id']): boolean {
     if (!this.getManagedGroup(id)) return false;
 
+    const assignmentIds = this.getAssignmentIds(id);
+    this.state.updateStore('TEST_RESULT', (results) =>
+      results.filter((r) => !assignmentIds.has(r.assignmentId)),
+    );
+    this.state.updateStore('TEST_ASSIGNMENT', (assignments) =>
+      assignments.filter((a) => !assignmentIds.has(a.id)),
+    );
     this.state.updateStore('GROUP', (groups) => groups.filter((g) => g.id !== id));
     return true;
   }
@@ -144,6 +164,15 @@ export class GroupsService {
   private getAssignableTeacherId(teacherId?: User['id']): User['id'] | null {
     if (!teacherId || !this.permissionService.can('groups:assignTeacher')) return null;
     return this.usersService.getUser(teacherId)?.rol === 'Teacher' ? teacherId : null;
+  }
+
+  private getAssignmentIds(groupId: Group['id']): Set<string> {
+    return new Set(
+      this.state
+        .testAssignments()
+        .filter((assignment) => assignment.groupId === groupId)
+        .map((assignment) => assignment.id),
+    );
   }
 
   /** El grupo, solo si el usuario puede gestionarlo. */

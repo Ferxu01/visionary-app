@@ -92,6 +92,7 @@ Hay dos vocabularios y nunca se mezclan:
 - **Plantillas:** `*appCan="'permiso'"` (`core/directives/can.directive.ts`) no crea el elemento sin permiso. En columnas de `app-table`, usa `@if`.
 - **Propiedad:** además del permiso, cada recurso tiene un único profesor (`Group.teacherId`, `Test.teacherId`, `Question.teacherId`). `PermissionService.owns(id)` / `canOn(permiso, id)`; `Admin` gestiona los de cualquiera. El alumno ve los grupos en los que está (`Group.students`), en modo lectura: profesor con su correo y compañeros sin correo. En «Tests asignados» solo recibe sus propios resultados.
 - **Rutas con id:** `core/guards/ownership.guard.ts` (`ownGroupGuard`, `viewGroupGuard`, `ownTestGuard`, `ownAssignmentGuard`, `ownStudentGuard`, `enrolledAssignmentGuard`).
+- **Borrado y desasignación:** borrar un grupo elimina sus asignaciones y resultados (el modal indica cuántos). Las notas de un alumno desasignado se conservan, pero no cuentan en las estadísticas del grupo.
 - **Servicios:** los listados filtran por propietario y las escrituras no hacen nada sin permiso. Quien crea un grupo o una plantilla es su profesor, salvo que un `Admin` (organiza el centro) asigne otro profesor al grupo desde su formulario. Al traspasarlo, las plantillas asignadas siguen siendo de su autor.
 - **Límites:** todo se comprueba en el cliente; con backend, el servidor debe autorizar cada operación.
 

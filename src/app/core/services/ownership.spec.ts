@@ -97,6 +97,42 @@ describe('resource ownership', () => {
     expect(members.every((member) => !('correo' in member))).toBe(true);
   });
 
+  it('deletes a group with its assignments and results', () => {
+    setCurrentUserRole('Admin');
+    const assignmentIds = state
+      .testAssignments()
+      .filter((assignment) => assignment.groupId === 'g1')
+      .map((assignment) => assignment.id);
+    expect(groups.getGroupDeletionImpact('g1').results).toBeGreaterThan(0);
+
+    expect(groups.deleteGroup('g1')).toBe(true);
+
+    expect(groups.getGroupDeletionImpact('g1')).toEqual({ assignments: 0, results: 0 });
+    expect(state.testResults().some((r) => assignmentIds.includes(r.assignmentId))).toBe(false);
+  });
+
+  it('keeps the marks of an unassigned student out of the group statistics', () => {
+    setCurrentUserRole('Admin');
+    const result = state.testResults().find((r) => r.assignmentId === 'a1')!;
+    const total = state.testResults().length;
+    const before = tests.getAssignedTest('a1')!.stats.attempts;
+
+    groups.unassignStudent('g1', result.userId);
+
+    expect(tests.getAssignedTest('a1')!.stats.attempts).toBeLessThan(before);
+    expect(state.testResults().length).toBe(total);
+  });
+
+  it('finds a student by full name', () => {
+    setCurrentUserRole('Teacher');
+    const student = state.users().find((user) => user.id === 'u2')!;
+    const query = `${student.nombre} ${student.apellidos}`;
+
+    const found = groups.listAssignedStudents('g2', { ...FIRST_PAGE, query }).items;
+
+    expect(found.map(({ id }) => id)).toContain('u2');
+  });
+
   it('only offers students for assignment', () => {
     setCurrentUserRole('Teacher');
 

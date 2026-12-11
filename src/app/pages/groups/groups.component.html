@@ -7,7 +7,7 @@
       }
 
       <nav class="groups__breadcrumb">
-        <app-link link="groups" [title]="'BACK' | transloco" />
+        <app-link link="/model3d" [title]="'BACK' | transloco" />
       </nav>
 
       <h2 class="groups__title">
@@ -92,7 +92,7 @@
         <app-modal
           #confirmationModal
           [headerTitle]="'DELETE_GROUP' | transloco"
-          [message]="'DELETE_GROUP_CONFIRMATION_MESSAGE' | transloco"
+          [message]="'DELETE_GROUP_CONFIRMATION_MESSAGE' | transloco: deletionImpact(group.id)"
           (confirmed)="deleteGroup(group.id)"
           (cancelled)="(null)"
         />

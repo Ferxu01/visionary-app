@@ -35,6 +35,10 @@ export class GroupsComponent {
     load: (request) => this.groupsService.listGroups(request),
   });
 
+  protected deletionImpact(id: Group['id']) {
+    return this.groupsService.getGroupDeletionImpact(id);
+  }
+
   protected deleteGroup(id: Group['id']): void {
     this.groupsService.deleteGroup(id);
     this.groups.reload();

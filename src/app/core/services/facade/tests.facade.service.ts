@@ -141,14 +141,19 @@ export class TestsFacadeService {
   }
 
   private populateAssignment(assignment: TestAssignment): PopulatedTestAssignment {
+    const group = this.state.groups().find((g) => g.id === assignment.groupId) ?? null;
+    // Las notas de alumnos desasignados se conservan, pero no cuentan para el grupo.
     const results = this.state
       .testResults()
-      .filter((result) => result.assignmentId === assignment.id);
+      .filter(
+        (result) =>
+          result.assignmentId === assignment.id && !!group?.students.includes(result.userId),
+      );
 
     return {
       ...assignment,
       test: this.state.tests().find((t) => t.id === assignment.testId) ?? null,
-      group: this.state.groups().find((g) => g.id === assignment.groupId) ?? null,
+      group,
       results,
       stats: this.calculateStats(results),
     };
