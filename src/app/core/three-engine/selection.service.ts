@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import * as THREE from 'three';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { normalizePartName } from './three-engine.model';
 
 @Injectable({ providedIn: 'root' })
 export class SelectionService {
@@ -34,8 +35,9 @@ export class SelectionService {
     const intersects = this.raycaster.intersectObjects(scene.children, true);
 
     if (intersects.length > 0) {
-      // Tomamos el primer objeto impactado por el rayo
-      const hitObject = intersects[0].object;
+      // Primer impacto, dando preferencia a lo visible sobre lo atenuado por el foco
+      const hit = intersects.find(({ object }) => !this.isFaded(object)) ?? intersects[0];
+      const hitObject = this.toPart(hit.object);
       this.setSelectedObject(hitObject);
       return hitObject;
     }
@@ -43,6 +45,21 @@ export class SelectionService {
     // Si hace clic en el fondo, deseleccionamos
     this.clearSelection();
     return null;
+  }
+
+  /** Sube hasta el grupo de la pieza cuando la malla es solo una de sus primitivas. */
+  private toPart(object: THREE.Object3D): THREE.Object3D {
+    const name = normalizePartName(object.name);
+    let part = object;
+    while (name && part.parent && normalizePartName(part.parent.name) === name) {
+      part = part.parent;
+    }
+    return part;
+  }
+
+  private isFaded(object: THREE.Object3D): boolean {
+    if (!(object instanceof THREE.Mesh)) return false;
+    return [object.material].flat().every((material) => material.userData['faded']);
   }
 
   /**

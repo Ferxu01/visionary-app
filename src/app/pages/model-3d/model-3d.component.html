@@ -1,12 +1,24 @@
 <canvas
   #myCanvas
   class="viewer__canvas"
+  role="img"
+  [attr.aria-label]="'VIEWER_CANVAS' | transloco"
   (pointerdown)="onPointerDown($event)"
   (click)="onCanvasClick($event)"
 ></canvas>
 
-@if (isLoading()) {
-  <div class="viewer__status" role="status">{{ 'LOADING_MODEL' | transloco }}</div>
+@if (isUnsupported()) {
+  <div class="viewer__status" role="alert">{{ 'WEBGL_UNAVAILABLE' | transloco }}</div>
+} @else if (isLoading()) {
+  <div class="viewer__status" role="status">
+    {{ 'LOADING_MODEL' | transloco }}
+    <progress
+      class="viewer__progress"
+      max="100"
+      [attr.value]="loadProgress()"
+      [attr.aria-label]="'LOADING_MODEL' | transloco"
+    ></progress>
+  </div>
 } @else if (hasLoadError()) {
   <div class="viewer__status" role="alert">
     {{ 'MODEL_LOAD_ERROR' | transloco }}
@@ -19,62 +31,102 @@
 <div class="viewer__overlay">
   <app-keyboard-indicator />
 
-  <div class="viewer__toolbar" role="toolbar" [attr.aria-label]="'VIEWER_TOOLS' | transloco">
-    <div class="viewer__cut">
-      <span class="viewer__cut-label">{{ 'CUT' | transloco }}</span>
-      <app-selector
-        [options]="options"
-        labelKey="name"
-        valueKey="id"
-        label="CUT"
-        [(selectedId)]="selectedOption"
-        (selectionChange)="selectOption($event)"
-      />
-    </div>
+  @if (!isUnsupported()) {
+    <div class="viewer__toolbar" role="toolbar" [attr.aria-label]="'VIEWER_TOOLS' | transloco">
+      <div class="viewer__cut">
+        <span class="viewer__cut-label">{{ 'CUT' | transloco }}</span>
+        <app-selector
+          [options]="options"
+          labelKey="name"
+          valueKey="id"
+          label="CUT"
+          [selectedId]="selectedOption()"
+          (selectionChange)="onCutChange($event)"
+        />
+      </div>
 
-    <span class="viewer__divider" aria-hidden="true"></span>
+      <div class="viewer__cut viewer__cut--part">
+        <span class="viewer__cut-label">{{ 'VIEWER_PART' | transloco }}</span>
+        <app-selector
+          [options]="partOptions()"
+          labelKey="name"
+          valueKey="id"
+          label="VIEWER_PART"
+          [selectedId]="selectedPartOption()"
+          (selectionChange)="onPartChange($event)"
+        />
+      </div>
 
-    @if (selectedOption() !== 'Frontal') {
+      <span class="viewer__divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="viewer__btn viewer__btn--text"
+        data-action="focus"
+        [class.viewer__btn--active]="isFocused()"
+        [attr.aria-pressed]="isFocused()"
+        [title]="'FOCUS' | transloco"
+        [disabled]="!isFocused() && !selectedPartId()"
+        (click)="onToggleFocus()"
+      >
+        {{ 'FOCUS' | transloco }}
+      </button>
+
+      <button
+        type="button"
+        class="viewer__btn viewer__btn--text"
+        data-action="move"
+        [class.viewer__btn--active]="isMoveMode()"
+        [attr.aria-pressed]="isMoveMode()"
+        [title]="'MOVE' | transloco"
+        [disabled]="isLoading() || hasLoadError()"
+        (click)="onToggleMove()"
+      >
+        {{ 'MOVE' | transloco }}
+      </button>
+
+      @if (canExplode()) {
+        <button
+          type="button"
+          class="viewer__btn"
+          [class.viewer__btn--active]="isDivided()"
+          [attr.aria-pressed]="isDivided()"
+          [attr.aria-label]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
+          [title]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
+          [disabled]="isLoading() || hasLoadError()"
+          (click)="onToggleExplosion()"
+        >
+          <app-icon class="viewer__btn-icon" [name]="isDivided() ? 'implode' : 'explode'" />
+        </button>
+      }
+
       <button
         type="button"
         class="viewer__btn"
-        [class.viewer__btn--active]="isDivided()"
-        [attr.aria-pressed]="isDivided()"
-        [attr.aria-label]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
-        [title]="(isDivided() ? 'COLLAPSE' : 'EXPAND') | transloco"
-        [disabled]="isLoading() || hasLoadError()"
-        (click)="toggleExplosion()"
+        [attr.aria-label]="'RESET' | transloco"
+        [title]="'RESET' | transloco"
+        (click)="onReset()"
       >
-        <app-icon class="viewer__btn-icon" [name]="isDivided() ? 'implode' : 'explode'" />
+        <app-icon class="viewer__btn-icon" name="reset" />
       </button>
-    }
 
-    <button
-      type="button"
-      class="viewer__btn"
-      [attr.aria-label]="'RESET' | transloco"
-      [title]="'RESET' | transloco"
-      (click)="resetModelPosition()"
-    >
-      <app-icon class="viewer__btn-icon" name="reset" />
-    </button>
-
-    <button
-      type="button"
-      class="viewer__btn"
-      [attr.aria-label]="'INSTRUCTIONS' | transloco"
-      [title]="'INSTRUCTIONS' | transloco"
-      (click)="instructionsModal.open()"
-    >
-      <app-icon class="viewer__btn-icon" name="info" />
-    </button>
-  </div>
+      <button
+        type="button"
+        class="viewer__btn"
+        [attr.aria-label]="'INSTRUCTIONS' | transloco"
+        [title]="'INSTRUCTIONS' | transloco"
+        (click)="instructionsModal.open()"
+      >
+        <app-icon class="viewer__btn-icon" name="info" />
+      </button>
+    </div>
+  }
 </div>
 
 <app-model-info-modal
   [visible]="isModalVisible()"
   [eyePartId]="selectedPartId()"
-  (closed)="closeModal()"
+  (closed)="onModalClosed()"
 />
 
 <app-instruction-detail-modal #instructionsModal />

@@ -1,48 +1,50 @@
-@if (isOpen()) {
-  <div class="instruction-modal" role="dialog" aria-modal="true">
-    <div
-      class="instruction-modal__backdrop"
-      tabindex="0"
-      (keydown)="close()"
-      (click)="close()"
-    ></div>
+<dialog
+  #dialog
+  class="instruction-modal"
+  aria-labelledby="instruction-modal-title"
+  (click)="onBackdropClick($event)"
+>
+  <div class="instruction-modal__container">
+    <header class="instruction-modal__header">
+      <h2 id="instruction-modal-title" class="instruction-modal__title">
+        {{ 'INSTRUCTIONS' | transloco }}
+      </h2>
+      <!-- Botón de cerrar -->
+      <button
+        type="button"
+        class="instruction-modal__close-btn"
+        (click)="close()"
+        [attr.aria-label]="'CLOSE' | transloco"
+      >
+        <app-icon name="close" />
+      </button>
+    </header>
 
-    <div class="instruction-modal__container">
-      <header class="instruction-modal__header">
-        <h2 class="instruction-modal__title">{{ 'INSTRUCTIONS' | transloco }}</h2>
-        <!-- Botón de cerrar -->
-        <button
-          type="button"
-          class="instruction-modal__close-btn"
-          (click)="close()"
-          [attr.aria-label]="'CLOSE' | transloco"
-        >
-          <app-icon name="close" />
-        </button>
-      </header>
-
-      <div class="instruction-modal__content">
-        <div class="instruction-modal__grid">
-          @for (item of instructions; track item.labelKey) {
-            <div class="instruction-card">
-              <div class="instruction-card__icon-box">
-                <img
-                  style="filter: invert(1)"
-                  class="instruction-card__icon"
-                  [src]="item.icon"
-                  [alt]="item.labelKey | transloco"
-                />
-              </div>
-              <div class="instruction-card__info">
-                <h3 class="instruction-card__title">{{ item.labelKey | transloco }}</h3>
-                <p class="instruction-card__desc">
-                  {{ item.descriptionKey ?? 'DEFAULT_DESC' | transloco }}
-                </p>
-              </div>
+    <div class="instruction-modal__content">
+      <div class="instruction-modal__grid">
+        @for (item of instructions; track item.labelKey) {
+          <div class="instruction-card">
+            <div class="instruction-card__icon-box">
+              <img
+                style="filter: invert(1)"
+                class="instruction-card__icon"
+                loading="lazy"
+                [src]="item.icon"
+                [alt]="item.labelKey | transloco"
+              />
             </div>
-          }
-        </div>
+            <div class="instruction-card__info">
+              <h3 class="instruction-card__title">{{ item.labelKey | transloco }}</h3>
+              <p class="instruction-card__desc">
+                {{
+                  descriptionOverrides()[item.labelKey] ?? item.descriptionKey ?? 'DEFAULT_DESC'
+                    | transloco
+                }}
+              </p>
+            </div>
+          </div>
+        }
       </div>
     </div>
   </div>
-}
+</dialog>

@@ -314,3 +314,14 @@
     padding: 16px 0;
   }
 }
+
+// En pantallas estrechas la ficha va abajo para no tapar la barra de herramientas del visor.
+@media (max-width: 767px) {
+  .info-modal {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    width: calc(100% - 24px);
+    max-height: 50%;
+  }
+}

@@ -1,16 +1,17 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import gsap from 'gsap';
 import {
   ANIMATION_DURATION,
   ANIMATION_EASE,
   EXPLOSION_CONFIGS,
   MODEL_PATHS,
+  ModelRoute,
   ModelType,
   normalizePartName,
   OUTLINE_VISIBLE_COLOR_RGB,
@@ -34,6 +35,8 @@ export class EngineService implements OnDestroy {
   private isExploded = false;
   /** Identifica la última carga pedida: las anteriores se descartan al terminar. */
   private loadRequest = 0;
+  /** Archivos ya descargados: volver a un corte no repite la descarga. */
+  private readonly modelFiles = new Map<ModelRoute, ArrayBuffer>();
 
   // Transformaciones iniciales
   private readonly initialPositions = new Map<THREE.Object3D, THREE.Vector3>();
@@ -47,6 +50,9 @@ export class EngineService implements OnDestroy {
   // --- Estado de Foco de Cámara ---
   private savedFocusCameraPos: THREE.Vector3 | null = null;
   private savedFocusTargetPos: THREE.Vector3 | null = null;
+  private readonly focused = signal(false);
+  /** Indica si la cámara está enfocada en una pieza. */
+  readonly isFocused = this.focused.asReadonly();
 
   init(canvas: HTMLCanvasElement): void {
     this.scene = new THREE.Scene();
@@ -73,11 +79,11 @@ export class EngineService implements OnDestroy {
     modelType: ModelType,
     onLoad?: (model: THREE.Object3D) => void,
     onError?: () => void,
+    onProgress?: (percent: number | null) => void,
   ): void {
-    const loader = new GLTFLoader();
     const request = ++this.loadRequest;
 
-    loader.load(
+    this.loadGltf(
       MODEL_PATHS[modelType],
       (gltf) => {
         if (request !== this.loadRequest) return;
@@ -99,12 +105,39 @@ export class EngineService implements OnDestroy {
 
         onLoad?.(this.currentModel);
       },
-      undefined,
       (error) => {
         if (request !== this.loadRequest) return;
         console.error('Error al cargar el modelo 3D:', error);
         onError?.();
       },
+      (percent) => {
+        if (request === this.loadRequest) onProgress?.(percent);
+      },
+    );
+  }
+
+  private loadGltf(
+    url: ModelRoute,
+    onLoad: (gltf: GLTF) => void,
+    onError: (error: unknown) => void,
+    onProgress: (percent: number | null) => void,
+  ): void {
+    const parse = (file: ArrayBuffer) =>
+      new GLTFLoader().parse(file, THREE.LoaderUtils.extractUrlBase(url), onLoad, onError);
+
+    const cached = this.modelFiles.get(url);
+    if (cached) return parse(cached);
+
+    new THREE.FileLoader().setResponseType('arraybuffer').load(
+      url,
+      (data) => {
+        const file = data as ArrayBuffer;
+        this.modelFiles.set(url, file);
+        parse(file);
+      },
+      ({ lengthComputable, loaded, total }) =>
+        onProgress(lengthComputable ? Math.round((loaded / total) * 100) : null),
+      onError,
     );
   }
 
@@ -118,7 +151,7 @@ export class EngineService implements OnDestroy {
 
     // 1. Restaurar posición y rotación de las partes
     this.currentModel.traverse((child) => {
-      if (child instanceof THREE.Mesh && this.initialPositions.has(child)) {
+      if (this.initialPositions.has(child)) {
         const initialPosition = this.initialPositions.get(child)!;
         const initialRotation = this.initialRotations.get(child)!;
 
@@ -252,6 +285,7 @@ export class EngineService implements OnDestroy {
       this.savedFocusCameraPos = this.camera.position.clone();
       this.savedFocusTargetPos = this.controls.target.clone();
     }
+    this.focused.set(true);
   }
 
   animateTransform(
@@ -284,13 +318,17 @@ export class EngineService implements OnDestroy {
       this.savedFocusTargetPos = null;
     }
 
+    this.focused.set(false);
+
     // 2. Restaurar opacidades originales de todos los materiales
     this.scene.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const materials = Array.isArray(child.material) ? child.material : [child.material];
 
         materials.forEach((mat) => {
+          delete mat.userData['faded'];
           if (mat.userData['origOpacity'] !== undefined) {
+            gsap.killTweensOf(mat);
             gsap.to(mat, {
               opacity: mat.userData['origOpacity'],
               duration: ANIMATION_DURATION,
@@ -390,11 +428,10 @@ export class EngineService implements OnDestroy {
     this.initialRotations.clear();
 
     if (this.currentModel) {
+      // También los grupos: las piezas de varias mallas se mueven y rotan enteras.
       this.currentModel.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          this.initialPositions.set(child, child.position.clone());
-          this.initialRotations.set(child, child.rotation.clone());
-        }
+        this.initialPositions.set(child, child.position.clone());
+        this.initialRotations.set(child, child.rotation.clone());
       });
     }
 
@@ -412,6 +449,11 @@ export class EngineService implements OnDestroy {
   };
 
   private clearCurrentModel(): void {
+    // La vista previa al foco pertenece al modelo que se descarta.
+    this.savedFocusCameraPos = null;
+    this.savedFocusTargetPos = null;
+    this.focused.set(false);
+
     if (!this.currentModel) return;
 
     this.currentModel.traverse((child) => {

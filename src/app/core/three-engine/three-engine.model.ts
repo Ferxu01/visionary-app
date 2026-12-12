@@ -26,7 +26,7 @@ export interface ModelTypeElement {
 }
 
 type BaseRoute = 'assets/models/';
-type ModelRoute =
+export type ModelRoute =
   `${BaseRoute}ojo.glb` | `${BaseRoute}ojo_interno.glb` | `${BaseRoute}retinografia.glb`;
 
 export const MODEL_PATHS: Record<ModelType, ModelRoute> = {

@@ -1,0 +1,435 @@
+@use '../abstracts' as *;
+
+// Visor 3D de pruebas (`/model3d-test`). Reutiliza el bloque `.viewer` del visor
+// principal (fondo, estados de carga y límite de arrastre de la ficha) y añade
+// un panel lateral translúcido; en móvil, una hoja inferior plegable.
+// El canvas es siempre oscuro: paleta "glass" oscura fija en ambos temas.
+$lab-panel-width: 17.5rem; // 280px
+$lab-control-size: 2.25rem; // 36px
+$lab-glass-bg: rgba(17, 12, 28, 0.78);
+$lab-glass-border: rgba(255, 255, 255, 0.12);
+$lab-text: #f5f3ff;
+$lab-text-muted: rgba(245, 243, 255, 0.64);
+$lab-hover: rgba(255, 255, 255, 0.1);
+$lab-accent: #a855f7;
+$lab-accent-soft: rgba(168, 85, 247, 0.28);
+$lab-accent-border: rgba(168, 85, 247, 0.5);
+$lab-accent-text: #e9d5ff;
+// Hover: el morado de la app, más tenue que la selección.
+$lab-hover-soft: rgba(168, 85, 247, 0.14);
+
+@mixin lab-focus-ring {
+  &:focus-visible {
+    outline: 2px solid $lab-accent;
+    outline-offset: 1px;
+  }
+}
+
+.viewer-lab {
+  // OrbitControls escribe `cursor` en línea sobre el canvas: hace falta `!important`.
+  &__canvas--pointer {
+    cursor: pointer !important;
+  }
+
+  // --- Nombre de la pieza junto al puntero ---
+  &__tooltip {
+    position: absolute;
+    z-index: 20;
+    padding: $space-xs $space-sm;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+    color: $lab-text;
+    white-space: nowrap;
+    pointer-events: none;
+    background: $lab-glass-bg;
+    border: 1px solid $lab-accent;
+    border-radius: $radius-md;
+    transform: translate(0.75rem, 0.75rem);
+  }
+
+  &__indicator {
+    position: absolute;
+    top: $space-md;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  // --- Panel: hoja inferior en móvil, columna lateral desde `md` ---
+  &__panel {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    max-height: 60%;
+    color: $lab-text;
+    background: $lab-glass-bg;
+    border: 1px solid $lab-glass-border;
+    border-bottom: none;
+    border-radius: $radius-lg $radius-lg 0 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(12px);
+
+    @include respond-to('md') {
+      inset: $space-md auto auto $space-md;
+      width: $lab-panel-width;
+      max-height: calc(100% - #{$space-md * 2});
+      border-bottom: 1px solid $lab-glass-border;
+      border-radius: $radius-lg;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  &__panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-sm;
+    padding: $space-sm $space-sm $space-sm $space-md;
+  }
+
+  &__header-actions {
+    display: flex;
+    gap: $space-xs;
+  }
+
+  &__panel-title {
+    font-size: $font-size-200;
+    font-weight: $font-weight-semibold;
+  }
+
+  // Chevron: indica hacia dónde se mueve el panel al pulsarlo (hoja inferior:
+  // arriba para abrir; columna lateral: abajo para abrir).
+  &__toggle-icon {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    transform: rotate(-90deg);
+    transition: transform 0.2s ease;
+
+    @include respond-to('md') {
+      transform: rotate(90deg);
+    }
+  }
+
+  &__panel--expanded &__toggle-icon {
+    transform: rotate(90deg);
+
+    @include respond-to('md') {
+      transform: rotate(-90deg);
+    }
+  }
+
+  &__panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: $space-md;
+    min-height: 0;
+    padding: 0 $space-md $space-md;
+    overflow-y: auto;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  // --- Secciones ---
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+  }
+
+  &__section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  &__section-title {
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $lab-text-muted;
+  }
+
+  &__value {
+    font-size: $font-size-100;
+    font-variant-numeric: tabular-nums;
+    color: $lab-text-muted;
+  }
+
+  &__row {
+    display: flex;
+    gap: $space-xs;
+  }
+
+  &__tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $space-xs;
+  }
+
+  // --- Control segmentado (corte) ---
+  &__segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 2px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid $lab-glass-border;
+    border-radius: $radius-md;
+  }
+
+  &__segment {
+    min-height: $lab-control-size - 0.25rem;
+    padding: 0 $space-xs;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+    color: $lab-text-muted;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: $radius-sm + 2px;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      color: $lab-text;
+      background: $lab-hover;
+    }
+
+    @include lab-focus-ring;
+
+    &--active,
+    &--active:hover {
+      color: $lab-accent-text;
+      background: $lab-accent-soft;
+      border-color: $lab-accent-border;
+    }
+  }
+
+  // --- Botones ---
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-xs;
+    min-height: $lab-control-size;
+    padding: 0 $space-sm;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
+    color: inherit;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid $lab-glass-border;
+    border-radius: $radius-md;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: $lab-hover;
+    }
+
+    @include lab-focus-ring;
+
+    &:disabled {
+      opacity: 0.45;
+    }
+
+    &--active,
+    &--active:hover:not(:disabled) {
+      color: $lab-accent-text;
+      background: $lab-accent-soft;
+      border-color: $lab-accent-border;
+    }
+
+    &--grow {
+      flex: 1;
+    }
+
+    &--block {
+      width: 100%;
+    }
+  }
+
+  &__icon-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: $lab-text-muted;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: $radius-md;
+
+    &:hover:not(:disabled) {
+      color: $lab-text;
+      background: $lab-hover;
+    }
+
+    @include lab-focus-ring;
+
+    &:disabled {
+      opacity: 0.4;
+    }
+
+    &--active,
+    &--active:hover:not(:disabled) {
+      color: $lab-accent-text;
+      background: $lab-accent-soft;
+      border-color: $lab-accent-border;
+    }
+  }
+
+  &__btn-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+  }
+
+  &__kbd {
+    min-width: 1.25rem;
+    padding: 0 $space-xs;
+    font-family: $font-family-code;
+    font-size: 0.6875rem; // 11px
+    line-height: 1.25rem;
+    text-align: center;
+    color: $lab-text-muted;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid $lab-glass-border;
+    border-radius: $radius-sm;
+  }
+
+  // Glifos dibujados con CSS para los que no hay icono.
+  &__glyph {
+    display: block;
+    flex-shrink: 0;
+
+    &--minus {
+      width: 0.875rem;
+      height: 2px;
+      background: currentColor;
+      border-radius: 1px;
+    }
+
+    &--isolate {
+      width: 0.875rem;
+      height: 0.875rem;
+      border: 2px solid currentColor;
+      border-radius: $radius-full;
+      background: radial-gradient(circle, currentColor 0 30%, transparent 32%);
+    }
+  }
+
+  &__eye {
+    position: relative;
+
+    &--off {
+      opacity: 0.7;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 5%;
+        left: 50%;
+        width: 2px;
+        height: 90%;
+        background: currentColor;
+        border-radius: 1px;
+        transform: translateX(-50%) rotate(45deg);
+      }
+    }
+  }
+
+  // --- Lista de piezas ---
+  &__parts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 16rem;
+    padding: 0;
+    margin: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  &__part {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 2px;
+    border: 1px solid transparent;
+    border-radius: $radius-md;
+
+    &--hovered {
+      background: $lab-hover-soft;
+      border-color: rgba(168, 85, 247, 0.35);
+    }
+
+    &--selected {
+      background: $lab-accent-soft;
+      border-color: $lab-accent-border;
+    }
+  }
+
+  &__part--hidden &__part-name {
+    text-decoration: line-through;
+  }
+
+  &__part-name {
+    flex: 1;
+    min-width: 0;
+    min-height: 2rem;
+    padding: 0 $space-xs;
+    font-size: $font-size-200;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: $radius-sm;
+
+    @include text-truncate;
+    @include lab-focus-ring;
+
+    &:disabled {
+      color: $lab-text-muted;
+    }
+  }
+
+  &__part--hovered &__part-name:not(:disabled) {
+    color: $lab-accent-text;
+  }
+
+  &__part--selected &__part-name {
+    color: $lab-accent-text;
+  }
+
+  &__empty {
+    padding: $space-xs;
+    font-size: $font-size-100;
+    color: $lab-text-muted;
+  }
+
+  // La ficha de pieza nace a la derecha, sin tapar el panel.
+  .info-modal {
+    top: $space-md;
+    right: $space-md;
+    left: auto;
+    max-height: calc(60% - #{$space-lg});
+
+    @include respond-to('md') {
+      top: $space-lg;
+      right: $space-lg;
+      max-height: calc(100% - #{$space-xxl});
+    }
+  }
+}

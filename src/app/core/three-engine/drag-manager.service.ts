@@ -1,4 +1,4 @@
-import { inject, Injectable, OnDestroy } from '@angular/core';
+import { inject, Injectable, OnDestroy, signal } from '@angular/core';
 import * as THREE from 'three';
 import { EngineService } from './engine.service';
 import { SelectionService } from './selection.service';
@@ -8,7 +8,10 @@ export class DragManagerService implements OnDestroy {
   private readonly engineService = inject(EngineService);
   private readonly selectionService = inject(SelectionService);
 
-  private isMoveModeEnabled = false;
+  private readonly moveModeState = signal(false);
+  readonly moveMode = this.moveModeState.asReadonly();
+  /** Permite girar la pieza seleccionada al arrastrar sobre ella. */
+  rotateOnDrag = true;
   private isDragging = false;
   private dragAction: 'translate' | 'rotate' | null = null;
 
@@ -34,22 +37,24 @@ export class DragManagerService implements OnDestroy {
     domElement.addEventListener('pointerdown', this.boundOnPointerDown);
     window.addEventListener('pointermove', this.boundOnPointerMove);
     window.addEventListener('pointerup', this.boundOnPointerUp);
+    // En táctil el navegador puede cancelar el gesto sin llegar a `pointerup`.
+    window.addEventListener('pointercancel', this.boundOnPointerUp);
   }
 
   /**
    * Activa o desactiva el modo de movimiento libre.
    */
   setMoveMode(enabled: boolean): void {
-    this.isMoveModeEnabled = enabled;
+    this.moveModeState.set(enabled);
   }
 
   toggleMoveMode(): boolean {
-    this.isMoveModeEnabled = !this.isMoveModeEnabled;
-    return this.isMoveModeEnabled;
+    this.moveModeState.update((enabled) => !enabled);
+    return this.moveModeState();
   }
 
   isMoveMode(): boolean {
-    return this.isMoveModeEnabled;
+    return this.moveModeState();
   }
 
   private onPointerDown(event: PointerEvent): void {
@@ -63,7 +68,7 @@ export class DragManagerService implements OnDestroy {
     this.updatePointerCoords(event, domElement);
 
     // 1. MODO TRASLACIÓN (Activado con Tecla 'G')
-    if (this.isMoveModeEnabled && selected) {
+    if (this.moveModeState() && selected) {
       this.raycaster.setFromCamera(this.pointer, camera);
 
       const planeNormal = new THREE.Vector3();
@@ -80,8 +85,13 @@ export class DragManagerService implements OnDestroy {
     }
 
     // 2. MODO ROTACIÓN DE PIEZA INDIVIDUAL
-    // Si hay una parte seleccionada y se arrastra con clic izquierdo (o clic derecho), rotamos la pieza
-    if (selected && event.button === 0) {
+    // Solo si el arrastre empieza sobre la pieza; fuera de ella se gira la cámara.
+    if (
+      this.rotateOnDrag &&
+      selected &&
+      event.button === 0 &&
+      this.selectionService.intersect(event, camera, selected, domElement).length > 0
+    ) {
       this.isDragging = true;
       this.dragAction = 'rotate';
       this.prevMouseX = event.clientX;
@@ -147,5 +157,6 @@ export class DragManagerService implements OnDestroy {
   ngOnDestroy(): void {
     window.removeEventListener('pointermove', this.boundOnPointerMove);
     window.removeEventListener('pointerup', this.boundOnPointerUp);
+    window.removeEventListener('pointercancel', this.boundOnPointerUp);
   }
 }

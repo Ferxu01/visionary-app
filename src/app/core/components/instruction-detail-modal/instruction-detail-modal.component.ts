@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, ElementRef, input, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '../icon/icon.component';
 
@@ -14,7 +14,10 @@ interface InstructionItem {
   imports: [TranslocoPipe, IconComponent],
 })
 export class InstructionDetailModalComponent {
-  protected readonly isOpen = signal(false);
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  /** Descripciones que sustituyen a las de por defecto, por `labelKey`. */
+  readonly descriptionOverrides = input<Partial<Record<string, string>>>({});
 
   protected readonly instructions: InstructionItem[] = [
     {
@@ -50,10 +53,15 @@ export class InstructionDetailModalComponent {
   ];
 
   open(): void {
-    this.isOpen.set(true);
+    this.dialog().nativeElement.showModal();
   }
 
   protected close(): void {
-    this.isOpen.set(false);
+    this.dialog().nativeElement.close();
+  }
+
+  /** El contenedor tapa su zona: si el clic llega al `<dialog>`, ha sido fuera. */
+  protected onBackdropClick(event: Event): void {
+    if (event.target === event.currentTarget) this.close();
   }
 }

@@ -19,7 +19,7 @@ export class FocusPartCommand implements Command {
     const selected = this.selectionService.getSelectedObject();
 
     // Sin objeto seleccionado se quita el foco y su indicador
-    if (!selected || !(selected instanceof THREE.Mesh)) {
+    if (!selected) {
       this.engineService.resetFocus();
       if (this.indicatorService.activeMode()?.key === 'H') this.indicatorService.clearMode();
       return;
@@ -49,7 +49,7 @@ export class FocusPartCommand implements Command {
 
     // 4. Animar la posición de la cámara y el target de OrbitControls simultáneamente
     this.engineService.animateTransform(camera.position, targetPos);
-    this.engineService.animateTransform(controls.target, center, () => controls.update);
+    this.engineService.animateTransform(controls.target, center, () => controls.update());
 
     // 5. Aplicar transparencia atenuada al resto de mallas no seleccionadas
     this.applyFocusTransparency(scene, selected);
@@ -58,9 +58,15 @@ export class FocusPartCommand implements Command {
   }
 
   private applyFocusTransparency(scene: THREE.Scene, focusedObject: THREE.Object3D): void {
+    // La pieza puede ser un grupo de mallas, y varias mallas compartir material.
+    const focusedMaterials = new Set<THREE.Material>();
+    focusedObject.traverse((child) => {
+      if (child instanceof THREE.Mesh)
+        [child.material].flat().forEach((m) => focusedMaterials.add(m));
+    });
+
     scene.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        const isFocused = child === focusedObject;
         const materials = Array.isArray(child.material) ? child.material : [child.material];
 
         materials.forEach((mat) => {
@@ -76,6 +82,9 @@ export class FocusPartCommand implements Command {
 
             mat.transparent = true;
 
+            const isFocused = focusedMaterials.has(mat);
+            mat.userData['faded'] = !isFocused;
+            gsap.killTweensOf(mat);
             const opacity = isFocused ? mat.userData['origOpacity'] : DEFAULT_MESH_OPACITY;
             gsap.to(mat, {
               opacity,

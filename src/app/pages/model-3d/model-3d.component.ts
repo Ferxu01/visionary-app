@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -8,12 +9,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { IconComponent } from '@core/components/icon/icon.component';
 import { InstructionDetailModalComponent } from '@core/components/instruction-detail-modal/instruction-detail-modal.component';
 import { KeyboardIndicatorComponent } from '@core/components/keyboard-indicator/keyboard-indicator.component';
 import { KeyboardIndicatorService } from '@core/components/keyboard-indicator/keyboard-indicator.service';
 import { ModelInfoModalComponent } from '@core/components/model-info-modal/model-info-modal.component';
 import { SelectorComponent } from '@core/components/selector/selector.component';
-import { IconComponent } from '@core/components/icon/icon.component';
 import { FocusPartCommand } from '@core/three-engine/commands/focus-part-command';
 import { ToggleMoveModeCommand } from '@core/three-engine/commands/toggle-move-mode-command';
 import { DragManagerService } from '@core/three-engine/drag-manager.service';
@@ -22,11 +23,23 @@ import { InputManagerService } from '@core/three-engine/input-manager.service';
 import { SelectionService } from '@core/three-engine/selection.service';
 import {
   CLICK_TOLERANCE_PX,
+  eyePartLabelKey,
+  MODEL_TYPE_LABEL_KEYS,
+  MODEL_TYPES,
   ModelType,
   ModelTypeElement,
+  normalizePartName,
+  SELECTABLE_EYE_PARTS,
 } from '@core/three-engine/three-engine.model';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { tap } from 'rxjs';
+
+/** Opción de la lista de piezas; el `id` vacío es «ninguna». */
+interface PartOption {
+  id: string;
+  name: string;
+}
+
+const NO_PART: PartOption = { id: '', name: 'VIEWER_NO_PART' };
 
 @Component({
   selector: 'app-3d-model',
@@ -51,61 +64,64 @@ export class Model3dComponent {
 
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('myCanvas');
 
+  private readonly focusCommand = new FocusPartCommand(
+    this.selectionService,
+    this.engineService,
+    this.indicatorService,
+  );
+  private readonly moveCommand = new ToggleMoveModeCommand(
+    this.dragManagerService,
+    this.indicatorService,
+  );
+  private pointerDown: { x: number; y: number } | null = null;
+
   protected readonly selectedPartId = signal<string | null>(null);
-  protected readonly isModalVisible = signal(false);
+  protected readonly isModalVisible = computed(() => this.selectedPartId() !== null);
+  protected readonly selectedPartOption = computed(() =>
+    normalizePartName(this.selectedPartId() ?? ''),
+  );
+  protected readonly partOptions = signal<PartOption[]>([NO_PART]);
+
+  protected readonly isFocused = this.engineService.isFocused;
+  protected readonly isMoveMode = this.dragManagerService.moveMode;
 
   protected readonly isDivided = signal(false);
+  protected readonly canExplode = signal(false);
   protected readonly isLoading = signal(true);
+  /** Porcentaje descargado; `null` si el servidor no indica el tamaño. */
+  protected readonly loadProgress = signal<number | null>(null);
   protected readonly hasLoadError = signal(false);
-  private pointerDown: { x: number; y: number } | null = null;
+  protected readonly isUnsupported = signal(false);
+
   protected readonly selectedOption = signal<ModelType>('Sin Corte');
-  protected readonly options: ModelTypeElement[] = [
-    { id: 'Sin Corte', name: 'NO_CUT' },
-    { id: 'Sagital', name: 'SAGITTAL' },
-    { id: 'Frontal', name: 'FRONTAL' },
-  ];
+  protected readonly options: ModelTypeElement[] = MODEL_TYPES.map((id) => ({
+    id,
+    name: MODEL_TYPE_LABEL_KEYS[id],
+  }));
 
   constructor() {
     afterNextRender(() => this.initViewer());
   }
 
   private initViewer(): void {
-    this.engineService.init(this.canvasRef().nativeElement);
+    try {
+      this.engineService.init(this.canvasRef().nativeElement);
+    } catch (error) {
+      console.error('No se ha podido iniciar el visor 3D:', error);
+      this.isLoading.set(false);
+      this.isUnsupported.set(true);
+      return;
+    }
+
     this.destroyRef.onDestroy(() => this.engineService.dispose());
     this.selectionService.setOutlinePass(this.engineService.getOutlinePass());
-
-    const canvas = this.engineService.getDomElement();
-
-    // 2. Cargar el modelo 3D
     this.loadModel();
-
-    // 3. Inicializar mouse listeners para arrastrar
-    this.dragManagerService.init(canvas);
-
-    // 4. Registrar Atajos con Comandos (se retiran al salir para no actuar en otras páginas)
+    this.dragManagerService.init(this.engineService.getDomElement());
     this.initModelCommands();
-    this.destroyRef.onDestroy(() => {
-      (['h', 'g', 'escape'] as const).forEach((key) => this.inputManager.unregisterKeyBinding(key));
-      // Los servicios son globales: sin esto, la selección y los modos seguirían al volver.
-      this.selectionService.clearSelection();
-      this.resetModes();
-    });
 
     this.selectionService.selectedObject$
-      .pipe(
-        tap((selectedPart) => {
-          if (selectedPart) {
-            const rawName = selectedPart.name.toLowerCase().trim();
-            this.selectedPartId.set(rawName);
-            this.isModalVisible.set(true);
-          } else {
-            this.selectedPartId.set(null);
-            this.isModalVisible.set(false);
-          }
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((part) => this.selectedPartId.set(part ? part.name.toLowerCase().trim() : null));
   }
 
   protected onPointerDown(event: PointerEvent): void {
@@ -127,24 +143,40 @@ export class Model3dComponent {
     );
   }
 
-  protected closeModal(): void {
-    this.isModalVisible.set(false);
+  protected onModalClosed(): void {
     this.selectionService.clearSelection();
   }
 
-  protected resetModelPosition(): void {
+  protected onPartChange(partId: string): void {
+    this.selectionService.setSelectedObject(partId ? this.engineService.findPart(partId) : null);
+  }
+
+  protected onReset(): void {
     this.selectionService.clearSelection();
     this.engineService.resetModel();
     this.resetModes();
     this.isDivided.set(false);
   }
 
-  protected toggleExplosion(): void {
-    const newState = this.engineService.toggleExplosion();
-    this.isDivided.set(newState);
+  protected onToggleExplosion(): void {
+    this.isDivided.set(this.engineService.toggleExplosion());
   }
 
-  protected selectOption(option: ModelType): void {
+  protected onToggleFocus(): void {
+    if (!this.isFocused()) {
+      this.focusCommand.execute();
+      return;
+    }
+
+    this.engineService.resetFocus();
+    if (this.indicatorService.activeMode()?.key === 'H') this.indicatorService.clearMode();
+  }
+
+  protected onToggleMove(): void {
+    this.moveCommand.execute();
+  }
+
+  protected onCutChange(option: ModelType): void {
     this.selectedOption.set(option);
     this.selectionService.clearSelection();
     this.resetModes();
@@ -154,16 +186,28 @@ export class Model3dComponent {
   /** Carga (o reintenta cargar) el modelo del corte elegido. */
   protected loadModel(): void {
     this.isLoading.set(true);
+    this.loadProgress.set(null);
     this.hasLoadError.set(false);
     this.isDivided.set(false);
+    this.partOptions.set([NO_PART]);
     this.engineService.loadModel(
       this.selectedOption(),
-      () => this.isLoading.set(false),
+      () => this.onModelLoaded(),
       () => {
         this.isLoading.set(false);
         this.hasLoadError.set(true);
       },
+      (percent) => this.loadProgress.set(percent),
     );
+  }
+
+  private onModelLoaded(): void {
+    this.isLoading.set(false);
+    this.canExplode.set(this.engineService.hasExplodableParts());
+    const parts = SELECTABLE_EYE_PARTS[this.selectedOption()]
+      .filter((id) => this.engineService.findPart(id))
+      .map((id) => ({ id, name: eyePartLabelKey(id) }));
+    this.partOptions.set([NO_PART, ...parts]);
   }
 
   private resetModes(): void {
@@ -171,12 +215,10 @@ export class Model3dComponent {
     this.indicatorService.clearMode();
   }
 
+  /** Los atajos se retiran al salir para no actuar en otras páginas. */
   private initModelCommands(): void {
-    this.inputManager.registerKeyBinding(
-      'h',
-      new FocusPartCommand(this.selectionService, this.engineService, this.indicatorService),
-    );
-
+    this.inputManager.registerKeyBinding('h', this.focusCommand);
+    this.inputManager.registerKeyBinding('g', this.moveCommand);
     this.inputManager.registerKeyBinding('escape', {
       execute: () => {
         this.selectionService.clearSelection();
@@ -185,10 +227,11 @@ export class Model3dComponent {
       },
     });
 
-    // Registrar la tecla 'G' para alternar el modo mover
-    this.inputManager.registerKeyBinding(
-      'g',
-      new ToggleMoveModeCommand(this.dragManagerService, this.indicatorService),
-    );
+    this.destroyRef.onDestroy(() => {
+      (['h', 'g', 'escape'] as const).forEach((key) => this.inputManager.unregisterKeyBinding(key));
+      // Los servicios son globales: sin esto, la selección y los modos seguirían al volver.
+      this.selectionService.clearSelection();
+      this.resetModes();
+    });
   }
 }

@@ -54,6 +54,11 @@ $viewer-accent-soft: rgba(168, 85, 247, 0.28);
     border-radius: $radius-md;
   }
 
+  &__progress {
+    width: 12rem;
+    accent-color: $viewer-accent;
+  }
+
   // --- Capa de controles sobre el canvas ---
   &__overlay {
     position: absolute;
@@ -77,6 +82,8 @@ $viewer-accent-soft: rgba(168, 85, 247, 0.28);
 
   &__toolbar {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: $space-xs;
     padding: $space-xs;
@@ -125,11 +132,23 @@ $viewer-accent-soft: rgba(168, 85, 247, 0.28);
       outline-offset: 1px;
     }
 
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
     &--active {
       background: $viewer-accent-soft;
       border-color: rgba(168, 85, 247, 0.5);
       color: #e9d5ff;
     }
+  }
+
+  &__btn--text {
+    width: auto;
+    padding: 0 $space-sm;
+    font-size: $font-size-100;
+    font-weight: $font-weight-medium;
   }
 
   &__btn-icon {
@@ -187,8 +206,14 @@ $viewer-accent-soft: rgba(168, 85, 247, 0.28);
     }
   }
 
+  &__cut--part .selector__wrapper {
+    min-width: 10rem;
+  }
+
   &__cut .selector__list {
     top: calc(100% + #{$space-sm});
+    max-height: 60vh;
+    overflow-y: auto;
     background: rgba(17, 12, 28, 0.92);
     border-color: $viewer-glass-border;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);

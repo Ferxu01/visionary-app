@@ -1,20 +1,26 @@
 @use '../abstracts' as *;
 
+// `<dialog>` a pantalla completa: un clic fuera del contenedor lo cierra.
 .instruction-modal {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
   padding: 32px; // Más espacio exterior en pantallas grandes
+  color: #ffffff;
+  background: rgba(10, 5, 21, 0.75);
+  border: none;
+  backdrop-filter: blur(8px);
   animation: fadeIn 0.2s ease-out;
 
-  &__backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(10, 5, 21, 0.75);
-    backdrop-filter: blur(8px);
+  // Solo abierto: un `display` fijo dejaría visible el diálogo cerrado.
+  &[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   &__container {
@@ -65,9 +71,11 @@
       background: rgba(147, 51, 234, 0.3);
     }
 
-    svg {
+    // La caja del icono mide lo mismo que su SVG; si no, este queda descentrado.
+    .icon {
       width: 22px;
       height: 22px;
+      margin: 0;
     }
   }
 

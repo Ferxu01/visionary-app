@@ -23,6 +23,14 @@ export const routes: Routes = [
           import('./pages/model-3d/model-3d.component').then((m) => m.Model3dComponent),
       },
       {
+        // Versión de pruebas del visor (panel lateral, despiece gradual, lista de piezas).
+        path: 'model3d-test',
+        loadComponent: () =>
+          import('./pages/model-3d-test/model-3d-test.component').then(
+            (m) => m.Model3dTestComponent,
+          ),
+      },
+      {
         path: 'groups',
         loadChildren: () => import('./pages/groups/groups.routes').then((m) => m.routes),
         canActivate: [permissionGuard('groups:view')],

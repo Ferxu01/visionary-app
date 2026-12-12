@@ -21,10 +21,27 @@ export class InputManagerService implements OnDestroy {
   }
 
   private onKeyDown(event: KeyboardEvent): void {
+    if (this.belongsElsewhere(event)) return;
+
     const key = event.key.toLowerCase() as InputKey;
     if (this.keyBindings.has(key)) {
       this.keyBindings.get(key)?.execute();
     }
+  }
+
+  /** La pulsación es del navegador, de un campo de texto o de un diálogo abierto. */
+  private belongsElsewhere(event: KeyboardEvent): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey) return true;
+
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+    ) {
+      return true;
+    }
+
+    return document.querySelector('dialog[open]') !== null;
   }
 
   ngOnDestroy(): void {
