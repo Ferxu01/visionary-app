@@ -25,7 +25,8 @@
   &__header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
+    position: relative;
     padding: 12px 16px 4px 16px;
     cursor: grab;
 
@@ -39,7 +40,9 @@
     height: 4px;
     border-radius: 2px;
     background: rgba(255, 255, 255, 0.3);
-    margin: 0 auto;
+    // Centrada respecto al modal, sin depender del ancho de las acciones.
+    position: absolute;
+    left: calc(50% - 18px);
   }
 
   &__actions {
@@ -132,9 +135,13 @@
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.2);
     color: #ffffff;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 11px;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s ease;

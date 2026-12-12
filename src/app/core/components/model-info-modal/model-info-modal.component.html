@@ -5,16 +5,6 @@
     <header class="info-modal__header" cdkDragHandle>
       <div class="info-modal__drag-handle"></div>
       <div class="info-modal__actions">
-        @if (info) {
-          <button
-            type="button"
-            class="info-modal__icon-btn"
-            (click)="downloadInfo()"
-            [title]="'DOWNLOAD_INFO' | transloco"
-          >
-            <app-icon name="download" />
-          </button>
-        }
         <button
           type="button"
           class="info-modal__icon-btn info-modal__icon-btn--close"
@@ -91,6 +81,15 @@
             [title]="'DECREASE_FONT_SIZE' | transloco"
           >
             A-
+          </button>
+          <button
+            type="button"
+            class="info-modal__font-btn"
+            (click)="downloadInfo()"
+            [title]="'DOWNLOAD_INFO' | transloco"
+            [attr.aria-label]="'DOWNLOAD_INFO' | transloco"
+          >
+            <app-icon name="download" />
           </button>
         </div>
       </div>
