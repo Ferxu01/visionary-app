@@ -1,6 +1,6 @@
 @use '../abstracts' as *;
 
-// Visor 3D de pruebas (`/model3d-test`). Reutiliza el bloque `.viewer` del visor
+// Visor 3D con angular-three (`/model3d-ngt`). Reutiliza el bloque `.viewer` del visor
 // principal (fondo, estados de carga y límite de arrastre de la ficha) y añade
 // un panel lateral translúcido; en móvil, una hoja inferior plegable.
 // El canvas es siempre oscuro: paleta "glass" oscura fija en ambos temas.
@@ -432,4 +432,15 @@ $lab-hover-soft: rgba(168, 85, 247, 0.14);
       max-height: calc(100% - #{$space-xxl});
     }
   }
+}
+
+// Lienzo de la prueba con angular-three (`/model3d-ngt`).
+.viewer-lab__stage {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.viewer-lab__stage--pointer * {
+  cursor: pointer !important;
 }

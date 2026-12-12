@@ -10,8 +10,6 @@ export class DragManagerService implements OnDestroy {
 
   private readonly moveModeState = signal(false);
   readonly moveMode = this.moveModeState.asReadonly();
-  /** Permite girar la pieza seleccionada al arrastrar sobre ella. */
-  rotateOnDrag = true;
   private isDragging = false;
   private dragAction: 'translate' | 'rotate' | null = null;
 
@@ -87,7 +85,6 @@ export class DragManagerService implements OnDestroy {
     // 2. MODO ROTACIÓN DE PIEZA INDIVIDUAL
     // Solo si el arrastre empieza sobre la pieza; fuera de ella se gira la cámara.
     if (
-      this.rotateOnDrag &&
       selected &&
       event.button === 0 &&
       this.selectionService.intersect(event, camera, selected, domElement).length > 0

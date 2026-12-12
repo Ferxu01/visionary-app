@@ -215,9 +215,21 @@ importers:
       '@stripe/stripe-js':
         specifier: ^10.5.0
         version: 10.5.0
+      angular-three:
+        specifier: ^5.1.0
+        version: 5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(ngxtension@7.3.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(three@0.187.0)
+      angular-three-postprocessing:
+        specifier: ^5.1.0
+        version: 5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(postprocessing@6.39.6(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0)
+      angular-three-soba:
+        specifier: ^5.1.0
+        version: 5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(camera-controls@2.10.1(three@0.187.0))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0)
       apexcharts:
         specifier: ~8.10.0
         version: 8.10.0
+      camera-controls:
+        specifier: ^2.10.1
+        version: 2.10.1(three@0.187.0)
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -227,15 +239,27 @@ importers:
       jszip:
         specifier: ^3.10.2
         version: 3.10.2
+      maath:
+        specifier: ~0.10.8
+        version: 0.10.8(@types/three@0.187.0)(three@0.187.0)
       ng-apexcharts:
         specifier: ^3.2.0
         version: 3.2.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(apexcharts@8.10.0)(rxjs@7.8.2)
+      ngxtension:
+        specifier: ^7.3.1
+        version: 7.3.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      postprocessing:
+        specifier: ^6.39.6
+        version: 6.39.6(three@0.187.0)
       rxjs:
         specifier: ~7.8.2
         version: 7.8.2
       three:
         specifier: ^0.187.0
         version: 0.187.0
+      three-stdlib:
+        specifier: ^2.36.1
+        version: 2.36.1(three@0.187.0)
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1748,6 +1772,9 @@ packages:
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
+  '@types/draco3d@1.4.10':
+    resolution: {integrity: sha512-AX22jp8Y7wwaBgAixaSvkoG4M/+PlAcm3Qs4OW8yT9DM4xUpWKeFhLueTAyZF39pviAdcDdeJoACapiAceqNcw==}
+
   '@types/esrecurse@4.3.1':
     resolution: {integrity: sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw==}
 
@@ -1762,6 +1789,9 @@ packages:
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
+
+  '@types/offscreencanvas@2019.7.3':
+    resolution: {integrity: sha512-ieXiYmgSRXUDeOntE1InxjWyvEelZGP63M+cGuquuRLuIKKT1osnkXjxev9B7d1nXSug5vpunx+gNlbVxMlC9A==}
 
   '@types/pako@2.0.4':
     resolution: {integrity: sha512-VWDCbrLeVXJM9fihYodcLiIv0ku+AlOa/TQ1SvYOaBuyrSKgEcro95LJyIsJ4vSo6BXIxOKxiJAat04CmST9Fw==}
@@ -1929,6 +1959,67 @@ packages:
       typescript: '*'
       typescript-eslint: ^8.0.0
 
+  angular-three-postprocessing@5.1.0:
+    resolution: {integrity: sha512-O31bBZyFCcKeMR/q+ouZDMLvDE2xUnMeYRTTam+Aq1fy7uoq6j8OxSFNQCk+4EurZwEfdP92FBb0JnONg4kd3g==}
+    peerDependencies:
+      '@angular/common': '>=22.3.2 <23.0.0'
+      '@angular/core': '>=22.3.2 <23.0.0'
+      maath: '>=0.10.0 <0.11.0'
+      n8ao: '>=1.9.4 <2.0.0'
+      postprocessing: ^6.0.0
+      three: '>=0.157.0 <0.188.0'
+      three-stdlib: ^2.0.0
+    peerDependenciesMeta:
+      n8ao:
+        optional: true
+
+  angular-three-soba@5.1.0:
+    resolution: {integrity: sha512-aaAGzTeH2UW+QexVoJVbm/fOlE7T8qnTYDXIg2BW0/foN1ARHemkcESMrD2JSWJz5JUeI6LZDiHfzElu6+s2cA==}
+    peerDependencies:
+      '@angular/common': '>=22.3.2 <23.0.0'
+      '@angular/core': '>=22.3.2 <23.0.0'
+      '@monogrid/gainmap-js': ^3.0.0
+      '@pmndrs/vanilla': ^1.24.0
+      camera-controls: ^2.8.0
+      hls.js: '>=1.5.0'
+      maath: '>=0.10.0 <0.11.0'
+      meshline: ^3.1.0
+      stats-gl: '>=2.0.0'
+      three: '>=0.157.0 <0.188.0'
+      three-custom-shader-material: '>=5.5.0 <6.5.0'
+      three-mesh-bvh: '>=0.5.0 <0.11.0'
+      three-stdlib: ^2.0.0
+      troika-three-text: '>=0.47.0 <0.55.0'
+    peerDependenciesMeta:
+      '@monogrid/gainmap-js':
+        optional: true
+      '@pmndrs/vanilla':
+        optional: true
+      camera-controls:
+        optional: true
+      hls.js:
+        optional: true
+      maath:
+        optional: true
+      meshline:
+        optional: true
+      stats-gl:
+        optional: true
+      three-custom-shader-material:
+        optional: true
+      three-mesh-bvh:
+        optional: true
+      troika-three-text:
+        optional: true
+
+  angular-three@5.1.0:
+    resolution: {integrity: sha512-G4m0AwlO5bFV0pdWbMItqzWmQKV6ZuLlNx6OqWJD4ZLRR2AHmpK29lSkPD9l9PvpGfjxH4jqVDwoGhnuTf1IOg==}
+    peerDependencies:
+      '@angular/common': '>=22.3.2 <23.0.0'
+      '@angular/core': '>=22.3.2 <23.0.0'
+      ngxtension: '>=3.0.0'
+      three: '>=0.157.0 <0.188.0'
+
   ansi-escapes@7.3.0:
     resolution: {integrity: sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg==}
     engines: {node: '>=18'}
@@ -2016,6 +2107,11 @@ packages:
   callsites@3.1.0:
     resolution: {integrity: sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==}
     engines: {node: '>=6'}
+
+  camera-controls@2.10.1:
+    resolution: {integrity: sha512-KnaKdcvkBJ1Irbrzl8XD6WtZltkRjp869Jx8c0ujs9K+9WD+1D7ryBsCiVqJYUqt6i/HR5FxT7RLASieUD+Q5w==}
+    peerDependencies:
+      three: '>=0.126.1'
 
   caniuse-lite@1.0.30001832:
     resolution: {integrity: sha512-0KbDOsXFf/+Ix/qEevRwpAiXFlsOzDcLU0dJsM9uc8G4q+6lzuJ60mz0qZoRPmdXD4lrd6Vl5iC1fn1zw8Qgvw==}
@@ -2166,6 +2262,9 @@ packages:
     resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
     engines: {node: '>=20.19.0'}
 
+  draco3d@1.5.9:
+    resolution: {integrity: sha512-MqC0eAfW5gPATGY3GABIyFWpHwdDGAyewTdek5R/e+mhI9ZDUMKb2mTDkTMUW0+Vm7an+ThEMUop3+svS72Uug==}
+
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
@@ -2305,6 +2404,9 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fflate@0.6.11:
+    resolution: {integrity: sha512-3JyEFWGjFn7zHmoa9+zG1BmW7X2okcmAB+0Cnu9UFbVs/jCBnl2A8o065ZlXiw145K3eBM3uLuzrYXC0RK7eDg==}
 
   fflate@0.8.4:
     resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
@@ -2659,6 +2761,12 @@ packages:
     resolution: {integrity: sha512-YkzBl7mf6lJnQyG73hQg/cP4ScPVne3glI5MWlBRdHawpugolNHSQE6hQQ98JhSLldiMpC0JC38DUgZsKqXrDQ==}
     engines: {node: 20 || >=22}
 
+  maath@0.10.8:
+    resolution: {integrity: sha512-tRvbDF0Pgqz+9XUa4jjfgAQ8/aPKmQdWXilFu2tMy4GWj4NOsx99HlULO4IeREfbO3a0sA145DZYyvXPkybm0g==}
+    peerDependencies:
+      '@types/three': '>=0.134.0'
+      three: '>=0.134.0'
+
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
@@ -2706,6 +2814,18 @@ packages:
       '@angular/core': '>=20.0.0'
       apexcharts: ^6.0.0 || ^7.0.0 || ^8.0.0
       rxjs: ^7.8.2
+
+  ngxtension@7.3.1:
+    resolution: {integrity: sha512-QaJUdKvBQnuxqbRtOdMrh+nRj9fL/pA//glNjHytnUsshGbxEt4MUgHzGIY9WVArXe0dVSgHuQ5wq9IhKXoT4w==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@angular/common': '>=19.0.0'
+      '@angular/core': '>=19.0.0'
+      '@use-gesture/vanilla': ^10.0.0
+      rxjs: ^6.0.0 || ^7.0.0
+    peerDependenciesMeta:
+      '@use-gesture/vanilla':
+        optional: true
 
   node-addon-api@6.1.0:
     resolution: {integrity: sha512-+eawOlIgy680F0kBzPUNFhMZGtJ1YmqM6l4+Crf4IkImjYrO/mqPwRMh352g23uIaQKFItcQ64I7KMaJxHgAVA==}
@@ -2824,6 +2944,14 @@ packages:
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
+
+  postprocessing@6.39.6:
+    resolution: {integrity: sha512-HIVhnU8R9tF2YBMXOF2x+TKt3ia+caSHGsycSqrfkd426vH/jwm7w19YQCWsA8jMQJXvAsniLYMiJaNugxUFtA==}
+    peerDependencies:
+      three: '>= 0.168.0 < 0.188.0'
+
+  potpack@1.0.2:
+    resolution: {integrity: sha512-choctRBIV9EMT9WGAZHn3V7t0Z2pMQyl0EZE6pFc/6ml3ssw7Dlf/oAOvFwjm1HVsqfQN8GfeFyJ+d8tRzqueQ==}
 
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
@@ -3162,6 +3290,11 @@ packages:
 
   text-segmentation@1.0.3:
     resolution: {integrity: sha512-iOiPUo/BGnZ6+54OsWxZidGCsdU8YbE4PSpdPinp7DeMtUJNJBoJ/ouUSTJjHkh1KntHaltHl/gDs2FC4i5+Nw==}
+
+  three-stdlib@2.36.1:
+    resolution: {integrity: sha512-XyGQrFmNQ5O/IoKm556ftwKsBg11TIb301MB5dWNicziQBEs2g3gtOYIf7pFiLa0zI2gUwhtCjv9fmjnxKZ1Cg==}
+    peerDependencies:
+      three: '>=0.128.0'
 
   three@0.187.0:
     resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
@@ -4609,6 +4742,8 @@ snapshots:
 
   '@types/deep-eql@4.0.2': {}
 
+  '@types/draco3d@1.4.10': {}
+
   '@types/esrecurse@4.3.1': {}
 
   '@types/estree@1.0.11': {}
@@ -4618,6 +4753,8 @@ snapshots:
   '@types/jsesc@2.5.1': {}
 
   '@types/json-schema@7.0.15': {}
+
+  '@types/offscreencanvas@2019.7.3': {}
 
   '@types/pako@2.0.4': {}
 
@@ -4813,6 +4950,35 @@ snapshots:
       - chokidar
       - supports-color
 
+  angular-three-postprocessing@5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(postprocessing@6.39.6(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0):
+    dependencies:
+      '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      maath: 0.10.8(@types/three@0.187.0)(three@0.187.0)
+      postprocessing: 6.39.6(three@0.187.0)
+      three: 0.187.0
+      three-stdlib: 2.36.1(three@0.187.0)
+      tslib: 2.9.1
+
+  angular-three-soba@5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(camera-controls@2.10.1(three@0.187.0))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0):
+    dependencies:
+      '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      three: 0.187.0
+      three-stdlib: 2.36.1(three@0.187.0)
+      tslib: 2.9.1
+    optionalDependencies:
+      camera-controls: 2.10.1(three@0.187.0)
+      maath: 0.10.8(@types/three@0.187.0)(three@0.187.0)
+
+  angular-three@5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(ngxtension@7.3.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(three@0.187.0):
+    dependencies:
+      '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
+      ngxtension: 7.3.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      three: 0.187.0
+      tslib: 2.9.1
+
   ansi-escapes@7.3.0:
     dependencies:
       environment: 1.1.0
@@ -4891,6 +5057,10 @@ snapshots:
       qified: 0.10.1
 
   callsites@3.1.0: {}
+
+  camera-controls@2.10.1(three@0.187.0):
+    dependencies:
+      three: 0.187.0
 
   caniuse-lite@1.0.30001832: {}
 
@@ -5043,6 +5213,8 @@ snapshots:
       dom-serializer: 3.2.0
       domelementtype: 3.0.0
       domhandler: 6.0.1
+
+  draco3d@1.5.9: {}
 
   dts-resolver@3.0.0: {}
 
@@ -5200,6 +5372,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fflate@0.6.11: {}
 
   fflate@0.8.4: {}
 
@@ -5534,6 +5708,11 @@ snapshots:
 
   lru-cache@11.6.0: {}
 
+  maath@0.10.8(@types/three@0.187.0)(three@0.187.0):
+    dependencies:
+      '@types/three': 0.187.0
+      three: 0.187.0
+
   magic-string@1.4.5:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -5579,6 +5758,13 @@ snapshots:
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
       apexcharts: 8.10.0
+      rxjs: 7.8.2
+      tslib: 2.9.1
+
+  ngxtension@7.3.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2):
+    dependencies:
+      '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
 
@@ -5727,6 +5913,12 @@ snapshots:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
+
+  postprocessing@6.39.6(three@0.187.0):
+    dependencies:
+      three: 0.187.0
+
+  potpack@1.0.2: {}
 
   prelude-ls@1.2.1: {}
 
@@ -6028,6 +6220,16 @@ snapshots:
     dependencies:
       utrie: 1.0.2
     optional: true
+
+  three-stdlib@2.36.1(three@0.187.0):
+    dependencies:
+      '@types/draco3d': 1.4.10
+      '@types/offscreencanvas': 2019.7.3
+      '@types/webxr': 0.5.24
+      draco3d: 1.5.9
+      fflate: 0.6.11
+      potpack: 1.0.2
+      three: 0.187.0
 
   three@0.187.0: {}
 

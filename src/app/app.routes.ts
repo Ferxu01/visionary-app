@@ -23,12 +23,10 @@ export const routes: Routes = [
           import('./pages/model-3d/model-3d.component').then((m) => m.Model3dComponent),
       },
       {
-        // Versión de pruebas del visor (panel lateral, despiece gradual, lista de piezas).
-        path: 'model3d-test',
-        loadComponent: () =>
-          import('./pages/model-3d-test/model-3d-test.component').then(
-            (m) => m.Model3dTestComponent,
-          ),
+        // Prueba del visor con angular-three.
+        path: 'model3d-ngt',
+        loadChildren: () =>
+          import('./pages/model-3d-ngt/model-3d-ngt.routes').then((m) => m.routes),
       },
       {
         path: 'groups',

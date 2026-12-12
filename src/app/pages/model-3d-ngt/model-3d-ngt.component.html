@@ -1,35 +1,50 @@
-<canvas
-  #canvas
-  class="viewer__canvas"
-  role="img"
-  [class.viewer-lab__canvas--pointer]="hoveredPart() !== null"
-  [attr.aria-label]="'VIEWER_CANVAS' | transloco"
-  (pointerdown)="onPointerDown($event)"
-  (pointermove)="onCanvasPointerMove($event)"
-  (pointerleave)="onCanvasPointerLeave()"
-  (click)="onCanvasClick($event)"
-  (dblclick)="onCanvasDoubleClick($event)"
-></canvas>
-
 @if (isUnsupported()) {
   <div class="viewer__status" role="alert">{{ 'WEBGL_UNAVAILABLE' | transloco }}</div>
-} @else if (isLoading()) {
-  <div class="viewer__status" role="status">
-    {{ 'LOADING_MODEL' | transloco }}
-    <progress
-      class="viewer__progress"
-      max="100"
-      [attr.value]="loadProgress()"
-      [attr.aria-label]="'LOADING_MODEL' | transloco"
-    ></progress>
-  </div>
-} @else if (hasLoadError()) {
-  <div class="viewer__status" role="alert">
-    {{ 'MODEL_LOAD_ERROR' | transloco }}
-    <button type="button" class="viewer__retry" (click)="reloadModel()">
-      {{ 'RETRY' | transloco }}
-    </button>
-  </div>
+} @else {
+  <ngt-canvas
+    class="viewer-lab__stage"
+    role="img"
+    [class.viewer-lab__stage--pointer]="hoveredPart() !== null"
+    [attr.aria-label]="'VIEWER_CANVAS' | transloco"
+    [camera]="cameraOptions"
+    [flat]="true"
+    [linear]="true"
+    (pointerleave)="onPointerLeave()"
+    (pointerMissed)="selectedPart.set(null)"
+  >
+    <app-model-3d-ngt-scene
+      *canvasContent
+      [model]="model()"
+      [view]="view()"
+      [selection]="selection()"
+      [hover]="hover()"
+      [command]="command()"
+      [draggable]="draggable()"
+      [maxOffset]="maxOffset()"
+      (pointed)="onPointed($event)"
+      (picked)="onPicked($event)"
+      (opened)="onOpened($event)"
+    />
+  </ngt-canvas>
+
+  @if (loader.failed()) {
+    <div class="viewer__status" role="alert">
+      {{ 'MODEL_LOAD_ERROR' | transloco }}
+      <button type="button" class="viewer__retry" (click)="loader.reload()">
+        {{ 'RETRY' | transloco }}
+      </button>
+    </div>
+  } @else if (!model()) {
+    <div class="viewer__status" role="status">
+      {{ 'LOADING_MODEL' | transloco }}
+      <progress
+        class="viewer__progress"
+        max="100"
+        [value]="loader.percent()"
+        [attr.aria-label]="'LOADING_MODEL' | transloco"
+      ></progress>
+    </div>
+  }
 }
 
 @if (pointerLabel(); as label) {
@@ -71,7 +86,7 @@
           data-action="reset"
           [attr.aria-label]="'RESET' | transloco"
           [title]="'RESET' | transloco"
-          [disabled]="!isReady()"
+          [disabled]="!model()"
           (click)="onReset()"
         >
           <app-icon class="viewer-lab__btn-icon" name="reset" />
@@ -125,7 +140,7 @@
             data-action="explode"
             [class.viewer-lab__btn--active]="isDivided()"
             [attr.aria-pressed]="isDivided()"
-            [disabled]="!isReady()"
+            [disabled]="!model()"
             (click)="onToggleExplosion()"
           >
             <app-icon class="viewer-lab__btn-icon" [name]="isDivided() ? 'implode' : 'explode'" />
@@ -143,7 +158,7 @@
             class="viewer-lab__btn viewer-lab__btn--grow"
             [attr.aria-label]="'VIEWER_LAB_ZOOM_OUT' | transloco"
             [title]="'VIEWER_LAB_ZOOM_OUT' | transloco"
-            [disabled]="!isReady()"
+            [disabled]="!model()"
             (click)="onZoomOut()"
           >
             <span class="viewer-lab__glyph viewer-lab__glyph--minus" aria-hidden="true"></span>
@@ -153,7 +168,7 @@
             class="viewer-lab__btn viewer-lab__btn--grow"
             [attr.aria-label]="'VIEWER_LAB_ZOOM_IN' | transloco"
             [title]="'VIEWER_LAB_ZOOM_IN' | transloco"
-            [disabled]="!isReady()"
+            [disabled]="!model()"
             (click)="onZoomIn()"
           >
             <app-icon class="viewer-lab__btn-icon" name="plus" />
@@ -186,7 +201,7 @@
             aria-keyshortcuts="G"
             [class.viewer-lab__btn--active]="isMoveMode()"
             [attr.aria-pressed]="isMoveMode()"
-            [disabled]="!isReady()"
+            [disabled]="!model()"
             (click)="onToggleMove()"
           >
             {{ 'MOVE' | transloco }} <kbd class="viewer-lab__kbd">G</kbd>
@@ -222,7 +237,7 @@
                 type="button"
                 class="viewer-lab__part-name"
                 [attr.aria-pressed]="selectedPart() === part.id"
-                [disabled]="!shown || !isReady()"
+                [disabled]="!shown || !model()"
                 (click)="onSelectPart(part.id)"
               >
                 {{ name }}
@@ -235,7 +250,7 @@
                 [attr.aria-pressed]="isolatedPart() === part.id"
                 [attr.aria-label]="'VIEWER_LAB_ISOLATE_PART' | transloco: { part: name }"
                 [title]="'VIEWER_LAB_ISOLATE_PART' | transloco: { part: name }"
-                [disabled]="!isReady()"
+                [disabled]="!model()"
                 (click)="onToggleIsolate(part.id)"
               >
                 <span
@@ -251,7 +266,7 @@
                 [attr.aria-pressed]="isHidden"
                 [attr.aria-label]="'VIEWER_LAB_HIDE_PART' | transloco: { part: name }"
                 [title]="'VIEWER_LAB_HIDE_PART' | transloco: { part: name }"
-                [disabled]="!isReady()"
+                [disabled]="!model()"
                 (click)="onToggleHidden(part.id)"
               >
                 <app-icon
@@ -263,7 +278,7 @@
             </li>
           } @empty {
             <li class="viewer-lab__empty">
-              {{ (isLoading() ? 'LOADING_MODEL' : 'VIEWER_LAB_NO_PARTS') | transloco }}
+              {{ (model() ? 'VIEWER_LAB_NO_PARTS' : 'LOADING_MODEL') | transloco }}
             </li>
           }
         </ul>
@@ -283,9 +298,9 @@
 }
 
 <app-model-info-modal
-  [visible]="selectedPartId() !== null"
-  [eyePartId]="selectedPartId()"
-  (closed)="onModalClosed()"
+  [visible]="selectedPart() !== null"
+  [eyePartId]="selectedPart()"
+  (closed)="selectedPart.set(null)"
 />
 
 <app-instruction-detail-modal #instructionsModal [descriptionOverrides]="instructionOverrides" />

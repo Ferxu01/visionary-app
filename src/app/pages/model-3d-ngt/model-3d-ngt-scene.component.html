@@ -1,0 +1,25 @@
+<ngt-ambient-light [intensity]="1.4" />
+<ngt-directional-light [position]="[5, 10, 7.5]" [intensity]="2.4" />
+<ngt-directional-light [position]="[-5, -4, -6]" [intensity]="0.9" />
+
+<ngt-group #root>
+  @if (model(); as model) {
+    <ngt-primitive *args="[model]" />
+  }
+</ngt-group>
+
+@if (model()) {
+  <ngts-orbit-controls
+    [options]="{
+      enableDamping: true,
+      makeDefault: true,
+      minDistance: limits().min,
+      maxDistance: limits().max,
+    }"
+  />
+}
+
+<ngtp-effect-composer [options]="{ autoClear: false, multisampling: 8 }">
+  <ngtp-outline [options]="{ selection: selection(), ...selectionOutline }" />
+  <ngtp-outline [options]="{ selection: hover(), ...hoverOutline }" />
+</ngtp-effect-composer>
