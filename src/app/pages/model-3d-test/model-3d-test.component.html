@@ -26,7 +26,7 @@
 } @else if (hasLoadError()) {
   <div class="viewer__status" role="alert">
     {{ 'MODEL_LOAD_ERROR' | transloco }}
-    <button type="button" class="viewer__retry" (click)="loadModel()">
+    <button type="button" class="viewer__retry" (click)="reloadModel()">
       {{ 'RETRY' | transloco }}
     </button>
   </div>

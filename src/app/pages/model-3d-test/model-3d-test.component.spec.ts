@@ -50,7 +50,7 @@ describe('Model3dTestComponent', () => {
       hasExplodableParts: () => true,
       resetModel: vi.fn(),
       resetFocus: vi.fn(),
-      toggleExplosion: vi.fn().mockReturnValue(true),
+      setExploded: vi.fn(),
     };
   };
 
@@ -69,6 +69,13 @@ describe('Model3dTestComponent', () => {
     const fixture = TestBed.createComponent(Model3dTestComponent);
     fixture.detectChanges();
 
+    // La carga es un `resource`: su resultado llega en una tarea posterior.
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    };
+    await settle();
+
     const element = fixture.nativeElement as HTMLElement;
     const query = <T extends Element = HTMLButtonElement>(selector: string) =>
       element.querySelector<T>(selector)!;
@@ -80,7 +87,7 @@ describe('Model3dTestComponent', () => {
       [...element.querySelectorAll<HTMLElement>('.viewer-lab__part')].find((row) =>
         row.textContent?.includes(name),
       )!;
-    return { fixture, element, engine, query, click, partRow };
+    return { fixture, element, engine, query, click, partRow, settle };
   }
 
   it('lists the parts of the model and selects one from the list', async () => {
@@ -128,20 +135,26 @@ describe('Model3dTestComponent', () => {
     expect(query('[data-action="show-all"]').disabled).toBe(true);
   });
 
-  it('separates the parts and joins them on reset', async () => {
-    const { engine, query, click } = await render();
+  it('separates the parts and shows everything assembled again on reset', async () => {
+    const { engine, query, click, partRow, fixture } = await render();
+    const hideIris = () =>
+      partRow('EYE_PART_IRIS').querySelector<HTMLButtonElement>('[data-action="hide"]')!;
 
     click('[data-action="explode"]');
-    expect(engine.toggleExplosion).toHaveBeenCalled();
-    expect(query('[data-action="explode"]').getAttribute('aria-pressed')).toBe('true');
+    hideIris().click();
+    fixture.detectChanges();
+    expect(engine.setExploded).toHaveBeenLastCalledWith(true);
 
     click('[data-action="reset"]');
     expect(engine.resetModel).toHaveBeenCalled();
+    expect(engine.setExploded).toHaveBeenLastCalledWith(false);
     expect(query('[data-action="explode"]').getAttribute('aria-pressed')).toBe('false');
+    expect(hideIris().getAttribute('aria-pressed')).toBe('false');
+    expect(engine.model.children[1].visible).toBe(true);
   });
 
   it('loads another cut and shows every part again', async () => {
-    const { engine, element, partRow, fixture } = await render();
+    const { engine, element, partRow, fixture, settle } = await render();
     partRow('EYE_PART_IRIS').querySelector<HTMLButtonElement>('[data-action="hide"]')!.click();
     fixture.detectChanges();
 
@@ -150,6 +163,7 @@ describe('Model3dTestComponent', () => {
     )!;
     sagittal.click();
     fixture.detectChanges();
+    await settle();
 
     expect(engine.loadModel).toHaveBeenLastCalledWith(
       'Sagital',
@@ -188,9 +202,10 @@ describe('Model3dTestComponent', () => {
   it('offers to retry when the model fails to load', async () => {
     const engine = createEngine();
     engine.loadModel.mockImplementationOnce((_type, _onLoad, onError) => onError());
-    const { click, element } = await render(engine);
+    const { click, element, settle } = await render(engine);
 
     click('.viewer__retry');
+    await settle();
 
     expect(engine.loadModel).toHaveBeenCalledTimes(2);
     expect(element.querySelector('[role="alert"]')).toBeNull();

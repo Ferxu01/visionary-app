@@ -169,6 +169,11 @@ export class EngineService implements OnDestroy {
     this.isExploded = false;
   }
 
+  /** Deja el modelo desglosado o ensamblado; no hace nada si ya lo está. */
+  setExploded(exploded: boolean): void {
+    if (exploded !== this.isExploded) this.toggleExplosion();
+  }
+
   /**
    * Alterna entre el modelo ensamblado y desglosado (explotado).
    */

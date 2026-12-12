@@ -6,10 +6,13 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
+  resource,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { InstructionDetailModalComponent } from '@core/components/instruction-detail-modal/instruction-detail-modal.component';
 import { KeyboardIndicatorComponent } from '@core/components/keyboard-indicator/keyboard-indicator.component';
@@ -50,11 +53,6 @@ import {
   ZOOM_STEP,
   zoomDistance,
 } from './model-3d-test.util';
-
-interface ViewerPart {
-  readonly id: EyePart;
-  readonly labelKey: string;
-}
 
 const ZOOM_DURATION = 0.4;
 const DESKTOP_QUERY = '(min-width: 768px)';
@@ -111,21 +109,37 @@ export class Model3dTestComponent {
   private hoverOutline: HoverOutline | null = null;
   private distanceLimits: DistanceLimits | null = null;
   /** Visibilidad de cada malla tal como viene en el modelo. */
-  private originalVisibility = new WeakMap<THREE.Object3D, boolean>();
+  private readonly originalVisibility = new WeakMap<THREE.Object3D, boolean>();
 
   protected readonly cuts = MODEL_TYPES.map((id) => ({
     id,
     labelKey: id === 'Sin Corte' ? 'VIEWER_LAB_CUT_WHOLE' : MODEL_TYPE_LABEL_KEYS[id],
   }));
-  protected readonly selectedCut = signal<ModelType>('Sin Corte');
 
-  protected readonly isLoading = signal(true);
+  // --- Estado de partida ---
+
+  protected readonly selectedCut = signal<ModelType>('Sin Corte');
+  private readonly resetCount = signal(0);
+  /** Cambia con el corte y con «restablecer»: el estado de la vista vuelve a su valor inicial. */
+  private readonly view = computed(() => ({ cut: this.selectedCut(), reset: this.resetCount() }));
+
+  // --- Carga del modelo ---
+
+  private readonly isEngineReady = signal(false);
+  protected readonly isUnsupported = signal(false);
+  private readonly cutModel = resource({
+    params: () => (this.isEngineReady() ? this.selectedCut() : undefined),
+    loader: ({ params, abortSignal }) => this.loadCut(params, abortSignal),
+  });
+  private readonly loadedModel = computed(() =>
+    this.cutModel.hasValue() ? this.cutModel.value() : null,
+  );
   /** Porcentaje descargado; `null` si el servidor no indica el tamaño. */
   protected readonly loadProgress = signal<number | null>(null);
-  protected readonly hasLoadError = signal(false);
-  protected readonly isUnsupported = signal(false);
-  protected readonly isReady = computed(
-    () => !this.isLoading() && !this.hasLoadError() && !this.isUnsupported(),
+  protected readonly hasLoadError = computed(() => this.cutModel.status() === 'error');
+  protected readonly isReady = computed(() => this.loadedModel() !== null);
+  protected readonly isLoading = computed(
+    () => !this.isUnsupported() && !this.hasLoadError() && !this.isReady(),
   );
 
   /** En móvil el panel nace plegado como hoja inferior. */
@@ -133,25 +147,51 @@ export class Model3dTestComponent {
     typeof window.matchMedia === 'function' && !window.matchMedia(DESKTOP_QUERY).matches,
   );
 
-  protected readonly parts = signal<readonly ViewerPart[]>([]);
-  private readonly partIds = computed(() => this.parts().map((part) => part.id));
+  // --- Estado derivado del modelo ---
 
+  protected readonly parts = computed(() => {
+    if (!this.loadedModel()) return [];
+    return SELECTABLE_EYE_PARTS[this.selectedCut()]
+      .filter((id) => this.engineService.findPart(id))
+      .map((id) => ({ id, labelKey: eyePartLabelKey(id) }));
+  });
+  private readonly partIds = computed(() => this.parts().map((part) => part.id));
+  /** Mientras carga otro corte conserva el valor, para que el panel no salte. */
+  protected readonly canExplode = linkedSignal<THREE.Object3D | null, boolean>({
+    source: this.loadedModel,
+    computation: (model, previous) =>
+      model ? this.engineService.hasExplodableParts() : (previous?.value ?? false),
+  });
+
+  // --- Selección y estado de la vista ---
+
+  private readonly selectedObject = toSignal(this.selectionService.selectedObject$, {
+    initialValue: null,
+  });
   /** Id de la pieza tal como lo recibe la ficha. */
-  protected readonly selectedPartId = signal<string | null>(null);
+  protected readonly selectedPartId = computed(
+    () => this.selectedObject()?.name.toLowerCase().trim() ?? null,
+  );
   protected readonly selectedPart = computed(() => {
     const id = this.selectedPartId();
     return id ? normalizePartName(id) : null;
   });
-  protected readonly hoveredPart = signal<EyePart | null>(null);
-
-  protected readonly hiddenParts = signal<ReadonlySet<string>>(new Set());
-  protected readonly isolatedPart = signal<EyePart | null>(null);
+  protected readonly hoveredPart = linkedSignal<unknown, EyePart | null>({
+    source: this.view,
+    computation: () => null,
+  });
+  protected readonly hiddenParts = linkedSignal<unknown, ReadonlySet<string>>({
+    source: this.view,
+    computation: () => new Set(),
+  });
+  protected readonly isolatedPart = linkedSignal<unknown, EyePart | null>({
+    source: this.view,
+    computation: () => null,
+  });
+  protected readonly isDivided = linkedSignal({ source: this.view, computation: () => false });
   protected readonly hasVisibilityChanges = computed(
     () => this.hiddenParts().size > 0 || this.isolatedPart() !== null,
   );
-
-  protected readonly canExplode = signal(false);
-  protected readonly isDivided = signal(false);
 
   /** Posición del puntero sobre el canvas; `null` si la pieza se señala desde la lista. */
   private readonly pointer = signal<{ x: number; y: number } | null>(null);
@@ -167,14 +207,12 @@ export class Model3dTestComponent {
   protected readonly isFocused = this.engineService.isFocused;
   protected readonly isMoveMode = this.dragManagerService.moveMode;
 
-  /** Aumenta con cada modelo cargado para volver a aplicar la visibilidad. */
-  private readonly modelVersion = signal(0);
-
   constructor() {
     afterNextRender(() => this.initViewer());
 
     effect(() => this.applyVisibility());
     effect(() => this.applyHoverOutline());
+    effect(() => this.applyExplosion());
   }
 
   protected isShown(partId: string): boolean {
@@ -228,16 +266,17 @@ export class Model3dTestComponent {
   }
 
   protected onCutChange(cut: ModelType): void {
-    if (cut === this.selectedCut() && !this.hasLoadError()) return;
-    this.selectedCut.set(cut);
+    if (cut === this.selectedCut()) {
+      if (this.hasLoadError()) this.reloadModel();
+      return;
+    }
     this.selectionService.clearSelection();
     this.resetModes();
-    this.resetPageState();
-    this.loadModel();
+    this.selectedCut.set(cut);
   }
 
   protected onToggleExplosion(): void {
-    this.isDivided.set(this.engineService.toggleExplosion());
+    this.isDivided.update((divided) => !divided);
   }
 
   protected onZoomIn(): void {
@@ -252,7 +291,7 @@ export class Model3dTestComponent {
     this.selectionService.clearSelection();
     this.engineService.resetModel();
     this.resetModes();
-    this.resetPageState();
+    this.resetCount.update((count) => count + 1);
   }
 
   protected onToggleFocus(): void {
@@ -303,22 +342,9 @@ export class Model3dTestComponent {
     this.selectionService.clearSelection();
   }
 
-  /** Carga (o reintenta cargar) el modelo del corte elegido. */
-  protected loadModel(): void {
-    this.isLoading.set(true);
-    this.loadProgress.set(null);
-    this.hasLoadError.set(false);
-    this.parts.set([]);
-    this.isDivided.set(false);
-    this.engineService.loadModel(
-      this.selectedCut(),
-      (model) => this.onModelLoaded(model),
-      () => {
-        this.isLoading.set(false);
-        this.hasLoadError.set(true);
-      },
-      (percent) => this.loadProgress.set(percent),
-    );
+  /** Reintenta la carga del corte elegido. */
+  protected reloadModel(): void {
+    this.cutModel.reload();
   }
 
   // --- Inicio y carga ---
@@ -329,7 +355,6 @@ export class Model3dTestComponent {
       this.engineService.init(canvas);
     } catch (error) {
       console.error('No se ha podido iniciar el visor 3D:', error);
-      this.isLoading.set(false);
       this.isUnsupported.set(true);
       return;
     }
@@ -348,36 +373,37 @@ export class Model3dTestComponent {
       this.hoverOutline = null;
     });
 
-    this.loadModel();
     this.dragManagerService.init(this.engineService.getDomElement());
     this.initKeyBindings();
-
-    this.selectionService.selectedObject$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((part) => this.selectedPartId.set(part ? part.name.toLowerCase().trim() : null));
+    this.isEngineReady.set(true);
   }
 
-  private onModelLoaded(model: THREE.Object3D): void {
-    this.isLoading.set(false);
-    this.canExplode.set(this.engineService.hasExplodableParts());
-    this.parts.set(
-      SELECTABLE_EYE_PARTS[this.selectedCut()]
-        .filter((id) => this.engineService.findPart(id))
-        .map((id) => ({ id, labelKey: eyePartLabelKey(id) })),
-    );
-
-    this.originalVisibility = new WeakMap();
-    model.traverse((child) => this.originalVisibility.set(child, child.visible));
-    this.limitCameraDistance(model);
-    this.modelVersion.update((version) => version + 1);
+  /** El motor descarta las cargas superadas sin avisar: la promesa se rechaza al abortar. */
+  private loadCut(cut: ModelType, abortSignal: AbortSignal): Promise<THREE.Object3D> {
+    this.loadProgress.set(null);
+    return new Promise((resolve, reject) => {
+      abortSignal.addEventListener('abort', () => reject(new Error('Carga descartada')), {
+        once: true,
+      });
+      this.engineService.loadModel(
+        cut,
+        (model) => {
+          model.traverse((child) => this.originalVisibility.set(child, child.visible));
+          this.limitCameraDistance(cut, model);
+          resolve(model);
+        },
+        () => reject(new Error('No se ha podido cargar el modelo')),
+        (percent) => this.loadProgress.set(percent),
+      );
+    });
   }
 
   /** Acota el zoom de OrbitControls al tamaño del modelo. */
-  private limitCameraDistance(model: THREE.Object3D): void {
+  private limitCameraDistance(cut: ModelType, model: THREE.Object3D): void {
     const controls = this.engineService.getControls();
     const camera = this.engineService.getCamera();
     const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
-    const offsets = Object.values(EXPLOSION_CONFIGS[this.selectedCut()] ?? {});
+    const offsets = Object.values(EXPLOSION_CONFIGS[cut] ?? {});
     const maxOffset = Math.max(0, ...offsets.map((offset) => offset.length()));
     const limits = computeDistanceLimits(
       sphere.radius,
@@ -412,11 +438,10 @@ export class Model3dTestComponent {
 
   /** Efecto: la visibilidad de cada malla sigue al estado oculto/aislado de su pieza. */
   private applyVisibility(): void {
-    this.modelVersion();
+    const model = this.loadedModel();
     const hidden = this.hiddenParts();
     const isolated = this.isolatedPart();
     const partIds = this.partIds();
-    const model = this.engineService.getCurrentModel();
     if (!model) return;
 
     // Se decide por malla (su pieza más cercana), así una pieza anidada dentro de
@@ -433,9 +458,11 @@ export class Model3dTestComponent {
   private applyHoverOutline(): void {
     const hovered = this.hoveredPart();
     const selected = this.selectedPart();
+    const model = this.loadedModel();
     if (!this.hoverOutline) return;
 
-    const object = hovered && hovered !== selected ? this.engineService.findPart(hovered) : null;
+    const object =
+      model && hovered && hovered !== selected ? this.engineService.findPart(hovered) : null;
     this.hoverOutline.pass.selectedObjects = object ? [object] : [];
   }
 
@@ -452,6 +479,12 @@ export class Model3dTestComponent {
   }
 
   // --- Despiece y cámara ---
+
+  /** Efecto: las piezas se separan o se montan según `isDivided`. */
+  private applyExplosion(): void {
+    const divided = this.isDivided();
+    if (untracked(this.loadedModel)) this.engineService.setExploded(divided);
+  }
 
   private zoomBy(factor: number): void {
     const limits = this.distanceLimits;
@@ -483,14 +516,6 @@ export class Model3dTestComponent {
   private resetModes(): void {
     this.dragManagerService.setMoveMode(false);
     this.indicatorService.clearMode();
-  }
-
-  /** Restablecer y cambiar de corte vuelven a mostrar todo y montan las piezas. */
-  private resetPageState(): void {
-    this.hiddenParts.set(new Set());
-    this.isolatedPart.set(null);
-    this.hoveredPart.set(null);
-    this.isDivided.set(false);
   }
 
   private cancelHoverFrame(): void {
