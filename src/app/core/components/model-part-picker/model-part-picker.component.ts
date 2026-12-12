@@ -1,18 +1,4 @@
-import {
-  afterNextRender,
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  ElementRef,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { EngineService } from '@core/three-engine/engine.service';
-import { SelectionService } from '@core/three-engine/selection.service';
+import { Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import {
   CLICK_TOLERANCE_PX,
   eyePartLabelKey,
@@ -21,14 +7,26 @@ import {
   type ModelType,
   SELECTABLE_EYE_PARTS,
 } from '@core/three-engine/three-engine.model';
+import { injectModel } from '@core/three-viewer/inject-model';
+import { ModelSceneComponent } from '@core/three-viewer/model-scene.component';
+import {
+  arrangeParts,
+  CAMERA_FOV,
+  type CameraCommand,
+  findPart,
+  meshesOf,
+  orbitView,
+} from '@core/three-viewer/model.util';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { type NgtThreeEvent } from 'angular-three';
+import { NgtCanvas, NgtCanvasContent } from 'angular-three/dom';
 import { IconComponent } from '../icon/icon.component';
 import { getPartCandidates, type PartCandidate, pickVisiblePart } from './model-part-picker.util';
 
 interface PickerView {
   /** Giro de la cámara (grados) alrededor del eje vertical respecto a la vista frontal. */
   azimuth: number;
-  /** Distancia relativa a la vista ajustada al cargar el modelo. */
+  /** Distancia relativa a la vista ajustada al modelo. */
   distance: number;
 }
 
@@ -61,19 +59,14 @@ interface HoverHint {
  * piezas superpuestas y en la lista alternativa) solo se muestran con `showPartNames`:
  * en una pregunta de identificar una estructura, revelarían la respuesta.
  *
- * Se crea una instancia por pregunta: el modelo se carga una sola vez al iniciarse.
+ * Se crea una instancia por pregunta, con su propia copia del modelo.
  */
 @Component({
   selector: 'app-model-part-picker',
   templateUrl: './model-part-picker.component.html',
-  imports: [TranslocoPipe, IconComponent],
+  imports: [TranslocoPipe, IconComponent, NgtCanvas, NgtCanvasContent, ModelSceneComponent],
 })
 export class ModelPartPickerComponent {
-  private readonly engineService = inject(EngineService);
-  private readonly selectionService = inject(SelectionService);
-
-  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-
   readonly modelType = input.required<ModelType>();
   readonly selectedPart = input<string | null>(null);
   readonly disabled = input(false);
@@ -83,14 +76,24 @@ export class ModelPartPickerComponent {
 
   readonly partSelected = output<EyePart>();
 
-  protected readonly isLoading = signal(true);
-  protected readonly isReady = signal(false);
+  protected readonly viewer = injectModel(() => this.modelType());
+  protected readonly cameraOptions = { fov: CAMERA_FOV };
+  protected readonly isUnsupported = signal(!document.createElement('canvas').getContext('webgl2'));
   protected readonly isExploded = signal(false);
-  protected readonly canExplode = signal(false);
+  /** Cambia al restablecer la vista: devuelve las piezas a su sitio. */
+  private readonly resetCount = signal(0);
+  protected readonly command = signal<CameraCommand | null>(null);
   /** Piezas superpuestas en el último punto pulsado (solo si hay más de una). */
   protected readonly candidates = signal<readonly PartCandidate[]>([]);
   protected readonly hoverHint = signal<HoverHint | null>(null);
 
+  protected readonly view = computed(() => this.viewFor(ASSEMBLED_VIEW[this.modelType()]));
+  /** Mallas resaltadas: siguen a la respuesta (también al volver a la pregunta). */
+  protected readonly selection = computed(() => {
+    const model = this.viewer.model();
+    const part = this.selectedPart();
+    return meshesOf(model && part ? findPart(model, part) : null);
+  });
   protected readonly selectableParts = computed(() => SELECTABLE_EYE_PARTS[this.modelType()]);
   protected readonly selectedLabelKey = computed(() => {
     const part = this.selectedPart();
@@ -102,55 +105,24 @@ export class ModelPartPickerComponent {
     () => this.candidates().findIndex(({ part }) => part === this.selectedPart()) + 1,
   );
 
-  private pointerDown: { x: number; y: number } | null = null;
-  private hoverFrame: number | null = null;
-
   constructor() {
-    const destroyRef = inject(DestroyRef);
-
-    afterNextRender(() => {
-      this.engineService.init(this.canvasRef().nativeElement);
-      this.selectionService.setOutlinePass(this.engineService.getOutlinePass());
-      this.engineService.loadModel(this.modelType(), () => {
-        const view = ASSEMBLED_VIEW[this.modelType()];
-        this.engineService.setInitialView(view.azimuth, view.distance);
-        this.canExplode.set(this.engineService.hasExplodableParts());
-        this.isLoading.set(false);
-        this.isReady.set(true);
-      });
-    });
-
-    destroyRef.onDestroy(() => {
-      this.cancelHover();
-      this.selectionService.clearSelection();
-      this.engineService.dispose();
-    });
-
-    // Sincroniza el resaltado del modelo con la respuesta (también al volver a la pregunta).
     effect(() => {
-      if (!this.isReady()) return;
-      const part = this.selectedPart();
-      this.selectionService.setSelectedObject(part ? this.engineService.findPart(part) : null);
+      const model = this.viewer.model();
+      const exploded = this.isExploded();
+      this.resetCount();
+      if (model) arrangeParts(model, untracked(this.viewer.offsets), exploded);
     });
   }
 
-  protected onPointerDown(event: PointerEvent): void {
-    this.pointerDown = { x: event.clientX, y: event.clientY };
-    this.cancelHover();
-  }
-
-  protected onCanvasClick(event: MouseEvent): void {
-    const start = this.pointerDown;
-    this.pointerDown = null;
+  protected onPicked(event: NgtThreeEvent<MouseEvent>): void {
+    event.stopPropagation();
     this.hoverHint.set(null);
-    if (this.disabled() || !this.isReady()) return;
+    // Si se ha girado el modelo, no se ha seleccionado.
+    if (this.disabled() || event.delta > CLICK_TOLERANCE_PX) return;
 
-    const moved = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) : 0;
-    if (moved > CLICK_TOLERANCE_PX) return; // Ha girado el modelo, no ha seleccionado.
-
-    const candidates = this.candidatesAt(event);
+    const candidates = getPartCandidates(event.intersections, this.selectableParts());
     const part = pickVisiblePart(candidates);
-    // Clic en el fondo o en una pieza no evaluable: se mantiene la respuesta previa.
+    // Clic en una pieza no evaluable: se mantiene la respuesta previa.
     if (!part) return;
 
     this.candidates.set(candidates.length > 1 ? candidates : []);
@@ -161,23 +133,20 @@ export class ModelPartPickerComponent {
    * Con ratón, detecta si el cursor está sobre una pieza seleccionable (cambia el
    * cursor) y, si se permiten los nombres, muestra el de la pieza junto a él.
    */
-  protected onPointerMove(event: PointerEvent): void {
-    if (event.pointerType !== 'mouse' || event.buttons !== 0 || this.disabled()) {
+  protected onPointed(event: NgtThreeEvent<PointerEvent> | null): void {
+    const pointer = event?.nativeEvent;
+    if (!event || pointer?.pointerType !== 'mouse' || pointer.buttons || this.disabled()) {
       this.hoverHint.set(null);
       return;
     }
-    if (!this.isReady() || this.hoverFrame !== null) return;
-
-    const { clientX, clientY, offsetX, offsetY } = event;
-    this.hoverFrame = requestAnimationFrame(() => {
-      this.hoverFrame = null;
-      const part = pickVisiblePart(this.candidatesAt({ clientX, clientY } as MouseEvent));
-      this.hoverHint.set(part ? { labelKey: eyePartLabelKey(part), x: offsetX, y: offsetY } : null);
-    });
+    const part = pickVisiblePart(getPartCandidates(event.intersections, this.selectableParts()));
+    this.hoverHint.set(
+      part ? { labelKey: eyePartLabelKey(part), x: pointer.offsetX, y: pointer.offsetY } : null,
+    );
   }
 
   protected onPointerLeave(): void {
-    this.cancelHover();
+    this.hoverHint.set(null);
   }
 
   protected chooseCandidate(part: EyePart): void {
@@ -198,34 +167,21 @@ export class ModelPartPickerComponent {
   }
 
   protected toggleExplosion(): void {
-    const exploded = this.engineService.toggleExplosion();
-    const view = exploded ? EXPLODED_VIEW : ASSEMBLED_VIEW[this.modelType()];
-    this.engineService.animateCameraToView(view.azimuth, view.distance);
-    this.isExploded.set(exploded);
+    this.isExploded.update((exploded) => !exploded);
+    const view = this.viewFor(this.isExploded() ? EXPLODED_VIEW : ASSEMBLED_VIEW[this.modelType()]);
+    if (view) this.command.set({ type: 'view', view });
     this.candidates.set([]); // Las piezas cambian de sitio: la lista anterior ya no aplica.
   }
 
   protected resetView(): void {
-    this.engineService.resetModel();
     this.isExploded.set(false);
+    this.resetCount.update((count) => count + 1);
+    this.command.set({ type: 'reset' });
     this.candidates.set([]);
   }
 
-  private cancelHover(): void {
-    if (this.hoverFrame !== null) cancelAnimationFrame(this.hoverFrame);
-    this.hoverFrame = null;
-    this.hoverHint.set(null);
-  }
-
-  private candidatesAt(event: MouseEvent): PartCandidate[] {
-    const model = this.engineService.getCurrentModel();
-    if (!model) return [];
-    const intersections = this.selectionService.intersect(
-      event,
-      this.engineService.getCamera(),
-      model,
-      this.engineService.getDomElement(),
-    );
-    return getPartCandidates(intersections, this.selectableParts());
+  private viewFor({ azimuth, distance }: PickerView) {
+    const fit = this.viewer.fit();
+    return fit ? orbitView(fit, azimuth, distance) : null;
   }
 }

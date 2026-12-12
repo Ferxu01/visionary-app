@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ownAssignmentGuard, ownStudentGuard } from '@core/guards/ownership.guard';
 import { permissionGuard } from '@core/guards/permission.guard';
+import { provideNgtRenderer } from 'angular-three/dom';
 
 export const routes: Routes = [
   {
@@ -41,6 +42,8 @@ export const routes: Routes = [
       },
       {
         path: 'take',
+        // Las preguntas 3D usan angular-three.
+        providers: [provideNgtRenderer()],
         loadChildren: () => import('./test-mode/test-mode.routes').then((m) => m.TEST_TAKE_ROUTES),
       },
     ],

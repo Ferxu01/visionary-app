@@ -1,237 +1,342 @@
 import {
-  afterNextRender,
   Component,
   computed,
   DestroyRef,
-  ElementRef,
+  effect,
   inject,
+  linkedSignal,
   signal,
-  viewChild,
+  untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconComponent } from '@core/components/icon/icon.component';
 import { InstructionDetailModalComponent } from '@core/components/instruction-detail-modal/instruction-detail-modal.component';
 import { KeyboardIndicatorComponent } from '@core/components/keyboard-indicator/keyboard-indicator.component';
 import { KeyboardIndicatorService } from '@core/components/keyboard-indicator/keyboard-indicator.service';
 import { ModelInfoModalComponent } from '@core/components/model-info-modal/model-info-modal.component';
-import { SelectorComponent } from '@core/components/selector/selector.component';
-import { FocusPartCommand } from '@core/three-engine/commands/focus-part-command';
-import { ToggleMoveModeCommand } from '@core/three-engine/commands/toggle-move-mode-command';
-import { DragManagerService } from '@core/three-engine/drag-manager.service';
-import { EngineService } from '@core/three-engine/engine.service';
+import {
+  getPartCandidates,
+  pickVisiblePart,
+} from '@core/components/model-part-picker/model-part-picker.util';
 import { InputManagerService } from '@core/three-engine/input-manager.service';
-import { SelectionService } from '@core/three-engine/selection.service';
 import {
   CLICK_TOLERANCE_PX,
+  type EyePart,
   eyePartLabelKey,
   MODEL_TYPE_LABEL_KEYS,
   MODEL_TYPES,
-  ModelType,
-  ModelTypeElement,
-  normalizePartName,
+  type ModelType,
   SELECTABLE_EYE_PARTS,
 } from '@core/three-engine/three-engine.model';
+import { injectModel } from '@core/three-viewer/inject-model';
+import { ModelSceneComponent } from '@core/three-viewer/model-scene.component';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { type NgtThreeEvent } from 'angular-three';
+import { NgtCanvas, NgtCanvasContent } from 'angular-three/dom';
+import {
+  applyVisibility,
+  arrangeParts,
+  CAMERA_FOV,
+  type CameraCommand,
+  fadeOthers,
+  findPart,
+  isPartShown,
+  meshesOf,
+  toggleInSet,
+  ZOOM_STEP,
+} from '@core/three-viewer/model.util';
 
-/** Opción de la lista de piezas; el `id` vacío es «ninguna». */
-interface PartOption {
-  id: string;
-  name: string;
-}
+const DESKTOP_QUERY = '(min-width: 768px)';
 
-const NO_PART: PartOption = { id: '', name: 'VIEWER_NO_PART' };
-
+/** Visor 3D principal, hecho con angular-three. */
 @Component({
   selector: 'app-3d-model',
   templateUrl: './model-3d.component.html',
   host: { class: 'viewer' },
+  providers: [InputManagerService, KeyboardIndicatorService],
   imports: [
     TranslocoPipe,
-    ModelInfoModalComponent,
     IconComponent,
+    ModelInfoModalComponent,
     KeyboardIndicatorComponent,
     InstructionDetailModalComponent,
-    SelectorComponent,
+    NgtCanvas,
+    NgtCanvasContent,
+    ModelSceneComponent,
   ],
 })
 export class Model3dComponent {
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly engineService = inject(EngineService);
-  private readonly selectionService = inject(SelectionService);
-  private readonly inputManager = inject(InputManagerService);
-  private readonly dragManagerService = inject(DragManagerService);
   private readonly indicatorService = inject(KeyboardIndicatorService);
+  private readonly inputManager = inject(InputManagerService);
 
-  private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('myCanvas');
-
-  private readonly focusCommand = new FocusPartCommand(
-    this.selectionService,
-    this.engineService,
-    this.indicatorService,
-  );
-  private readonly moveCommand = new ToggleMoveModeCommand(
-    this.dragManagerService,
-    this.indicatorService,
-  );
-  private pointerDown: { x: number; y: number } | null = null;
-
-  protected readonly selectedPartId = signal<string | null>(null);
-  protected readonly isModalVisible = computed(() => this.selectedPartId() !== null);
-  protected readonly selectedPartOption = computed(() =>
-    normalizePartName(this.selectedPartId() ?? ''),
-  );
-  protected readonly partOptions = signal<PartOption[]>([NO_PART]);
-
-  protected readonly isFocused = this.engineService.isFocused;
-  protected readonly isMoveMode = this.dragManagerService.moveMode;
-
-  protected readonly isDivided = signal(false);
-  protected readonly canExplode = signal(false);
-  protected readonly isLoading = signal(true);
-  /** Porcentaje descargado; `null` si el servidor no indica el tamaño. */
-  protected readonly loadProgress = signal<number | null>(null);
-  protected readonly hasLoadError = signal(false);
-  protected readonly isUnsupported = signal(false);
-
-  protected readonly selectedOption = signal<ModelType>('Sin Corte');
-  protected readonly options: ModelTypeElement[] = MODEL_TYPES.map((id) => ({
+  protected readonly cameraOptions = { fov: CAMERA_FOV };
+  protected readonly cuts = MODEL_TYPES.map((id) => ({
     id,
-    name: MODEL_TYPE_LABEL_KEYS[id],
+    labelKey: id === 'Sin Corte' ? 'VIEWER_CUT_WHOLE' : MODEL_TYPE_LABEL_KEYS[id],
+  }));
+  protected readonly isUnsupported = signal(!document.createElement('canvas').getContext('webgl2'));
+  /** En móvil el panel nace plegado como hoja inferior. */
+  protected readonly isPanelCollapsed = signal(
+    typeof window.matchMedia === 'function' && !window.matchMedia(DESKTOP_QUERY).matches,
+  );
+
+  // --- Estado de partida ---
+
+  protected readonly selectedCut = signal<ModelType>('Sin Corte');
+  private readonly resetCount = signal(0);
+  /** Cambia con el corte y con «restablecer»: el estado de la vista vuelve a su valor inicial. */
+  private readonly session = computed(() => ({
+    cut: this.selectedCut(),
+    reset: this.resetCount(),
   }));
 
+  // --- Modelo ---
+
+  private readonly viewer = injectModel(() => this.selectedCut());
+  protected readonly loader = this.viewer.loader;
+  protected readonly model = this.viewer.model;
+  protected readonly view = this.viewer.fit;
+  protected readonly maxOffset = this.viewer.maxOffset;
+  protected readonly canExplode = this.viewer.canExplode;
+  protected readonly parts = computed(() => {
+    const model = this.model();
+    if (!model) return [];
+    return SELECTABLE_EYE_PARTS[this.selectedCut()]
+      .filter((id) => findPart(model, id))
+      .map((id) => ({ id, labelKey: eyePartLabelKey(id) }));
+  });
+  private readonly partIds = computed(() => this.parts().map((part) => part.id));
+
+  // --- Estado de la vista ---
+
+  protected readonly selectedPart = linkedSignal<unknown, EyePart | null>({
+    source: this.session,
+    computation: () => null,
+  });
+  protected readonly hoveredPart = linkedSignal<unknown, EyePart | null>({
+    source: this.session,
+    computation: () => null,
+  });
+  private readonly focusedPart = linkedSignal<unknown, EyePart | null>({
+    source: this.session,
+    computation: () => null,
+  });
+  protected readonly isolatedPart = linkedSignal<unknown, EyePart | null>({
+    source: this.session,
+    computation: () => null,
+  });
+  protected readonly hiddenParts = linkedSignal<unknown, ReadonlySet<string>>({
+    source: this.session,
+    computation: () => new Set(),
+  });
+  protected readonly isDivided = linkedSignal({ source: this.session, computation: () => false });
+  protected readonly isMoveMode = linkedSignal({ source: this.session, computation: () => false });
+  protected readonly command = linkedSignal<unknown, CameraCommand | null>({
+    source: this.selectedCut,
+    computation: () => null,
+  });
+  /** Posición del puntero sobre el canvas; `null` si la pieza se señala desde la lista. */
+  private readonly pointer = signal<{ x: number; y: number } | null>(null);
+
+  protected readonly isFocused = computed(() => this.focusedPart() !== null);
+  protected readonly hasVisibilityChanges = computed(
+    () => this.hiddenParts().size > 0 || this.isolatedPart() !== null,
+  );
+  protected readonly pointerLabel = computed(() => {
+    const point = this.pointer();
+    const part = this.hoveredPart();
+    return point && part ? { ...point, labelKey: eyePartLabelKey(part) } : null;
+  });
+  protected readonly selection = computed(() => meshesOf(this.partObject(this.selectedPart())));
+  protected readonly hover = computed(() => {
+    const hovered = this.hoveredPart();
+    return meshesOf(this.partObject(hovered === this.selectedPart() ? null : hovered));
+  });
+  protected readonly draggable = computed(() =>
+    this.isMoveMode() ? this.partObject(this.selectedPart()) : null,
+  );
+
   constructor() {
-    afterNextRender(() => this.initViewer());
+    // Efectos sobre el modelo: solo dependen del estado que reflejan.
+    effect(() => {
+      const model = this.model();
+      const hidden = this.hiddenParts();
+      const isolated = this.isolatedPart();
+      if (model) applyVisibility(model, this.partIds(), hidden, isolated);
+    });
+    effect(() => {
+      const model = this.model();
+      const divided = this.isDivided();
+      // Restablecer también devuelve las piezas movidas a mano.
+      this.resetCount();
+      if (model) arrangeParts(model, untracked(this.viewer.offsets), divided);
+    });
+    effect(() => {
+      const model = this.model();
+      const focused = this.partObject(this.focusedPart());
+      if (model) fadeOthers(model, focused);
+    });
+    effect(() => {
+      if (this.isMoveMode()) this.indicatorService.setMode('G', 'MOVE_MODE');
+      else if (this.isFocused()) this.indicatorService.setMode('H', 'FOCUS_MODE');
+      else this.indicatorService.clearMode();
+    });
+
+    this.initKeyBindings();
   }
 
-  private initViewer(): void {
-    try {
-      this.engineService.init(this.canvasRef().nativeElement);
-    } catch (error) {
-      console.error('No se ha podido iniciar el visor 3D:', error);
-      this.isLoading.set(false);
-      this.isUnsupported.set(true);
+  protected isShown(partId: string): boolean {
+    return isPartShown(partId, this.hiddenParts(), this.isolatedPart());
+  }
+
+  // --- Canvas ---
+
+  protected onPointed(event: NgtThreeEvent<PointerEvent> | null): void {
+    // Mientras se arrastra (girar o mover) no cambia el hover.
+    if (event?.nativeEvent.buttons) return this.pointer.set(null);
+    this.pointer.set(event ? { x: event.nativeEvent.offsetX, y: event.nativeEvent.offsetY } : null);
+    this.hoveredPart.set(event ? this.partAt(event) : null);
+  }
+
+  protected onPicked(event: NgtThreeEvent<MouseEvent>): void {
+    event.stopPropagation();
+    // Si se ha arrastrado no cambia la selección.
+    if (event.delta > CLICK_TOLERANCE_PX) return;
+    this.selectedPart.set(this.partAt(event));
+  }
+
+  protected onOpened(event: NgtThreeEvent<MouseEvent>): void {
+    event.stopPropagation();
+    const part = this.partAt(event);
+    if (!part) return;
+    this.selectedPart.set(part);
+    this.focus(part);
+  }
+
+  protected onPointerLeave(): void {
+    this.pointer.set(null);
+    this.hoveredPart.set(null);
+  }
+
+  // --- Panel ---
+
+  protected onTogglePanel(): void {
+    this.isPanelCollapsed.update((collapsed) => !collapsed);
+  }
+
+  protected onCutChange(cut: ModelType): void {
+    if (cut === this.selectedCut()) {
+      if (this.loader.failed()) this.loader.reload();
       return;
     }
-
-    this.destroyRef.onDestroy(() => this.engineService.dispose());
-    this.selectionService.setOutlinePass(this.engineService.getOutlinePass());
-    this.loadModel();
-    this.dragManagerService.init(this.engineService.getDomElement());
-    this.initModelCommands();
-
-    this.selectionService.selectedObject$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((part) => this.selectedPartId.set(part ? part.name.toLowerCase().trim() : null));
-  }
-
-  protected onPointerDown(event: PointerEvent): void {
-    this.pointerDown = { x: event.clientX, y: event.clientY };
-  }
-
-  protected onCanvasClick(event: MouseEvent): void {
-    const start = this.pointerDown;
-    this.pointerDown = null;
-    // Si se ha arrastrado (girar la cámara o mover una pieza) no cambia la selección.
-    const moved = start ? Math.hypot(event.clientX - start.x, event.clientY - start.y) : 0;
-    if (moved > CLICK_TOLERANCE_PX) return;
-
-    this.selectionService.raycast(
-      event,
-      this.engineService.getCamera(),
-      this.engineService.getScene(),
-      this.engineService.getDomElement(),
-    );
-  }
-
-  protected onModalClosed(): void {
-    this.selectionService.clearSelection();
-  }
-
-  protected onPartChange(partId: string): void {
-    this.selectionService.setSelectedObject(partId ? this.engineService.findPart(partId) : null);
+    this.selectedCut.set(cut);
   }
 
   protected onReset(): void {
-    this.selectionService.clearSelection();
-    this.engineService.resetModel();
-    this.resetModes();
-    this.isDivided.set(false);
+    this.resetCount.update((count) => count + 1);
+    this.command.set({ type: 'reset' });
   }
 
   protected onToggleExplosion(): void {
-    this.isDivided.set(this.engineService.toggleExplosion());
+    this.isDivided.update((divided) => !divided);
+  }
+
+  protected onZoomIn(): void {
+    this.command.set({ type: 'zoom', factor: 1 / ZOOM_STEP });
+  }
+
+  protected onZoomOut(): void {
+    this.command.set({ type: 'zoom', factor: ZOOM_STEP });
   }
 
   protected onToggleFocus(): void {
-    if (!this.isFocused()) {
-      this.focusCommand.execute();
-      return;
-    }
-
-    this.engineService.resetFocus();
-    if (this.indicatorService.activeMode()?.key === 'H') this.indicatorService.clearMode();
+    const selected = this.selectedPart();
+    if (this.isFocused()) this.unfocus();
+    else if (selected) this.focus(selected);
   }
 
   protected onToggleMove(): void {
-    this.moveCommand.execute();
+    this.isMoveMode.update((active) => !active);
   }
 
-  protected onCutChange(option: ModelType): void {
-    this.selectedOption.set(option);
-    this.selectionService.clearSelection();
-    this.resetModes();
-    this.loadModel();
+  protected onSelectPart(partId: EyePart): void {
+    if (this.isShown(partId)) this.selectedPart.set(partId);
   }
 
-  /** Carga (o reintenta cargar) el modelo del corte elegido. */
-  protected loadModel(): void {
-    this.isLoading.set(true);
-    this.loadProgress.set(null);
-    this.hasLoadError.set(false);
-    this.isDivided.set(false);
-    this.partOptions.set([NO_PART]);
-    this.engineService.loadModel(
-      this.selectedOption(),
-      () => this.onModelLoaded(),
-      () => {
-        this.isLoading.set(false);
-        this.hasLoadError.set(true);
+  protected onPartHover(partId: EyePart | null): void {
+    this.pointer.set(null);
+    this.hoveredPart.set(partId && this.isShown(partId) ? partId : null);
+  }
+
+  protected onToggleIsolate(partId: EyePart): void {
+    this.isolatedPart.update((isolated) => (isolated === partId ? null : partId));
+    this.afterVisibilityChange();
+  }
+
+  protected onToggleHidden(partId: EyePart): void {
+    this.hiddenParts.update((hidden) => toggleInSet(hidden, partId));
+    this.afterVisibilityChange();
+  }
+
+  protected onShowAll(): void {
+    this.hiddenParts.set(new Set());
+    this.isolatedPart.set(null);
+  }
+
+  // --- Interno ---
+
+  private partObject(partId: EyePart | null) {
+    const model = this.model();
+    return model && partId ? findPart(model, partId) : null;
+  }
+
+  private partAt(event: NgtThreeEvent<MouseEvent>): EyePart | null {
+    return pickVisiblePart(getPartCandidates(event.intersections, this.partIds()));
+  }
+
+  private focus(partId: EyePart): void {
+    const object = this.partObject(partId);
+    if (!object) return;
+    this.focusedPart.set(partId);
+    this.command.set({ type: 'focus', object });
+  }
+
+  private unfocus(): void {
+    if (!this.isFocused()) return;
+    this.focusedPart.set(null);
+    this.command.set({ type: 'unfocus' });
+  }
+
+  /** Lo que deja de verse ya no puede estar seleccionado, señalado ni enfocado. */
+  private afterVisibilityChange(): void {
+    const selected = this.selectedPart();
+    if (selected && !this.isShown(selected)) {
+      this.selectedPart.set(null);
+      this.isMoveMode.set(false);
+      this.unfocus();
+    }
+    const hovered = this.hoveredPart();
+    if (hovered && !this.isShown(hovered)) this.hoveredPart.set(null);
+  }
+
+  private initKeyBindings(): void {
+    this.inputManager.registerKeyBinding('h', {
+      execute: () => {
+        const selected = this.selectedPart();
+        if (selected) this.focus(selected);
+        else this.unfocus();
       },
-      (percent) => this.loadProgress.set(percent),
-    );
-  }
-
-  private onModelLoaded(): void {
-    this.isLoading.set(false);
-    this.canExplode.set(this.engineService.hasExplodableParts());
-    const parts = SELECTABLE_EYE_PARTS[this.selectedOption()]
-      .filter((id) => this.engineService.findPart(id))
-      .map((id) => ({ id, name: eyePartLabelKey(id) }));
-    this.partOptions.set([NO_PART, ...parts]);
-  }
-
-  private resetModes(): void {
-    this.dragManagerService.setMoveMode(false);
-    this.indicatorService.clearMode();
-  }
-
-  /** Los atajos se retiran al salir para no actuar en otras páginas. */
-  private initModelCommands(): void {
-    this.inputManager.registerKeyBinding('h', this.focusCommand);
-    this.inputManager.registerKeyBinding('g', this.moveCommand);
+    });
+    this.inputManager.registerKeyBinding('g', { execute: () => this.onToggleMove() });
     this.inputManager.registerKeyBinding('escape', {
       execute: () => {
-        this.selectionService.clearSelection();
-        this.engineService.resetFocus();
-        this.resetModes();
+        this.selectedPart.set(null);
+        this.hoveredPart.set(null);
+        this.isMoveMode.set(false);
+        this.unfocus();
       },
     });
-
-    this.destroyRef.onDestroy(() => {
-      (['h', 'g', 'escape'] as const).forEach((key) => this.inputManager.unregisterKeyBinding(key));
-      // Los servicios son globales: sin esto, la selección y los modos seguirían al volver.
-      this.selectionService.clearSelection();
-      this.resetModes();
-    });
+    inject(DestroyRef).onDestroy(() =>
+      (['h', 'g', 'escape'] as const).forEach((key) => this.inputManager.unregisterKeyBinding(key)),
+    );
   }
 }

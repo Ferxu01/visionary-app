@@ -1,37 +1,59 @@
 <div class="part-picker" [class.part-picker--disabled]="disabled()">
   <div class="part-picker__stage">
-    <canvas
-      #canvas
-      class="part-picker__canvas"
-      [class.part-picker__canvas--over-part]="hoverHint()"
-      role="img"
-      [attr.aria-label]="'MODEL_PICKER_CANVAS_LABEL' | transloco"
-      [attr.aria-describedby]="describedBy()"
-      (pointerdown)="onPointerDown($event)"
-      (pointermove)="onPointerMove($event)"
-      (pointerleave)="onPointerLeave()"
-      (click)="onCanvasClick($event)"
-    ></canvas>
-
-    @if (showPartNames() && hoverHint(); as hint) {
-      <span
-        class="part-picker__hover"
-        aria-hidden="true"
-        [style.left.px]="hint.x"
-        [style.top.px]="hint.y"
-        >{{ hint.labelKey | transloco }}</span
+    @if (isUnsupported()) {
+      <div class="part-picker__loading" role="alert">{{ 'WEBGL_UNAVAILABLE' | transloco }}</div>
+    } @else {
+      <ngt-canvas
+        class="part-picker__canvas"
+        [class.part-picker__canvas--over-part]="hoverHint()"
+        role="img"
+        [attr.aria-label]="'MODEL_PICKER_CANVAS_LABEL' | transloco"
+        [attr.aria-describedby]="describedBy()"
+        [camera]="cameraOptions"
+        [flat]="true"
+        [linear]="true"
+        (pointerdown)="onPointerLeave()"
+        (pointerleave)="onPointerLeave()"
       >
-    }
+        <app-model-scene
+          *canvasContent
+          [model]="viewer.model()"
+          [view]="view()"
+          [selection]="selection()"
+          [command]="command()"
+          [maxOffset]="viewer.maxOffset()"
+          (pointed)="onPointed($event)"
+          (picked)="onPicked($event)"
+        />
+      </ngt-canvas>
 
-    @if (isLoading()) {
-      <div class="part-picker__loading" role="status">
-        <span class="part-picker__spinner" aria-hidden="true"></span>
-        {{ 'LOADING_MODEL' | transloco }}
-      </div>
+      @if (showPartNames() && hoverHint(); as hint) {
+        <span
+          class="part-picker__hover"
+          aria-hidden="true"
+          [style.left.px]="hint.x"
+          [style.top.px]="hint.y"
+          >{{ hint.labelKey | transloco }}</span
+        >
+      }
+
+      @if (viewer.loader.failed()) {
+        <div class="part-picker__loading" role="alert">
+          {{ 'MODEL_LOAD_ERROR' | transloco }}
+          <button type="button" class="part-picker__tool" (click)="viewer.loader.reload()">
+            {{ 'RETRY' | transloco }}
+          </button>
+        </div>
+      } @else if (!viewer.model()) {
+        <div class="part-picker__loading" role="status">
+          <span class="part-picker__spinner" aria-hidden="true"></span>
+          {{ 'LOADING_MODEL' | transloco }}
+        </div>
+      }
     }
 
     <div class="part-picker__toolbar">
-      @if (canExplode()) {
+      @if (viewer.canExplode()) {
         <button
           type="button"
           class="part-picker__tool"
@@ -50,7 +72,7 @@
         class="part-picker__tool"
         [title]="'RESET_VIEW' | transloco"
         [attr.aria-label]="'RESET_VIEW' | transloco"
-        [disabled]="!isReady()"
+        [disabled]="!viewer.model()"
         (click)="resetView()"
       >
         <app-icon name="reset" />
@@ -116,7 +138,7 @@
     </p>
     <p class="part-picker__help">
       {{ 'MODEL_PICKER_CONTROLS' | transloco }}
-      @if (canExplode()) {
+      @if (viewer.canExplode()) {
         · {{ 'MODEL_PICKER_EXPLODE_HINT' | transloco }}
       }
     </p>

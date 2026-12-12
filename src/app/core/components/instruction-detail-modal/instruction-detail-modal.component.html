@@ -36,10 +36,7 @@
             <div class="instruction-card__info">
               <h3 class="instruction-card__title">{{ item.labelKey | transloco }}</h3>
               <p class="instruction-card__desc">
-                {{
-                  descriptionOverrides()[item.labelKey] ?? item.descriptionKey ?? 'DEFAULT_DESC'
-                    | transloco
-                }}
+                {{ item.descriptionKey ?? 'DEFAULT_DESC' | transloco }}
               </p>
             </div>
           </div>

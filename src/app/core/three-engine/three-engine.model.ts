@@ -20,10 +20,6 @@ export type EyePart =
   | 'humoracuoso';
 
 export type ModelType = 'Sin Corte' | 'Sagital' | 'Frontal';
-export interface ModelTypeElement {
-  id: ModelType;
-  name: string;
-}
 
 type BaseRoute = 'assets/models/';
 export type ModelRoute =
@@ -130,4 +126,3 @@ export const CLICK_TOLERANCE_PX = 6;
 
 export const ANIMATION_DURATION = 1.2;
 export const ANIMATION_EASE = 'power2.out';
-export const OUTLINE_VISIBLE_COLOR_RGB = '#ff0000';

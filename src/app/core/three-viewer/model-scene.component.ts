@@ -16,7 +16,7 @@ import { extend, injectStore, NgtArgs, objectEvents, type NgtThreeEvent } from '
 import { NgtpEffectComposer, NgtpOutline } from 'angular-three-postprocessing';
 import { NgtsOrbitControls } from 'angular-three-soba/controls';
 import gsap from 'gsap';
-import { BlendFunction } from 'postprocessing';
+import { BlendFunction, OverrideMaterialManager } from 'postprocessing';
 import {
   AmbientLight,
   Box3,
@@ -38,7 +38,7 @@ import {
   computeDistanceLimits,
   type DistanceLimits,
   zoomDistance,
-} from './model-3d-ngt.util';
+} from './model.util';
 
 extend({ AmbientLight, DirectionalLight, Group });
 
@@ -50,26 +50,30 @@ const SELECTION_COLOR = 0xff0000;
  */
 const HOVER_COLOR = new Color().setHex(0xa855f7, LinearSRGBColorSpace).getHex();
 
+// La máscara del contorno respeta las dos caras de cada material: sin esto, una pieza
+// vista por su corte se queda sin contorno.
+OverrideMaterialManager.workaroundEnabled = true;
+
 /**
  * Contenido del canvas: luces, modelo, controles de órbita y los dos contornos.
  * Ejecuta las órdenes de cámara y el arrastre de piezas, que necesitan el canvas.
  */
 @Component({
-  selector: 'app-model-3d-ngt-scene',
-  templateUrl: './model-3d-ngt-scene.component.html',
+  selector: 'app-model-scene',
+  templateUrl: './model-scene.component.html',
   imports: [NgtArgs, NgtsOrbitControls, NgtpEffectComposer, NgtpOutline],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
-export class Model3dNgtSceneComponent {
+export class ModelSceneComponent {
   readonly model = input.required<Object3D | null>();
   readonly view = input.required<CameraView | null>();
   readonly selection = input.required<Mesh[]>();
-  readonly hover = input.required<Mesh[]>();
-  readonly command = input.required<CameraCommand | null>();
+  readonly hover = input<Mesh[]>([]);
+  readonly command = input<CameraCommand | null>(null);
   /** Pieza que se desplaza al arrastrar (modo mover); `null` si no está activo. */
-  readonly draggable = input.required<Object3D | null>();
+  readonly draggable = input<Object3D | null>(null);
   /** Mayor desplazamiento del despiece, para que quepa al alejar. */
-  readonly maxOffset = input.required<number>();
+  readonly maxOffset = input(0);
 
   readonly pointed = output<NgtThreeEvent<PointerEvent> | null>();
   readonly picked = output<NgtThreeEvent<MouseEvent>>();
@@ -164,6 +168,10 @@ export class Model3dNgtSceneComponent {
       case 'reset':
         this.beforeFocus = null;
         this.moveCamera(new Vector3(...view.position), new Vector3(...view.target));
+        break;
+      case 'view':
+        this.beforeFocus = null;
+        this.moveCamera(new Vector3(...command.view.position), new Vector3(...command.view.target));
         break;
       case 'zoom': {
         const offset = camera.position.clone().sub(controls.target);

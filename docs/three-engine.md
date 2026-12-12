@@ -1,11 +1,15 @@
-# Motor 3D de librería Three.JS
+# Visor 3D con angular-three
 
-## Servicios
+## Piezas compartidas (`core/three-viewer`)
 
-- **`EngineService`**: escena de Three.js, cámara, renderer, OrbitControls y EffectComposer con un `OutlinePass` para el resaltado. `loadModel(tipoDeCorte, onLoad, onError)` carga los GLB de `public/assets/models/` y **pasa a minúsculas los nombres de las mallas** al cargarlos, así que cualquier referencia a una malla (configs, selección, fichas) debe ir en minúsculas. Anima explosión, reinicio y foco con GSAP.
-- **`SelectionService`**: selección y resaltado de partes.
-- **`DragManagerService`**: arrastre de piezas.
-- **`InputManagerService`**: entrada de teclado y registro de atajos (`registerKeyBinding`).
+- **`injectModel(corte)`**: carga el GLB del corte y devuelve su copia del modelo, la vista que lo encuadra y su despiece. Libera los materiales de la copia; geometrías y texturas quedan en la caché del cargador.
+- **`MODEL_LOADER`**: token que envuelve `gltfResource` y `progress()`. En los tests se sustituye, porque no hay WebGL.
+- **`ModelSceneComponent`**: contenido del `<ngt-canvas>`: luces, modelo, controles de órbita y contornos. Recibe órdenes de cámara (`CameraCommand`) y emite los eventos de puntero sobre el modelo.
+- **`model.util.ts`**: funciones sobre el modelo (copia, despiece, atenuado, visibilidad, encuadre y límites de zoom).
+
+Los nombres de las mallas se comparan con `normalizePartName`, así que las configuraciones van en minúsculas.
+
+Quien use `<ngt-canvas>` necesita `provideNgtRenderer()` en los `providers` de su ruta.
 
 ## Modelos y configuración
 
@@ -17,9 +21,9 @@
 
 Para añadir un modelo: GLB en `public/assets/models/`, entrada en `MODEL_PATHS`/`ModelType` y su `EXPLOSION_CONFIGS`.
 
-## Patrón Command
+## Atajos de teclado
 
-Las acciones del visor viven en `commands/*.ts` e implementan:
+`InputManagerService.registerKeyBinding` asocia una tecla a un objeto que implementa:
 
 ```ts
 interface Command {
@@ -28,5 +32,4 @@ interface Command {
 }
 ```
 
-- Son clases normales, **no inyectables**: se construyen pasando los servicios que necesitan.
-- `Model3dComponent` las asocia a teclas mediante `InputManagerService.registerKeyBinding`.
+`Model3dComponent` registra H, G y Escape, y los retira al salir.

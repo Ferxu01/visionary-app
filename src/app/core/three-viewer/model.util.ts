@@ -19,6 +19,7 @@ export type CameraCommand =
   | { readonly type: 'focus'; readonly object: THREE.Object3D }
   | { readonly type: 'unfocus' }
   | { readonly type: 'reset' }
+  | { readonly type: 'view'; readonly view: CameraView }
   | { readonly type: 'zoom'; readonly factor: number };
 
 export const CAMERA_FOV = 75;
@@ -113,7 +114,7 @@ export function applyVisibility(
   }
 }
 
-/** Vista que encuadra el modelo entero, la misma que calcula `EngineService`. */
+/** Vista que encuadra el modelo entero, y un poco desde arriba. */
 export function fitView(model: THREE.Object3D): CameraView {
   const box = new THREE.Box3().setFromObject(model);
   const center = box.getCenter(new THREE.Vector3());
@@ -126,6 +127,24 @@ export function fitView(model: THREE.Object3D): CameraView {
     target: [center.x, center.y, center.z],
     radius: box.getBoundingSphere(new THREE.Sphere()).radius,
   };
+}
+
+/**
+ * La misma vista girada `azimuthDegrees` alrededor del eje vertical y a
+ * `distanceFactor` veces su distancia al modelo.
+ */
+export function orbitView(
+  view: CameraView,
+  azimuthDegrees: number,
+  distanceFactor = 1,
+): CameraView {
+  const target = new THREE.Vector3(...view.target);
+  const position = new THREE.Vector3(...view.position)
+    .sub(target)
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(azimuthDegrees))
+    .multiplyScalar(distanceFactor)
+    .add(target);
+  return { ...view, position: position.toArray() };
 }
 
 /** Objeto del modelo que representa la pieza; de padres a hijos, para tomar su grupo. */

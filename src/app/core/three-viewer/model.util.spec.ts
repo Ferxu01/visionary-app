@@ -8,13 +8,14 @@ import {
   findPart,
   fitView,
   meshesOf,
+  orbitView,
   computeDistanceLimits,
   isPartShown,
   toggleInSet,
   zoomDistance,
-} from './model-3d-ngt.util';
+} from './model.util';
 
-describe('model-3d-ngt utils', () => {
+describe('viewer model utils', () => {
   const mesh = (name: string) => {
     const result = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial());
     result.name = name;
@@ -80,7 +81,7 @@ describe('model-3d-ngt utils', () => {
   });
 });
 
-describe('model-3d-ngt view utils', () => {
+describe('viewer view utils', () => {
   describe('distance limits', () => {
     it('lets the camera get close to the model without going through it', () => {
       const limits = computeDistanceLimits(2, 10);
@@ -117,5 +118,14 @@ describe('model-3d-ngt view utils', () => {
       expect([...toggleInSet(ids, 'iris')]).toEqual([]);
       expect([...ids]).toEqual(['iris']);
     });
+  });
+
+  it('orbits the fitted view around the vertical axis', () => {
+    const view = orbitView({ position: [1, 2, 5], target: [1, 2, 1], radius: 3 }, 90, 0.5);
+
+    expect(view.position[0]).toBeCloseTo(3);
+    expect(view.position[1]).toBeCloseTo(2);
+    expect(view.position[2]).toBeCloseTo(1);
+    expect(view.target).toEqual([1, 2, 1]);
   });
 });

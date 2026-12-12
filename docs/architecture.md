@@ -2,17 +2,18 @@
 
 ## Estructura de `src/app`
 
-| Carpeta              | Contenido                                                             |
-| -------------------- | --------------------------------------------------------------------- |
-| `core/components/`   | Componentes compartidos (table, paginator, modal, notice, stepper, …) |
-| `core/directives/`   | Directivas (`*appCan`)                                                |
-| `core/guards/`       | `permissionGuard`, `confirmLeaveGuard`                                |
-| `core/models/`       | Interfaces y tipos (`http.model.ts`, `role.model.ts`, …)              |
-| `core/services/`     | Estado, servicios de entidad, `facade/`, `mocks/`, `roles/`           |
-| `core/three-engine/` | Motor 3D → ver [three-engine.md](three-engine.md)                     |
-| `core/utils/`        | Utilidades compartidas (`pagination.util.ts`, `paged-list.ts`)        |
-| `layout/`            | `LayoutComponent`, `navigation/`, `sidebar/`                          |
-| `pages/`             | `model-3d`, `groups`, `tests`, `profile`, `subscriptions`             |
+| Carpeta              | Contenido                                                                 |
+| -------------------- | ------------------------------------------------------------------------- |
+| `core/components/`   | Componentes compartidos (table, paginator, modal, notice, stepper, …)     |
+| `core/directives/`   | Directivas (`*appCan`)                                                    |
+| `core/guards/`       | `permissionGuard`, `confirmLeaveGuard`                                    |
+| `core/models/`       | Interfaces y tipos (`http.model.ts`, `role.model.ts`, …)                  |
+| `core/services/`     | Estado, servicios de entidad, `facade/`, `mocks/`, `roles/`               |
+| `core/three-engine/` | Datos de los modelos 3D y atajos → ver [three-engine.md](three-engine.md) |
+| `core/three-viewer/` | Visor 3D con angular-three → ver [three-engine.md](three-engine.md)       |
+| `core/utils/`        | Utilidades compartidas (`pagination.util.ts`, `paged-list.ts`)            |
+| `layout/`            | `LayoutComponent`, `navigation/`, `sidebar/`                              |
+| `pages/`             | `model-3d`, `groups`, `tests`, `profile`, `subscriptions`                 |
 
 ## Enrutado
 
@@ -116,8 +117,9 @@ Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `
 
 ## Visor 3D (`pages/model-3d`)
 
-- Se carga bajo demanda. Muestra el estado de carga y, si falla, un botón para reintentar. El corte elegido decide el modelo y su despiece (`EngineService.loadModel`); una carga que ya no es la última se descarta.
-- Un gesto de arrastre no cambia la selección. Al salir del visor se limpian la selección, el modo mover y el indicador.
+- Se carga bajo demanda con `model-3d.routes.ts`, que registra `provideNgtRenderer()` (el renderer de angular-three). Muestra el estado de carga y, si falla, un botón para reintentar. El corte elegido decide el modelo y su despiece.
+- Panel lateral (hoja inferior en móvil): corte, despiece, zoom, enfocar (H), mover (G) y lista de piezas, que se pueden aislar y ocultar. El doble clic enfoca una pieza.
+- El estado de la vista son señales del componente; `linkedSignal` lo reinicia al cambiar de corte o restablecer. Un gesto de arrastre no cambia la selección; en modo mover, arrastrar desplaza la pieza seleccionada.
 - **Fichas anatómicas** (`EyeInfoService`): una por parte, con los textos en `public/i18n` (`EYE_INFO_*`, `PATHOLOGY_*`). Son un **borrador pendiente de revisión por un especialista**, y así se indica en la ficha y en el PDF. Las imágenes son de prueba, enlazadas desde Wikimedia Commons (`upload.wikimedia.org` y `thumb.wikimedia.org`, permitidos en la CSP): Al pulsar una se abre a pantalla completa (`<dialog>`) con el archivo original. Cada una declara en `eye-images.ts` su autor, licencia y página de origen, que se muestran bajo la imagen y se incluyen en el `creditos.txt` del ZIP: al cambiar una imagen hay que actualizar esos datos.
 - Los menús de corte, tema e idioma (`DropdownComponent`) se recorren con Tab y se cierran con Escape o al salir el foco.
 
@@ -133,7 +135,7 @@ Todos los formularios usan Signal Forms (`@angular/forms/signals`); no se usan `
 ## Realización de tests (`pages/tests/test-mode`)
 
 - **Configuración del test** (`Test`): `date` es la fecha límite (fin del día; vacía = sin límite, ver `getTestDeadline`/`isTestExpired`), `timeLimitMinutes` el tiempo máximo por intento (`null` = sin límite) y `showCorrectAnswers` si el alumno ve las respuestas correctas al terminar. Los intentos son ilimitados hasta la fecha límite.
-- **Preguntas 3D** (`QuestionType.MODEL_SELECTION`): `rightAnswer` es el id de la parte (`EyePart`) y `modelType` el corte en el que se responde. Las partes seleccionables de cada corte están en `SELECTABLE_EYE_PARTS` y su nombre se traduce con `eyePartLabelKey()` (`EYE_PART_*`). El alumno responde en `ModelPartPickerComponent` (`core/components/model-part-picker`), que reutiliza `EngineService`/`SelectionService` e incluye una lista alternativa accesible. Al pulsar, se calculan todas las piezas bajo el puntero (`model-part-picker.util.ts`): se elige la primera opaca (las transparentes, como la córnea o los humores, no roban el clic) y, si hay varias superpuestas, se ofrecen como botones para cambiar. Permite separar las piezas (vista frontal) y restablecer la vista; el corte sagital arranca de lado para ver la sección. En práctica, la pieza 3D se confirma con «Comprobar respuesta» antes de corregirla. `showPartNames` (opción del profesor, desactivada por defecto) decide si se muestran los nombres de las estructuras mientras se responde: al pasar el ratón, en la pieza elegida, en las piezas superpuestas (sin nombres se recorren con «Seleccionar la siguiente») y en la lista alternativa. El visor de preguntas usa fondo oscuro, como el principal; ambos comparten la iluminación de `EngineService.setupLights`.
+- **Preguntas 3D** (`QuestionType.MODEL_SELECTION`): `rightAnswer` es el id de la parte (`EyePart`) y `modelType` el corte en el que se responde. Las partes seleccionables de cada corte están en `SELECTABLE_EYE_PARTS` y su nombre se traduce con `eyePartLabelKey()` (`EYE_PART_*`). El alumno responde en `ModelPartPickerComponent` (`core/components/model-part-picker`), que usa el visor compartido de `core/three-viewer` (su ruta `tests/take` registra `provideNgtRenderer()`) e incluye una lista alternativa accesible. Al pulsar, se calculan todas las piezas bajo el puntero (`model-part-picker.util.ts`): se elige la primera opaca (las transparentes, como la córnea o los humores, no roban el clic) y, si hay varias superpuestas, se ofrecen como botones para cambiar. Permite separar las piezas (vista frontal) y restablecer la vista; el corte sagital arranca de lado para ver la sección. En práctica, la pieza 3D se confirma con «Comprobar respuesta» antes de corregirla. `showPartNames` (opción del profesor, desactivada por defecto) decide si se muestran los nombres de las estructuras mientras se responde: al pasar el ratón, en la pieza elegida, en las piezas superpuestas (sin nombres se recorren con «Seleccionar la siguiente») y en la lista alternativa. El visor de preguntas usa fondo oscuro, como el principal; ambos comparten la escena `ModelSceneComponent`.
 - **Flujo**: `test-formatter.util` convierte `Question` en `ProcessedQuestion` (opciones barajadas o modelo 3D); `TestRunnerComponent` gestiona el intento (navegador de preguntas, marcado para revisar, cronómetro con entrega automática, revisión previa y atajos A–D/1–4 y ←/→) y lo usan tanto `test-exam` como `test-practice`; `test-scoring.util` calcula la nota; `TestResultsComponent` muestra el resultado y la revisión.
 - **Práctica**: corrige cada pregunta al momento y no se registra.
 - **Plazo y práctica**: al llegar la fecha límite se entrega el intento en curso (la cuenta atrás aparece en la última hora si no hay tiempo máximo) y no se registran intentos empezados después. La práctica excluye las preguntas de los exámenes asignados al usuario hasta que vencen y tienen la revisión activada.

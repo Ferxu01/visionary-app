@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, viewChild } from '@angular/core';
+import { Component, ElementRef, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IconComponent } from '../icon/icon.component';
 
@@ -15,9 +15,6 @@ interface InstructionItem {
 })
 export class InstructionDetailModalComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
-
-  /** Descripciones que sustituyen a las de por defecto, por `labelKey`. */
-  readonly descriptionOverrides = input<Partial<Record<string, string>>>({});
 
   protected readonly instructions: InstructionItem[] = [
     {

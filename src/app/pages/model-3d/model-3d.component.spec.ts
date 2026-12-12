@@ -1,87 +1,128 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DragManagerService } from '@core/three-engine/drag-manager.service';
-import { EngineService } from '@core/three-engine/engine.service';
+import { MODEL_LOADER } from '@core/three-viewer/model-loader';
+import { ModelSceneComponent } from '@core/three-viewer/model-scene.component';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { NgtCanvas, NgtCanvasContent } from 'angular-three/dom';
 import * as THREE from 'three';
 import { Model3dComponent } from './model-3d.component';
 
 describe('Model3dComponent', () => {
-  const part = new THREE.Object3D();
-  part.name = 'iris';
+  const mesh = (name: string) => {
+    const result = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    result.name = name;
+    return result;
+  };
 
-  const createEngine = () => ({
-    isFocused: signal(false),
-    init: vi.fn(),
-    dispose: vi.fn(),
-    getOutlinePass: () => ({ selectedObjects: [] }),
-    getDomElement: () => document.createElement('canvas'),
-    loadModel: vi.fn<(type: string, onLoad: () => void, onError: () => void) => void>(
-      (_type, onLoad) => onLoad(),
-    ),
-    findPart: (id: string) => (id === 'iris' ? part : null),
-    hasExplodableParts: () => true,
-  });
+  afterEach(() => vi.restoreAllMocks());
 
-  async function render(engine = createEngine()) {
+  async function render({ webgl = true, failed = false } = {}) {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      (webgl ? {} : null) as never,
+    );
+    const source = new THREE.Group().add(mesh('cornea'), mesh('iris'), mesh('ojo'));
+    const loader = {
+      scene: signal<THREE.Object3D | null>(failed ? null : source),
+      failed: signal(failed),
+      percent: () => 0,
+      reload: vi.fn(),
+    };
     TestBed.configureTestingModule({
       imports: [Model3dComponent, TranslocoTestingModule.forRoot({ langs: { es: {} } })],
       providers: [
-        // Los iconos se piden por HTTP.
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: EngineService, useValue: engine },
-        {
-          provide: DragManagerService,
-          useValue: { moveMode: signal(false), init: vi.fn(), setMoveMode: vi.fn() },
-        },
+        { provide: MODEL_LOADER, useValue: () => loader },
       ],
     });
+    // El canvas necesita WebGL: queda como un elemento sin contenido.
+    TestBed.overrideComponent(Model3dComponent, {
+      remove: { imports: [NgtCanvas, NgtCanvasContent, ModelSceneComponent] },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
+
     const fixture = TestBed.createComponent(Model3dComponent);
     fixture.detectChanges();
-    return { fixture, element: fixture.nativeElement as HTMLElement, engine };
+    const element = fixture.nativeElement as HTMLElement;
+    const query = <T extends Element = HTMLButtonElement>(selector: string) =>
+      element.querySelector<T>(selector)!;
+    const click = (selector: string) => {
+      query(selector).click();
+      fixture.detectChanges();
+    };
+    const partButton = (name: string, selector = '.viewer__part-name') =>
+      [...element.querySelectorAll<HTMLElement>('.viewer__part')]
+        .find((row) => row.textContent?.includes(name))!
+        .querySelector<HTMLButtonElement>(selector)!;
+    const press = (key: string) => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      fixture.detectChanges();
+    };
+    return { fixture, element, loader, query, click, partButton, press };
   }
 
-  it('selects a part from the list without the mouse on the canvas', async () => {
-    const { fixture, element } = await render();
-    const focus = () => element.querySelector<HTMLButtonElement>('[data-action="focus"]')!;
-    expect(focus().disabled).toBe(true);
+  const pressed = (button: Element) => button.getAttribute('aria-pressed');
 
-    element.querySelector<HTMLButtonElement>('.viewer__cut--part .dropdown__button')!.click();
-    fixture.detectChanges();
-    const options = element.querySelectorAll<HTMLButtonElement>('.selector__option');
-    expect(options.length).toBe(2);
-    options[1].click();
+  it('lists the parts and opens the card of the selected one', async () => {
+    const { element, query, partButton, fixture } = await render();
+
+    expect(element.querySelectorAll('.viewer__part')).toHaveLength(3);
+    expect(query('[data-action="focus"]').disabled).toBe(true);
+
+    partButton('EYE_PART_IRIS').click();
     fixture.detectChanges();
 
+    expect(pressed(partButton('EYE_PART_IRIS'))).toBe('true');
     expect(element.querySelector('.info-modal')).not.toBeNull();
-    expect(focus().disabled).toBe(false);
+    expect(query('[data-action="focus"]').disabled).toBe(false);
+  });
+
+  it('focuses and moves with the buttons and the shortcuts', async () => {
+    const { query, partButton, press, fixture } = await render();
+    partButton('EYE_PART_IRIS').click();
+    fixture.detectChanges();
+
+    press('h');
+    press('g');
+    expect(pressed(query('[data-action="focus"]'))).toBe('true');
+    expect(pressed(query('[data-action="move"]'))).toBe('true');
+
+    press('Escape');
+    expect(pressed(query('[data-action="focus"]'))).toBe('false');
+    expect(pressed(query('[data-action="move"]'))).toBe('false');
+    expect(pressed(partButton('EYE_PART_IRIS'))).toBe('false');
+  });
+
+  it('hides parts and reset shows everything assembled again', async () => {
+    const { element, query, click, partButton, fixture } = await render();
+    partButton('EYE_PART_IRIS').click();
+    fixture.detectChanges();
+
+    partButton('EYE_PART_IRIS', '[data-action="hide"]').click();
+    click('[data-action="explode"]');
+    expect(element.querySelector('.info-modal')).toBeNull();
+    expect(query('[data-action="show-all"]').disabled).toBe(false);
+
+    click('[data-action="reset"]');
+    expect(pressed(query('[data-action="explode"]'))).toBe('false');
+    expect(pressed(partButton('EYE_PART_IRIS', '[data-action="hide"]'))).toBe('false');
+    expect(query('[data-action="show-all"]').disabled).toBe(true);
   });
 
   it('offers to retry when the model fails to load', async () => {
-    const engine = createEngine();
-    engine.loadModel.mockImplementationOnce((_type, _onLoad, onError) => onError());
-    const { fixture, element } = await render(engine);
+    const { loader, click } = await render({ failed: true });
 
-    element.querySelector<HTMLButtonElement>('.viewer__retry')!.click();
-    fixture.detectChanges();
+    click('.viewer__retry');
 
-    expect(engine.loadModel).toHaveBeenCalledTimes(2);
-    expect(element.querySelector('[role="alert"]')).toBeNull();
+    expect(loader.reload).toHaveBeenCalled();
   });
 
-  it('warns when the browser cannot start WebGL', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const engine = createEngine();
-    engine.init.mockImplementation(() => {
-      throw new Error('WebGL');
-    });
-    const { element } = await render(engine);
+  it('warns when the browser has no WebGL', async () => {
+    const { element } = await render({ webgl: false });
 
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
-    expect(element.querySelector('[role="toolbar"]')).toBeNull();
-    vi.restoreAllMocks();
+    expect(element.querySelector('.viewer__panel')).toBeNull();
   });
 });

@@ -19,14 +19,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'model3d',
-        loadComponent: () =>
-          import('./pages/model-3d/model-3d.component').then((m) => m.Model3dComponent),
-      },
-      {
-        // Prueba del visor con angular-three.
-        path: 'model3d-ngt',
-        loadChildren: () =>
-          import('./pages/model-3d-ngt/model-3d-ngt.routes').then((m) => m.routes),
+        loadChildren: () => import('./pages/model-3d/model-3d.routes').then((m) => m.routes),
       },
       {
         path: 'groups',
