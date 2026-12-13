@@ -194,6 +194,17 @@ $viewer-hover-soft: rgba(168, 85, 247, 0.14);
     display: flex;
     align-items: baseline;
     justify-content: space-between;
+
+    // Título y contador juntos; el botón de icono, al extremo.
+    &--parts {
+      align-items: center;
+      justify-content: flex-start;
+      gap: $space-sm;
+
+      .viewer__icon-btn {
+        margin-left: auto;
+      }
+    }
   }
 
   &__section-title {

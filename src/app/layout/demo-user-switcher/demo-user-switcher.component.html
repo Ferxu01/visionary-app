@@ -8,8 +8,10 @@
       (change)="onUserChange(userSelect)"
     >
       @for (user of users; track user.id) {
+        <!-- La traducción del rol va en minúscula porque en otros sitios se usa a mitad de frase. -->
+        @let role = roleLabelKeys[user.rol] | transloco;
         <option [value]="user.id" [selected]="user.id === currentUser().id">
-          {{ roleLabelKeys[user.rol] | transloco }} · {{ user.nombre }}
+          {{ role.charAt(0).toUpperCase() + role.slice(1) }} · {{ user.nombre }}
         </option>
       }
     </select>

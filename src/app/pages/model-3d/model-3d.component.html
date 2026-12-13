@@ -209,11 +209,22 @@
 
       <!-- Piezas -->
       <section class="viewer__section" aria-labelledby="viewer-parts">
-        <div class="viewer__section-head">
+        <div class="viewer__section-head viewer__section-head--parts">
           <h3 id="viewer-parts" class="viewer__section-title">
             {{ 'VIEWER_PARTS' | transloco }}
           </h3>
           <span class="viewer__value">{{ parts().length }}</span>
+          <button
+            type="button"
+            class="viewer__icon-btn"
+            data-action="show-all"
+            [attr.aria-label]="'VIEWER_SHOW_ALL' | transloco"
+            [title]="'VIEWER_SHOW_ALL' | transloco"
+            [disabled]="!hasVisibilityChanges()"
+            (click)="onShowAll()"
+          >
+            <app-icon class="viewer__btn-icon" name="eye-rounded" />
+          </button>
         </div>
 
         <ul class="viewer__parts" aria-labelledby="viewer-parts">
@@ -277,16 +288,6 @@
             </li>
           }
         </ul>
-
-        <button
-          type="button"
-          class="viewer__btn viewer__btn--block"
-          data-action="show-all"
-          [disabled]="!hasVisibilityChanges()"
-          (click)="onShowAll()"
-        >
-          {{ 'VIEWER_SHOW_ALL' | transloco }}
-        </button>
       </section>
     </div>
   </aside>
