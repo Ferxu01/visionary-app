@@ -223,13 +223,13 @@ importers:
         version: 5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(postprocessing@6.39.6(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0)
       angular-three-soba:
         specifier: ^5.1.0
-        version: 5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(camera-controls@2.10.1(three@0.187.0))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0)
+        version: 5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(camera-controls@3.1.2(three@0.187.0))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0)
       apexcharts:
         specifier: ~8.10.0
         version: 8.10.0
       camera-controls:
-        specifier: ^2.10.1
-        version: 2.10.1(three@0.187.0)
+        specifier: ^3.1.2
+        version: 3.1.2(three@0.187.0)
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -2108,8 +2108,9 @@ packages:
     resolution: {integrity: sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==}
     engines: {node: '>=6'}
 
-  camera-controls@2.10.1:
-    resolution: {integrity: sha512-KnaKdcvkBJ1Irbrzl8XD6WtZltkRjp869Jx8c0ujs9K+9WD+1D7ryBsCiVqJYUqt6i/HR5FxT7RLASieUD+Q5w==}
+  camera-controls@3.1.2:
+    resolution: {integrity: sha512-xkxfpG2ECZ6Ww5/9+kf4mfg1VEYAoe9aDSY+IwF0UEs7qEzwy0aVRfs2grImIECs/PoBtWFrh7RXsQkwG922JA==}
+    engines: {node: '>=22.0.0', npm: '>=10.5.1'}
     peerDependencies:
       three: '>=0.126.1'
 
@@ -4960,7 +4961,7 @@ snapshots:
       three-stdlib: 2.36.1(three@0.187.0)
       tslib: 2.9.1
 
-  angular-three-soba@5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(camera-controls@2.10.1(three@0.187.0))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0):
+  angular-three-soba@5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(camera-controls@3.1.2(three@0.187.0))(maath@0.10.8(@types/three@0.187.0)(three@0.187.0))(three-stdlib@2.36.1(three@0.187.0))(three@0.187.0):
     dependencies:
       '@angular/common': 22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2)
@@ -4968,7 +4969,7 @@ snapshots:
       three-stdlib: 2.36.1(three@0.187.0)
       tslib: 2.9.1
     optionalDependencies:
-      camera-controls: 2.10.1(three@0.187.0)
+      camera-controls: 3.1.2(three@0.187.0)
       maath: 0.10.8(@types/three@0.187.0)(three@0.187.0)
 
   angular-three@5.1.0(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(ngxtension@7.3.1(@angular/common@22.3.3(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.3(@angular/compiler@22.3.3)(rxjs@7.8.2))(rxjs@7.8.2))(three@0.187.0):
@@ -5058,7 +5059,7 @@ snapshots:
 
   callsites@3.1.0: {}
 
-  camera-controls@2.10.1(three@0.187.0):
+  camera-controls@3.1.2(three@0.187.0):
     dependencies:
       three: 0.187.0
 
